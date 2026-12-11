@@ -44,7 +44,8 @@ export default function ThirdPartyNotices({ load = fetchThirdPartyNotices }: Thi
             ×
           </button>
         </div>
-        <div className="notices-body">
+        {/* Focusable, so keyboard users can scroll it with the arrow and Page keys. */}
+        <div className="notices-body" tabIndex={0} role="region" aria-label="License notices">
           <p>This app includes the following open-source software.</p>
           {state.status === 'loading' && <p role="status">Loading notices…</p>}
           {state.status === 'error' && (

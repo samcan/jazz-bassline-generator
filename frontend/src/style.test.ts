@@ -69,6 +69,12 @@ describe('fonts', () => {
   })
 })
 
+describe('notices window', () => {
+  it('outlines the scrolling body when it has keyboard focus', () => {
+    expect(css).toMatch(/\.notices-body:focus-visible \{[^}]*outline: 2px solid var\(--accent\);/)
+  })
+})
+
 describe('wide layout', () => {
   const wide = css.slice(css.indexOf('@media (min-width: 60rem) {'))
 
