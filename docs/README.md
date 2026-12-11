@@ -7,7 +7,7 @@ This folder describes how the Jazz Bassline Generator works, one document per co
 The app has two parts that run locally:
 
 - **Backend** (`backend/app/`): a Python FastAPI server. It knows the chord forms and composes the walking bassline. It produces notes only; it makes no sound.
-- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio), with recorded bass and drum samples from `frontend/public/samples/`. A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages and of the sample libraries to a static file, which the page shows in a modal.
+- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio), with recorded bass and drum samples from `frontend/public/samples/`. It also shows the tune's chord chart, drawn with VexFlow. A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages and of the sample libraries to a static file, which the page shows in a modal.
 
 In development, the Vite dev server (port 5173) proxies every `/api` request to the backend (port 8000), so the frontend always calls relative URLs such as `/api/presets`.
 
@@ -21,10 +21,10 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [HTTP API](backend-api.md) | `backend/app/main.py`, `models.py` | Endpoints, request and response schemas, errors |
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
-| [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/chartLayout.ts` | Laying out the lead-sheet chord chart |
+| [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/`, `components/ChordChart.tsx` | The lead-sheet chord chart: layout, drawing with VexFlow, the component |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
-| [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css` | Page state, controls, sound status line, footer, Art Deco styling |
+| [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css` | Page state, controls, sound status line, chord chart panel, footer, Art Deco styling |
 | [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared and encoded, the sound settings, and how they were chosen |
 | [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list of npm packages and sample libraries, built at build time, and the modal that shows it |
 | [Testing](testing.md) | `backend/tests/`, `frontend/**/*.test.*` | What the test suites cover and how they're built |

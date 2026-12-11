@@ -75,6 +75,18 @@ describe('notices window', () => {
   })
 })
 
+describe('panel', () => {
+  it('draws the box around the controls and the chart on .panel, not on the controls', () => {
+    expect(css).toMatch(/\n\.panel \{[^}]*padding: 1\.75rem;[^}]*background: var\(--panel\);/)
+    expect(css).toMatch(/\n\.panel \{[^}]*border: 4px double var\(--accent-dark\);/)
+    expect(css).not.toMatch(/\n\.controls \{[^}]*(border|background|box-shadow):/)
+  })
+
+  it('separates the chord chart from the controls with a gold rule', () => {
+    expect(css).toMatch(/\.chart-panel \{[^}]*border-top: 1px solid var\(--accent-dark\);/)
+  })
+})
+
 describe('wide layout', () => {
   const wide = css.slice(css.indexOf('@media (min-width: 60rem) {'))
 

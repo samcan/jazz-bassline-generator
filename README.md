@@ -3,7 +3,7 @@
 A local web app that plays a walking bassline with swing drums, for practicing jazz improvisation. It uses recorded bass and drum samples, with synthesized fallbacks.
 
 - **Backend:** Python + FastAPI. Builds a fresh walking line for each chorus from preset chord forms.
-- **Frontend:** React + TypeScript (Vite). Plays the line in the browser with Tone.js (Web Audio).
+- **Frontend:** React + TypeScript (Vite). Plays the line in the browser with Tone.js (Web Audio), and draws the chord chart with VexFlow.
 
 ## Features
 
@@ -14,6 +14,10 @@ A local web app that plays a walking bassline with swing drums, for practicing j
 - A mixer with bass and drum volume and mute
 - A one-bar hi-hat count-in
 - Sampled bass, ride, hi-hat and kick (CC0), falling back to synthesized sounds per instrument if the samples can't load
+- A lead-sheet chord chart drawn with VexFlow:
+  - rhythm slashes, with chord symbols spelled for the chosen key (F#7 in D, Gb7 in Db)
+  - treble clef and key signature on every line, four bars per line
+  - rehearsal letters and double barlines between sections
 
 ## Documentation
 
