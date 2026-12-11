@@ -334,3 +334,14 @@ button:disabled {
   border: 1px solid var(--edge);
   border-radius: 8px;
 }
+
+.sound-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sound-status.fallback {
+  color: var(--accent);
+}

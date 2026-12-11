@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { fetchPresets, type Preset } from './api'
-import { AudioEngine } from './audio/engine'
+import { AudioEngine, type SoundStatus } from './audio/engine'
 import Controls, { type ControlsState } from './components/Controls'
 import ThirdPartyNotices from './components/ThirdPartyNotices'
+import { soundStatusText } from './soundStatus'
 
 const INITIAL: ControlsState = {
   presetId: '',
@@ -28,6 +29,25 @@ export default function App({ engine: injected }: AppProps) {
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sounds, setSounds] = useState<SoundStatus | null>(null)
+
+  useEffect(() => {
+    let active = true
+    engine
+      .preload()
+      .then((status) => {
+        if (!active) return
+        setSounds(status)
+        // Details for debugging; the status line names the instrument.
+        for (const err of status.errors) console.warn(err)
+      })
+      // preload() reports sample failures in its result; this is only for
+      // unexpected errors, such as Tone.js failing to create a node.
+      .catch((err: unknown) => console.error('Loading sounds failed:', err))
+    return () => {
+      active = false
+    }
+  }, [engine])
 
   useEffect(() => {
     fetchPresets()
@@ -98,11 +118,14 @@ export default function App({ engine: injected }: AppProps) {
           presets={presets}
           state={state}
           playing={playing}
-          loading={loading}
+          loading={loading || !sounds}
           onChange={onChange}
           onPlay={() => void onPlay()}
           onStop={onStop}
         />
+        <p className={`sound-status${sounds?.errors.length ? ' fallback' : ''}`} role="status" aria-label="Sounds">
+          {soundStatusText(sounds)}
+        </p>
         {error && (
           <p className="error" role="alert">
             {error}
