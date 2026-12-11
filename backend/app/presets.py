@@ -1,0 +1,78 @@
+"""Built-in chord forms. Each bar is a list of (chord symbol, beats) in 4/4."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .theory import Chord, note_to_pc, parse_chord, transpose
+
+Bar = tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class Preset:
+    id: str
+    name: str
+    default_key: str
+    bars: tuple[Bar, ...]
+
+    @property
+    def bars_count(self) -> int:
+        return len(self.bars)
+
+
+def _bars(*bars: str) -> tuple[Bar, ...]:
+    """Build bars from strings like 'Cm7 F7' (two chords = 2 beats each)."""
+    out = []
+    for bar in bars:
+        symbols = bar.split()
+        if 4 % len(symbols):
+            raise ValueError(f"Bar {bar!r} can't divide 4 beats evenly")
+        beats = 4 // len(symbols)
+        out.append(tuple((s, beats) for s in symbols))
+    return tuple(out)
+
+
+JAZZ_BLUES = Preset(
+    id="blues-f",
+    name="Jazz Blues",
+    default_key="F",
+    bars=_bars(
+        "F7", "Bb7", "F7", "Cm7 F7",
+        "Bb7", "Bdim7", "F7", "Am7 D7",
+        "Gm7", "C7", "F7 D7", "Gm7 C7",
+    ),
+)
+
+_RHYTHM_A1 = ("Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7", "Fm7 Bb7", "Eb7 Edim7", "Bb6 G7", "Cm7 F7")
+_RHYTHM_A2 = ("Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7", "Fm7 Bb7", "Eb7 Edim7", "Cm7 F7", "Bb6")
+_RHYTHM_B = ("D7", "D7", "G7", "G7", "C7", "C7", "F7", "F7")
+
+RHYTHM_CHANGES = Preset(
+    id="rhythm-bb",
+    name="Rhythm Changes",
+    default_key="Bb",
+    bars=_bars(*_RHYTHM_A1, *_RHYTHM_A2, *_RHYTHM_B, *_RHYTHM_A2),
+)
+
+PRESETS: dict[str, Preset] = {p.id: p for p in (JAZZ_BLUES, RHYTHM_CHANGES)}
+
+
+def list_presets() -> list[Preset]:
+    return list(PRESETS.values())
+
+
+def get_preset(preset_id: str) -> Preset:
+    try:
+        return PRESETS[preset_id]
+    except KeyError:
+        raise KeyError(f"Unknown preset: {preset_id!r}") from None
+
+
+def chords_in_key(preset: Preset, key: str) -> list[list[tuple[Chord, int]]]:
+    """Parse the preset's chords and transpose them from its default key to `key`."""
+    shift = (note_to_pc(key) - note_to_pc(preset.default_key)) % 12
+    return [
+        [(transpose(parse_chord(sym), shift), beats) for sym, beats in bar]
+        for bar in preset.bars
+    ]
