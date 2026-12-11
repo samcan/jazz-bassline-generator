@@ -1,6 +1,6 @@
 # Jazz Bassline Generator
 
-A local web app that plays a synthesized walking bassline with swing drums, for practicing jazz improvisation.
+A local web app that plays a walking bassline with swing drums, for practicing jazz improvisation. It uses recorded bass and drum samples, with synthesized fallbacks.
 
 - **Backend:** Python + FastAPI. Builds a fresh walking line for each chorus from preset chord forms.
 - **Frontend:** React + TypeScript (Vite). Plays the line in the browser with Tone.js (Web Audio).
@@ -13,6 +13,7 @@ A local web app that plays a synthesized walking bassline with swing drums, for 
 - A fixed number of choruses (1–16), or loop forever with a new line every chorus
 - A mixer with bass and drum volume and mute
 - A one-bar hi-hat count-in
+- Sampled bass, ride, hi-hat and kick (CC0), falling back to synthesized sounds per instrument if the samples can't load
 
 ## Documentation
 
@@ -84,12 +85,12 @@ npm run format:check   # check formatting only
 
 ## Instrument samples
 
-The recorded bass and drum samples come from two CC0 (public domain) libraries. The credits and file list are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+The app plays recorded samples from two CC0 (public domain) libraries. The credits and file list are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-- **Bass:** Black and Blue Basses by Karoryfer Samples. The "darkblack" bass, one note for every semitone from E1 to G3, plus a release noise for each, in WAV format.
-- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, in FLAC format. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
+- **Bass:** Black and Blue Basses by Karoryfer Samples. The "darkblack" bass, one note for every semitone from E1 to G3, plus a release noise for each, in WAV format, with the same room reverb as the drums.
+- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, in FLAC format, with a room reverb. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
 
-The files are in `frontend/public/samples/` (about 16 MB), and that folder's [README](frontend/public/samples/README.md) describes them.
+The files are in `frontend/public/samples/` (about 16 MB), and that folder's [README](frontend/public/samples/README.md) describes them. If an instrument's samples fail to load, that instrument uses the synthesizer instead.
 
 `scripts/prepare_samples.py` regenerates the folder from the original libraries. Put them in `assets/` (ignored by git) and run it from the repo root:
 

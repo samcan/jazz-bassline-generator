@@ -7,7 +7,7 @@ This folder describes how the Jazz Bassline Generator works, one document per co
 The app has two parts that run locally:
 
 - **Backend** (`backend/app/`): a Python FastAPI server. It knows the chord forms and composes the walking bassline. It produces notes only; it makes no sound.
-- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio). A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages to a static file, which the page shows in a modal.
+- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio), with recorded bass and drum samples from `frontend/public/samples/`. A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages to a static file, which the page shows in a modal.
 
 In development, the Vite dev server (port 5173) proxies every `/api` request to the backend (port 8000), so the frontend always calls relative URLs such as `/api/presets`.
 
@@ -22,7 +22,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts` | Sampled bass and drums, their synth fallbacks, and the sample file manifest |
-| [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: synths, mixer, fixed and looping playback |
+| [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `components/Controls.tsx`, `App.css` | Page state, controls, footer, styling |
 | [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared, the sound settings, and how they were chosen |
 | [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list built at build time and the modal that shows it |
@@ -33,7 +33,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 ## What happens when you press Play
 
 1. **Controls → App.** The Play button calls `App`'s `onPlay`, which passes the selected tune, key, tempo, chorus count and loop setting to `AudioEngine.play()`.
-2. **Engine → API client.** The engine starts the browser's audio (`Tone.start()`), builds its synths the first time, and calls `fetchBassline()`. It asks for every chorus at once, or for just one chorus in loop mode.
+2. **Engine → API client.** The engine starts the browser's audio (`Tone.start()`) and calls `fetchBassline()`. The first time, it also loads the instruments (`preload()`) and waits for them. It asks for every chorus at once, or for just one chorus in loop mode.
 3. **API client → backend.** `POST /api/bassline` with the preset id, key and number of choruses.
 4. **Backend.** The API looks up the preset, transposes its chords to the requested key, and runs the generator with a random seed. It returns one quarter-note event per beat: chorus, bar, beat and MIDI pitch.
 5. **Engine scheduling.** The scheduling helpers turn each event into a Tone.js transport time and note name. The engine schedules a one-bar hi-hat count-in, a looping one-bar swing drum pattern, and the bass notes. Then it starts the transport with swing.

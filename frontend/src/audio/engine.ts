@@ -1,4 +1,4 @@
-// Tone.js playback: synthesized walking bass + swing drums.
+// Tone.js playback: sampled (or synthesized fallback) walking bass + swing drums.
 import * as Tone from 'tone'
 import { fetchBassline, type Bassline, type BasslineRequest } from '../api'
 import {
@@ -12,6 +12,16 @@ import {
   type DrumHit,
   type ScheduledNote,
 } from './schedule'
+import {
+  ROOM_REVERB,
+  createSynthBass,
+  createSynthDrums,
+  loadSampledBass,
+  loadSampledDrums,
+  type BassVoice,
+  type DrumKit,
+  type InstrumentKind,
+} from './instruments'
 
 export interface PlayOptions {
   presetId: string
@@ -28,19 +38,29 @@ export interface PlayOptions {
 export type Part = 'bass' | 'drums'
 export type Fetcher = (req: BasslineRequest) => Promise<Bassline>
 
+/** Which voice each instrument ended up with after preloading. */
+export interface SoundStatus {
+  bass: InstrumentKind
+  drums: InstrumentKind
+  errors: string[]
+}
+
 const SWING = 0.6
 
 interface Nodes {
   bassVolume: Tone.Volume
   drumVolume: Tone.Volume
-  bass: Tone.MonoSynth
-  ride: Tone.MetalSynth
-  hat: Tone.NoiseSynth
-  kick: Tone.MembraneSynth
+  bassReverb: Tone.Reverb
+  drumReverb: Tone.Reverb
+  bass: BassVoice
+  drums: DrumKit
 }
+
+const describeError = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 export class AudioEngine {
   private nodes: Nodes | null = null
+  private loading: Promise<SoundStatus> | null = null
   private parts: Tone.Part[] = []
   private chorusParts = new Map<number, Tone.Part>()
   private token = 0
@@ -55,44 +75,41 @@ export class AudioEngine {
     this.fetcher = fetcher
   }
 
-  private init(): Nodes {
-    if (this.nodes) return this.nodes
+  /**
+   * Load the sampled instruments once (cached). An instrument whose samples
+   * fail to load falls back to its synth; the result says which was used.
+   */
+  preload(): Promise<SoundStatus> {
+    this.loading ??= this.load()
+    return this.loading
+  }
+
+  private async load(): Promise<SoundStatus> {
     const bassVolume = new Tone.Volume().toDestination()
     const drumVolume = new Tone.Volume().toDestination()
-
-    const bass = new Tone.MonoSynth({
-      oscillator: { type: 'triangle' },
-      filter: { type: 'lowpass', Q: 1, rolloff: -24 },
-      envelope: { attack: 0.005, decay: 0.35, sustain: 0.35, release: 0.12 },
-      filterEnvelope: { attack: 0.005, decay: 0.2, sustain: 0.3, release: 0.2, baseFrequency: 180, octaves: 2.2 },
-    }).connect(bassVolume)
-
-    const ride = new Tone.MetalSynth({
-      envelope: { attack: 0.001, decay: 0.6, release: 0.2 },
-      harmonicity: 5.1,
-      modulationIndex: 20,
-      resonance: 5000,
-      octaves: 1.2,
-    }).connect(drumVolume)
-    ride.frequency.value = 330
-    ride.volume.value = -22
-
-    const hat = new Tone.NoiseSynth({
-      noise: { type: 'white' },
-      envelope: { attack: 0.001, decay: 0.04, sustain: 0 },
-    }).connect(new Tone.Filter(7000, 'highpass').connect(drumVolume))
-    hat.volume.value = -18
-
-    const kick = new Tone.MembraneSynth({
-      pitchDecay: 0.03,
-      octaves: 4,
-      envelope: { attack: 0.001, decay: 0.25, sustain: 0 },
-    }).connect(drumVolume)
-    kick.volume.value = -14
-
-    this.nodes = { bassVolume, drumVolume, bass, ride, hat, kick }
+    // Each instrument (sampled or synth) -> room reverb -> its volume.
+    const bassReverb = new Tone.Reverb(ROOM_REVERB).connect(bassVolume)
+    const drumReverb = new Tone.Reverb(ROOM_REVERB).connect(drumVolume)
+    const [bassResult, drumResult] = await Promise.allSettled([
+      loadSampledBass(bassReverb),
+      loadSampledDrums(drumReverb),
+    ])
+    const errors: string[] = []
+    let bass: BassVoice
+    if (bassResult.status === 'fulfilled') bass = bassResult.value
+    else {
+      errors.push(`Bass samples: ${describeError(bassResult.reason)}`)
+      bass = createSynthBass(bassReverb)
+    }
+    let drums: DrumKit
+    if (drumResult.status === 'fulfilled') drums = drumResult.value
+    else {
+      errors.push(`Drum samples: ${describeError(drumResult.reason)}`)
+      drums = createSynthDrums(drumReverb)
+    }
+    this.nodes = { bassVolume, drumVolume, bassReverb, drumReverb, bass, drums }
     this.applyMix()
-    return this.nodes
+    return { bass: bass.kind, drums: drums.kind, errors }
   }
 
   private applyMix() {
@@ -105,16 +122,13 @@ export class AudioEngine {
   }
 
   private triggerDrum(time: number, hit: DrumHit) {
-    const n = this.nodes!
-    if (hit.drum === 'ride') n.ride.triggerAttackRelease(330, '8n', time, hit.velocity)
-    else if (hit.drum === 'hat') n.hat.triggerAttackRelease('32n', time, hit.velocity)
-    else n.kick.triggerAttackRelease('C1', '8n', time, hit.velocity)
+    this.nodes!.drums.hit(hit.drum, time, hit.velocity, hit.skip)
   }
 
   private scheduleChorus(bassline: Bassline, chorusOffset: number) {
     const events = scheduleNotes(bassline.notes, bassline.form_bars, chorusOffset)
     const part = new Tone.Part<ScheduledNote>((time, ev) => {
-      this.nodes!.bass.triggerAttackRelease(ev.note, ev.duration, time, ev.velocity)
+      this.nodes!.bass.play(ev.note, ev.duration, time, ev.velocity)
     }, events)
     part.start(0)
     this.parts.push(part)
@@ -150,15 +164,17 @@ export class AudioEngine {
     this.stop()
     const token = ++this.token
     await Tone.start()
-    this.init()
     this.tempo = opts.tempo
 
-    const first = await this.fetcher({
-      presetId: opts.presetId,
-      key: opts.key,
-      choruses: opts.loop ? 1 : opts.choruses,
-    })
-    if (token !== this.token) return // stopped while fetching
+    const [first] = await Promise.all([
+      this.fetcher({
+        presetId: opts.presetId,
+        key: opts.key,
+        choruses: opts.loop ? 1 : opts.choruses,
+      }),
+      this.preload(),
+    ])
+    if (token !== this.token) return // stopped while fetching or loading
 
     const transport = Tone.getTransport()
     transport.bpm.value = opts.tempo

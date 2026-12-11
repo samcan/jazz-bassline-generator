@@ -90,6 +90,11 @@ describe('drumPattern', () => {
     expect(of('ride')).toEqual(['0:0:0', '0:1:0', '0:1:2', '0:2:0', '0:3:0', '0:3:2'])
   })
 
+  it('marks only the off-beat ride notes as skip notes', () => {
+    const skips = hits.filter((h) => h.skip).map((h) => `${h.drum}@${h.time}`)
+    expect(skips).toEqual(['ride@0:1:2', 'ride@0:3:2'])
+  })
+
   it('has hi-hat on 2 and 4', () => {
     expect(of('hat')).toEqual(['0:1:0', '0:3:0'])
   })

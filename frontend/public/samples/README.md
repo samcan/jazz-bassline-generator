@@ -1,6 +1,6 @@
 # Instrument samples
 
-Recorded bass and drum samples for the app. Sources and licenses (both CC0 1.0) are listed in [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md).
+The app plays these with Tone.js. Sources and licenses (both CC0 1.0) are listed in [`THIRD_PARTY_LICENSES.md`](../../../THIRD_PARTY_LICENSES.md).
 
 ## `bass/`: Black and Blue Basses, "darkblack" (`mf` dynamic)
 
