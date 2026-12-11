@@ -7,7 +7,7 @@ import Controls, { type ControlsState } from './components/Controls'
 const INITIAL: ControlsState = {
   presetId: '',
   keyName: 'F',
-  tempo: 160,
+  tempo: 120,
   choruses: 3,
   loop: false,
   bassVolume: 80,

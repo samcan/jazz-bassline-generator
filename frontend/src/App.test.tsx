@@ -39,6 +39,11 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: /jazz bassline generator/i })).toBeInTheDocument()
   })
 
+  it('starts at 120 BPM', () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    expect(screen.getByText('120 BPM')).toBeInTheDocument()
+  })
+
   it('loads presets and selects the first with its default key', async () => {
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     await waitFor(() => expect(screen.getByLabelText('Tune')).toHaveValue('blues-f'))
@@ -52,7 +57,7 @@ describe('App', () => {
     await userEvent.selectOptions(screen.getByLabelText('Key'), 'Bb')
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(engine.play).toHaveBeenCalledWith(
-      expect.objectContaining({ presetId: 'blues-f', key: 'Bb', tempo: 160, choruses: 3, loop: false }),
+      expect.objectContaining({ presetId: 'blues-f', key: 'Bb', tempo: 120, choruses: 3, loop: false }),
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Stop' }))
     expect(engine.stop).toHaveBeenCalled()
