@@ -1,6 +1,6 @@
 # User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css`)
 
-A single page: a title, one panel of controls, an error message area, and a footer with a "Third-party notices" link. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
+A single page: a title, one panel of controls, an error message area, the chord chart, and a footer with a "Third-party notices" link. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
 
 ## `App`: page state and wiring
 
@@ -18,20 +18,21 @@ A single page: a title, one panel of controls, an error message area, and a foot
 | Bass / drum volume | 80 / 60 (out of 100) |
 | Bass / drums muted | No |
 
-It also tracks whether the engine is `playing`, whether a play request is `loading`, and the current `error` message.
+It also tracks whether the engine is `playing`, whether a play request is `loading`, the current `error` message, and the `chart` for the selected tune and key.
 
 **Behavior:**
 
 - **On load**, it fetches the presets and selects the first, with its default key. If that fails, it shows "Couldn't load tunes. Is the backend running?" with the reason.
 - **On load**, it also calls `engine.preload()` so the instrument samples start downloading. Until they're ready, the Play button shows its loading state and the status line below the controls says "Loading sounds…".
 - **The status line** (`role="status"`, labelled "Sounds") then says "Sampled bass & drums (MP3)" (or "(Ogg Vorbis)"), or names the instrument that fell back to the synth, e.g. "Couldn't load drum samples — using synth drums", and turns to the warning style. The text comes from `soundStatusText()` in `src/soundStatus.ts`. The errors behind a fallback are logged to the console with `console.warn`, and the reason for using Ogg Vorbis, if it was, with `console.info`. If `preload()` itself fails unexpectedly, the error is logged with `console.error`.
+- **The chord chart** is fetched with `fetchChart()` whenever the tune or key changes, and passed to [`ChordChart`](frontend-chord-chart.md). A reply for a tune or key that has since changed is ignored. If it fails, the error says "Couldn't load the chord chart" with the reason.
 - **Tempo, volume and mute** changes go straight to the engine, so they're heard immediately, even while playing.
 - **Changing the tune or key while playing** stops playback, because the current line no longer fits.
 - **Play** clears any error, shows the loading state, and calls `engine.play()` with the current settings. Errors from the first fetch, or from a later chorus in loop mode, stop playback and are shown.
 - **The end:** when a fixed number of choruses finishes, the engine calls back and the button returns to Play.
 - **Unmounting** the page stops the engine.
 
-**Layout:** `App` renders the title, `Controls` and the error inside `<main>`, then a `<footer>` after it holding the `ThirdPartyNotices` component.
+**Layout:** inside `<main>`, `App` renders the title, one panel (`.panel`) holding `Controls`, the error and, below them, the `ChordChart`, and then the samples status line below the panel. On wide screens the controls lay out horizontally, and the chart still spans the panel below them. A `<footer>` after `<main>` holds the `ThirdPartyNotices` component.
 
 ## `Controls`: the form
 
@@ -62,7 +63,7 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   | Variable | Color | Used for |
   |---|---|---|
   | `--bg`, `--bg-glow` | ivory `#f4ecd8`, `#fffaf0` | Page background, with a lighter glow at the top; form fields |
-  | `--panel`, `--edge` | `#ebe0c6`, `#8c7a55` | Controls panel and modal; borders of inputs and buttons |
+  | `--panel`, `--edge` | `#ebe0c6`, `#8c7a55` | The panel (controls and chord chart) and modal; borders of inputs and buttons |
   | `--text`, `--muted` | ink `#1a1a1a`, `#6b5e48` | Text and form values; tagline, status line, footer link |
   | `--accent`, `--accent-light`, `--accent-dark` | antique gold `#7a5719`, `#84601e`, `#5a4012` | Labels, sliders, focus outlines, rules and diamonds; the metallic gradient (`--metal`) of the title and Play |
   | `--on-accent` | ivory | Text on Play and on a mute button that is on |
@@ -77,8 +78,9 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   - Labels, the mixer legend, the checkbox label, the status line, the tagline, Play/Stop, the mute buttons and the modal headings use Poiret One (`--deco-font`), a 1920s geometric font, in capitals with letter-spacing. Poiret One has only one, thin weight, so it is set a little larger than body text (labels 0.95 rem, tagline 1.05 rem, Play/Stop 1.35 rem) and a hairline `-webkit-text-stroke` in the text color thickens its strokes.
   - Form values use the system UI font, without the stroke. The rest of the page uses a serif stack (Iowan Old Style, Palatino, Georgia).
   - Both fonts are bundled from npm (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, imported in `main.tsx`), so the app makes no font requests to other sites and works offline. Each font is split by character set and the browser downloads only the parts a page uses (about 26 kB for the Latin parts of both). They're under the SIL Open Font License and appear in the third-party notices like any other bundled package.
-- **Art Deco details:** a faint sunburst of rays fans down from the top of the page (`body::before`, a repeating conic gradient that fades out). The controls panel has a double border in dark gold with a thin outer line. The panel, mixer, inputs, buttons, error box and modal have cut (beveled) corners, using CSS `corner-shape: bevel`; browsers without it show rounded corners. A short rule with a diamond (◆, a text character) sits above the footer link.
-- **Layout:** a centered column at most 34 rem wide. The controls sit in one panel, in a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
-- **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls panel becomes a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
+- **Art Deco details:** a faint sunburst of rays fans down from the top of the page (`body::before`, a repeating conic gradient that fades out). The panel has a double border in dark gold with a thin outer line. The panel, mixer, inputs, buttons, error box and modal have cut (beveled) corners, using CSS `corner-shape: bevel`; browsers without it show rounded corners. A short rule with a diamond (◆, a text character) sits above the footer link.
+- **Layout:** a centered column at most 34 rem wide. One panel (`.panel`) holds the controls, any error and, below them, the chord chart; the samples status line sits just below the panel. The controls are a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
+- **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
+- **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It scrolls sideways if the panel is narrower than the chart's minimum width (480 px).
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
 - **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character; the body can be focused with the keyboard and shows a gold outline when it is.

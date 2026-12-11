@@ -6,7 +6,14 @@ import * as api from './api'
 import type { AudioEngine, SoundStatus } from './audio/engine'
 
 vi.mock('tone', () => import('./test/toneMock'))
-vi.mock('./api', async (orig) => ({ ...(await orig<typeof import('./api')>()), fetchPresets: vi.fn() }))
+vi.mock('./api', async (orig) => ({
+  ...(await orig<typeof import('./api')>()),
+  fetchPresets: vi.fn(),
+  fetchChart: vi.fn(),
+}))
+vi.mock('./notation/renderChart', () => ({
+  renderChart: vi.fn(() => ({ slashes: new Map(), height: 100 })),
+}))
 
 const presets = [
   { id: 'blues-f', name: 'Jazz Blues', default_key: 'F', bars_count: 12 },
@@ -32,8 +39,17 @@ function fakeEngine(preload: () => Promise<SoundStatus> = async () => SAMPLED) {
   return engine
 }
 
+const chartFor = (presetId: string, key: string) => ({
+  preset_id: presetId,
+  key,
+  sections: [{ label: '', start_bar: 0 }],
+  bars: [[{ symbol: `${key}7`, beats: 4 }]],
+})
+
 beforeEach(() => {
   vi.mocked(api.fetchPresets).mockResolvedValue(presets)
+  vi.mocked(api.fetchChart).mockReset()
+  vi.mocked(api.fetchChart).mockImplementation(async (p, k) => chartFor(p, k))
 })
 
 describe('App', () => {
@@ -105,6 +121,43 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByLabelText('Tune')).toHaveValue('blues-f'))
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('API error 500')
+  })
+
+  it('loads the chord chart for the selected tune and key', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalledWith('blues-f', 'F'))
+    expect(screen.getByRole('region', { name: 'Chord chart' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/loading chart/i)).not.toBeInTheDocument())
+  })
+
+  it('puts the chord chart inside the panel, below the controls, and the samples status below it', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    const chart = screen.getByRole('region', { name: 'Chord chart' })
+    const panel = chart.closest('.panel')
+    expect(panel).not.toBeNull()
+    const tune = screen.getByLabelText('Tune')
+    expect(panel).toContainElement(tune)
+    expect(tune.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The samples status line comes after the panel, below the chart.
+    const status = screen.getByRole('status', { name: 'Sounds' })
+    expect(panel).not.toContainElement(status)
+    expect(chart.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalled())
+  })
+
+  it('re-fetches the chart when the key or tune changes', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalledWith('blues-f', 'F'))
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'D')
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalledWith('blues-f', 'D'))
+    await userEvent.selectOptions(screen.getByLabelText('Tune'), 'rhythm-bb')
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalledWith('rhythm-bb', 'Bb'))
+  })
+
+  it('shows an error if the chart fails to load', async () => {
+    vi.mocked(api.fetchChart).mockRejectedValue(new Error('API error 500'))
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/chord chart/)
   })
 })
 

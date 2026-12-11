@@ -47,15 +47,19 @@ header {
   margin-bottom: 2rem;
 }
 
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+/* The box that holds the controls, the sound status, any error, and the chord chart below them. */
+.panel {
   padding: 1.75rem;
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 14px;
   box-shadow: 0 12px 40px var(--shadow);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -371,6 +375,30 @@ button:disabled {
   color: var(--accent);
 }
 
+/* The chord chart, inside the panel below the controls, under a gold rule. VexFlow draws it in black. */
+.chart-panel {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--accent-dark);
+  color: var(--text);
+}
+
+.chart-empty {
+  margin: 0.5rem 0;
+  color: var(--muted);
+  font-family: var(--deco-font);
+  letter-spacing: 0.1em;
+}
+
+.chord-chart {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.chord-chart svg {
+  display: block;
+}
+
 /* ---- Art Deco details ---- */
 
 /*
@@ -450,11 +478,11 @@ h1::after {
 }
 
 /* Cut (beveled) corners where the browser supports corner-shape; rounded elsewhere. */
-:is(.controls, .mixer, .notices, .error, select, input[type='number'], button) {
+:is(.panel, .mixer, .notices, .error, select, input[type='number'], button) {
   corner-shape: bevel;
 }
 
-.controls {
+.panel {
   border: 4px double var(--accent-dark);
   border-radius: 16px;
   box-shadow:

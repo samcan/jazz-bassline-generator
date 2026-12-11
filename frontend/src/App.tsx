@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import { fetchPresets, type Preset } from './api'
+import { fetchChart, fetchPresets, type Chart, type Preset } from './api'
 import { AudioEngine, type SoundStatus } from './audio/engine'
+import ChordChart from './components/ChordChart'
 import Controls, { type ControlsState } from './components/Controls'
 import ThirdPartyNotices from './components/ThirdPartyNotices'
 import { soundStatusText } from './soundStatus'
@@ -29,6 +30,7 @@ export default function App({ engine: injected }: AppProps) {
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [chart, setChart] = useState<Chart | null>(null)
   const [sounds, setSounds] = useState<SoundStatus | null>(null)
 
   useEffect(() => {
@@ -62,6 +64,22 @@ export default function App({ engine: injected }: AppProps) {
   }, [])
 
   useEffect(() => () => engine.stop(), [engine])
+
+  // Load the chord chart whenever the tune or key changes.
+  useEffect(() => {
+    if (!state.presetId) return
+    let cancelled = false
+    fetchChart(state.presetId, state.keyName)
+      .then((c) => {
+        if (!cancelled) setChart(c)
+      })
+      .catch((e) => {
+        if (!cancelled) setError(`Couldn't load the chord chart (${e.message})`)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [state.presetId, state.keyName])
 
   const onChange = (patch: Partial<ControlsState>) => {
     if (patch.tempo !== undefined) engine.setTempo(patch.tempo)
@@ -115,23 +133,26 @@ export default function App({ engine: injected }: AppProps) {
           <h1>Jazz Bassline Generator</h1>
           <p className="tagline">Walking bass &amp; swing drums to solo over</p>
         </header>
-        <Controls
-          presets={presets}
-          state={state}
-          playing={playing}
-          loading={loading || !sounds}
-          onChange={onChange}
-          onPlay={() => void onPlay()}
-          onStop={onStop}
-        />
+        <div className="panel">
+          <Controls
+            presets={presets}
+            state={state}
+            playing={playing}
+            loading={loading || !sounds}
+            onChange={onChange}
+            onPlay={() => void onPlay()}
+            onStop={onStop}
+          />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <ChordChart chart={chart} />
+        </div>
         <p className={`sound-status${sounds?.errors.length ? ' fallback' : ''}`} role="status" aria-label="Sounds">
           {soundStatusText(sounds)}
         </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
       </main>
       <footer className="site-footer">
         <ThirdPartyNotices />
