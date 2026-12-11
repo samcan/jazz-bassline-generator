@@ -11,11 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
-import {
-  NOTICES_FILE,
-  type NoticesFile,
-  type PackageNotice,
-} from '../src/thirdPartyNotices.ts'
+import { NOTICES_FILE, type NoticesFile, type PackageNotice } from '../src/thirdPartyNotices.ts'
 
 export { NOTICES_FILE, type NoticesFile, type PackageNotice }
 
@@ -172,9 +168,7 @@ export default function thirdPartyNotices(): Plugin {
       })
     },
     generateBundle(_options, bundle) {
-      const ids = Object.values(bundle).flatMap((output) =>
-        output.type === 'chunk' ? output.moduleIds : [],
-      )
+      const ids = Object.values(bundle).flatMap((output) => (output.type === 'chunk' ? output.moduleIds : []))
       this.emitFile({
         type: 'asset',
         fileName: NOTICES_FILE,

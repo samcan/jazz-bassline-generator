@@ -28,14 +28,12 @@ describe('packageNameFromId', () => {
     expect(packageNameFromId(id)).toBe(name)
   })
 
-  it.each([
-    '/app/src/App.tsx',
-    '\0vite/preload-helper.js',
-    '/app/node_modules/',
-    '/app/node_modules/@scope/',
-  ])('%s is not in a package', (id) => {
-    expect(packageNameFromId(id)).toBeNull()
-  })
+  it.each(['/app/src/App.tsx', '\0vite/preload-helper.js', '/app/node_modules/', '/app/node_modules/@scope/'])(
+    '%s is not in a package',
+    (id) => {
+      expect(packageNameFromId(id)).toBeNull()
+    },
+  )
 
   it('gives the innermost package directory', () => {
     expect(packageDirFromId('C:\\app\\node_modules\\a\\node_modules\\b\\x.js')).toBe(
@@ -153,34 +151,26 @@ describe('with a fake node_modules', () => {
 })
 
 describe('vite build', () => {
-  it(
-    'emits notices for the bundled packages only',
-    async () => {
-      const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-      const result = await build({ root: frontend, logLevel: 'silent', build: { write: false } })
-      const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) =>
-        'output' in r ? r.output : [],
-      )
-      const asset = outputs.find((o) => o.fileName === NOTICES_FILE)
-      expect(asset?.type).toBe('asset')
-      const source = asset?.type === 'asset' ? asset.source : ''
-      const notices: NoticesFile = JSON.parse(
-        typeof source === 'string' ? source : new TextDecoder().decode(source),
-      )
-      const names = notices.packages.map((p) => p.name)
+  it('emits notices for the bundled packages only', async () => {
+    const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+    const result = await build({ root: frontend, logLevel: 'silent', build: { write: false } })
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => ('output' in r ? r.output : []))
+    const asset = outputs.find((o) => o.fileName === NOTICES_FILE)
+    expect(asset?.type).toBe('asset')
+    const source = asset?.type === 'asset' ? asset.source : ''
+    const notices: NoticesFile = JSON.parse(typeof source === 'string' ? source : new TextDecoder().decode(source))
+    const names = notices.packages.map((p) => p.name)
 
-      expect(names).toEqual(expect.arrayContaining(['react', 'react-dom', 'tone']))
-      for (const tool of ['vite', 'vitest', 'typescript', '@testing-library/react', 'jsdom']) {
-        expect(names).not.toContain(tool)
-      }
-      for (const notice of notices.packages) {
-        expect(notice.version).not.toBe('')
-        expect(notice.license).not.toBe('UNKNOWN')
-      }
-      const react = notices.packages.find((p) => p.name === 'react')
-      expect(react?.license).toBe('MIT')
-      expect(react?.licenseText).toMatch(/Permission is hereby granted/)
-    },
-    120_000,
-  )
+    expect(names).toEqual(expect.arrayContaining(['react', 'react-dom', 'tone']))
+    for (const tool of ['vite', 'vitest', 'typescript', '@testing-library/react', 'jsdom']) {
+      expect(names).not.toContain(tool)
+    }
+    for (const notice of notices.packages) {
+      expect(notice.version).not.toBe('')
+      expect(notice.license).not.toBe('UNKNOWN')
+    }
+    const react = notices.packages.find((p) => p.name === 'react')
+    expect(react?.license).toBe('MIT')
+    expect(react?.licenseText).toMatch(/Permission is hereby granted/)
+  }, 120_000)
 })
