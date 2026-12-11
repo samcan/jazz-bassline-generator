@@ -78,6 +78,13 @@ Decisions the owner made while planning features. Some are on branches that have
   - Black and Blue Basses by Karoryfer Samples, CC0.
 - The original sample libraries are kept in `assets/`, which is not committed.
 
+### Third-party notices (branch `licenses-modal`, issue #13)
+
+- List the npm packages bundled into the app, including indirect ones, with their license notices. Build tools and test libraries are not listed.
+- Build the list automatically at build time, not by hand.
+- Show it in a modal that opens from a small "Third-party notices" link at the bottom of the page. The modal scrolls and closes with an X.
+- Credits for the bass and drum samples go in the modal later, in issue #14, after the samples branch is merged.
+
 ## Conventions in use
 
 These weren't given as instructions, but the project has followed them so far. Keep to them unless the owner says otherwise.
