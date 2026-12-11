@@ -298,6 +298,11 @@ button:disabled {
   line-height: 1.5;
 }
 
+.notices-body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
 .notice {
   padding-top: 1rem;
   border-top: 1px solid var(--edge);

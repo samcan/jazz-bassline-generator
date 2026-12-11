@@ -57,7 +57,7 @@ The types of the file are in `frontend/src/thirdPartyNotices.ts`, which both the
 
 - The modal is a native `<dialog>` opened with `showModal()`, so the browser handles the backdrop, moving keyboard focus into the dialog, closing it with Esc, and giving focus back to the link.
 - The × button, labelled "Close" for screen readers, closes it.
-- The body scrolls, and the header with the close button stays in place.
+- The body scrolls, and the header with the close button stays in place. The body is focusable (`tabIndex={0}`, a region named "License notices"), so keyboard users can Tab to it after the close button and scroll it with the arrow and Page keys; it shows a gold outline when focused.
 - `fetchThirdPartyNotices()` in `frontend/src/api.ts` downloads the file the first time the modal opens. While it loads, the modal says so. If it fails, the modal shows an error and tries again the next time it opens. After it loads, it isn't downloaded again.
 - Each package shows its name, version and license, and its license text in a preformatted block. If a package has no license file, the modal says so.
 - After the packages, an **Instrument samples** section (its own `<section>`, labelled by its heading) lists each sample library: its name, "By" its authors, its license, and the license text. It's left out if the file lists no sample libraries.

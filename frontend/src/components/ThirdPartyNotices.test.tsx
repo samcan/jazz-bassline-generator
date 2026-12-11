@@ -87,6 +87,17 @@ describe('ThirdPartyNotices', () => {
     expect(link).toHaveFocus()
   })
 
+  it('lets the keyboard reach the scrolling body, after the close button', async () => {
+    const { link, user } = setup()
+    await user.click(link)
+    const body = screen.getByRole('region', { name: 'License notices' })
+    expect(body).toHaveAttribute('tabindex', '0')
+    expect(body).toHaveClass('notices-body')
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    await user.tab()
+    expect(body).toHaveFocus()
+  })
+
   it('closes with Escape', async () => {
     const { link, dialog, user } = setup()
     await user.click(link)
