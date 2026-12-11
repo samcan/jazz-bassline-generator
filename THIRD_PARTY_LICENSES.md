@@ -2,6 +2,8 @@
 
 This project includes audio samples from two third-party sample libraries. Both are released under the [Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public-domain dedication. The full license text is included next to the files.
 
+The app's third-party notices are built from this file: each library section below needs its `**Authors:**` and `**License:**` lines, with the License line naming the samples folder's `LICENSE` file. See [`docs/third-party-notices.md`](docs/third-party-notices.md#sample-libraries).
+
 ## Virtuosity Drums v0.925
 
 - **Authors:** Versilian Studios LLC and Karoryfer Lecolds

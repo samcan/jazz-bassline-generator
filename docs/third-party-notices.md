@@ -1,6 +1,6 @@
 # Third-party notices
 
-The app shows the license notices of the open-source packages it ships to the browser. A small **Third-party notices** link in the page footer opens them in a modal.
+The app shows the license notices of the open-source packages it ships to the browser, and of the sample libraries its instrument sounds come from. A small **Third-party notices** link in the page footer opens them in a modal.
 
 ## Which packages are listed
 
@@ -21,9 +21,20 @@ The list is built automatically, so it stays correct when dependencies are added
       "license": "MIT",
       "licenseText": "MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates. …"
     }
+  ],
+  "samples": [
+    {
+      "library": "Black and Blue Basses",
+      "authors": "Karoryfer Samples",
+      "license": "CC0 1.0 Universal",
+      "folder": "bass",
+      "licenseText": "Creative Commons Legal Code\n\nCC0 1.0 Universal …"
+    }
   ]
 }
 ```
+
+`samples` lists the instrument sample libraries; see [Sample libraries](#sample-libraries) below.
 
 - **`npm run build`**: when the bundle is written, the plugin takes the ID of every module in each output chunk, keeps those under `node_modules/`, and works out which package each belongs to. It handles scoped packages (`@scope/name`), nested `node_modules`, and Windows paths. It writes `dist/third-party-notices.json` next to `index.html`.
 - **`npm run dev`**: there's no bundle, so the dev server serves `/third-party-notices.json` by following the `dependencies` and `optionalDependencies` in `frontend/package.json`, the way Node finds packages. This can list a few more packages than the build, if the bundle leaves some out.
@@ -53,10 +64,16 @@ The types of the file are in `frontend/src/thirdPartyNotices.ts`, which both the
 
 ## Tests
 
-- `frontend/plugins/thirdPartyNotices.test.ts` tests the package lookup, the license-file search and the dependency walk, using a fake `node_modules` created in a temporary folder. It also runs a real `vite build` and checks that `react`, `react-dom` and `tone` are listed with their license text, and that build and test tools are not.
+- `frontend/plugins/thirdPartyNotices.test.ts` tests the package lookup, the license-file search and the dependency walk, using a fake `node_modules` created in a temporary folder. It tests reading the sample credits and the checks on the samples folders, with a fake credits file and samples folder, and checks that the committed samples credit both libraries with their license text. It also runs a real `vite build` and checks that `react`, `react-dom` and `tone` are listed with their license text, that build and test tools are not, and that both sample libraries are listed.
 - `frontend/src/components/ThirdPartyNotices.test.tsx` tests opening, the package list, closing with × and with Esc, focus, the loading and error messages, and that the file is downloaded only once.
 - jsdom doesn't support `<dialog>`, so `frontend/src/setupTests.ts` adds a stand-in that behaves the way browsers do.
 
-## Credits that aren't npm packages
+## Sample libraries
 
-The modal lists npm packages only. Credits for the recorded bass and drum samples are in `THIRD_PARTY_LICENSES.md` on the `samples` branch. Adding them to the modal is tracked in issue #14.
+The recorded bass and drums come from CC0 sample libraries, credited in `THIRD_PARTY_LICENSES.md` at the repository root. The plugin builds the `samples` list from that file and the samples folder, in both `npm run build` and `npm run dev`, so nothing is written by hand:
+
+- **The credits:** `parseSampleCredits()` reads each `## <library>` section of `THIRD_PARTY_LICENSES.md` that has a License line pointing to a samples folder, such as ``- **License:** CC0 1.0 Universal (`frontend/public/samples/bass/LICENSE`)``. The heading is the library's name, the `**Authors:**` (or `**Author:**`) line gives `authors`, the License line gives `license` and `folder`. Other sections are skipped.
+- **The license text:** `sampleNotices()` reads the `LICENSE` file in `frontend/public/samples/<folder>/`.
+- **Checks:** every folder in `frontend/public/samples/` must be credited and have a `LICENSE` file, and every credit must name a folder that exists. Otherwise the build fails with a message naming the folder, so new samples can't be added without credit.
+
+The libraries are listed in the order of `THIRD_PARTY_LICENSES.md`.
