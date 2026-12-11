@@ -14,6 +14,10 @@ A local web app that plays a synthesized walking bassline with swing drums, for 
 - A mixer with bass and drum volume and mute
 - A one-bar hi-hat count-in
 
+## Documentation
+
+How each part of the app works is described in [`docs/`](docs/README.md): the music theory, presets and bassline generator, the HTTP API, the frontend's audio scheduling and engine, the UI, the third-party notices, testing, static analysis, and tooling.
+
 ## Requirements
 
 - Python 3.11+
