@@ -1,6 +1,6 @@
 # Audio engine (`frontend/src/audio/engine.ts`)
 
-`AudioEngine` plays the bassline and drums with Tone.js. It owns the synthesizers, the mixer and the Tone.js transport, and fetches basslines through the [API client](frontend-api-client.md). `App` creates a single engine and keeps it for the life of the page.
+`AudioEngine` plays the bassline and drums with Tone.js. It owns the [instruments](frontend-instruments.md) (recorded samples, with synth fallbacks), the reverbs, the mixer and the Tone.js transport, and fetches basslines through the [API client](frontend-api-client.md). `App` creates a single engine and keeps it for the life of the page.
 
 ## Construction
 
@@ -12,16 +12,24 @@ The fetcher can be replaced, which is how the tests supply basslines without a s
 
 ## Sound
 
-The audio nodes are created on the first `play()` and reused afterwards. Browsers only allow audio to start after a user gesture, so nothing is created before Play is pressed.
+### Loading: `preload()`
 
-| Part | Tone.js node | Settings |
-|---|---|---|
-| Bass | `MonoSynth` | Triangle wave through a 24 dB/oct low-pass filter whose envelope sweeps up from 180 Hz, for a round, plucked tone |
-| Ride | `MetalSynth` | 330 Hz, short decay, at −22 dB |
-| Hi-hat | `NoiseSynth` | White noise through a 7 kHz high-pass filter, very short decay, at −18 dB |
-| Kick | `MembraneSynth` | Pitched at C1 with a fast pitch drop, at −14 dB |
+The first `play()` calls `preload()`. The first call builds the audio nodes and loads both instruments; later calls return the same promise, so everything is loaded once.
 
-The bass goes through one `Volume` node and all the drums through another. Both feed the speakers.
+1. Creates a `Volume` node for the bass and one for the drums, both feeding the speakers.
+2. Creates a `Tone.Reverb` for each, with the `ROOM_REVERB` settings, feeding its `Volume`. Each reverb comes before its volume, so muting an instrument mutes its reverb too.
+3. Loads the sampled bass and the sampled drums at the same time, each into its reverb.
+4. If an instrument's samples fail to load, uses its synth instead, into the same reverb, and records the error.
+
+It resolves to a `SoundStatus`, which never rejects for a sample failure:
+
+```ts
+{ bass: 'samples' | 'synth', drums: 'samples' | 'synth', errors: string[] }
+```
+
+`play()` waits for it, so playback never starts before the instruments are ready.
+
+The chain for each instrument is: sampler (or synth) → reverb → volume and mute → speakers.
 
 ## Mixer
 
@@ -41,8 +49,8 @@ await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError? })
 ```
 
 1. Stops anything already playing.
-2. Starts browser audio (`Tone.start()`) and creates the audio nodes if needed.
-3. Fetches the bassline: all `choruses` at once, or a single chorus in loop mode.
+2. Starts browser audio (`Tone.start()`).
+3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode.
 4. Sets up the transport: tempo, swing 0.6 on eighth notes, position 0.
 5. Schedules three kinds of `Tone.Part`, using the [scheduling helpers](frontend-schedule.md):
    - the count-in hi-hat clicks, in bar 0;

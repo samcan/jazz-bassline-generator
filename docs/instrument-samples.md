@@ -1,6 +1,6 @@
 # Instrument samples and sound settings
 
-Which recorded samples the app uses, and the settings that shape their sound. Licenses and credits are in [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md). The format of the committed files is described in [`frontend/public/samples/README.md`](../frontend/public/samples/README.md).
+Which recorded samples the app plays, and the settings that shape their sound. Licenses and credits are in [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md). The format of the committed files is described in [`frontend/public/samples/README.md`](../frontend/public/samples/README.md).
 
 The committed samples are made from the original libraries in `assets/` (not committed) by `scripts/prepare_samples.py`.
 
@@ -24,6 +24,9 @@ Black and Blue Basses (Karoryfer Samples): the "darkblack" bass, regular articul
 |---|---|---|
 | Release at the end of each note | 0.08 s | `BASS_RELEASE`, `frontend/src/audio/instruments.ts` |
 | Release noise | played at gain 0.3 (whatever the note's velocity) at the moment each note ends, i.e. when its release starts | `RELEASE_NOISE_GAIN`, same file |
+| Room reverb on the bass channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })`, the same as the drums | `ROOM_REVERB`, same file |
+
+The signal chain is: bass note sampler and release-noise sampler (or the synth fallback) → reverb → bass volume and mute → speakers. If either set of bass files fails to load, the bass falls back to the synth.
 
 ## Drums: chosen setup ("r2-3e")
 
@@ -41,12 +44,15 @@ Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/
 | Setting | Value | Where |
 |---|---|---|
 | Ride fade when the next ride stroke starts | 1.0 s | `RIDE_CHOKE_RELEASE`, `frontend/src/audio/instruments.ts` |
+| Room reverb on the drum channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })` | `ROOM_REVERB`, same file |
 | Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.25 | `drumPattern`, `frontend/src/audio/schedule.ts` |
 | Swing | 0.6 on eighth notes | `SWING`, `frontend/src/audio/engine.ts` |
 
+The signal chain is: drum sampler (or synth fallback) → reverb → drum volume and mute → speakers.
+
 ### Reverb settings
 
-`ROOM_REVERB` holds the room reverb settings, for the bass and the drums alike.
+The bass and the drums each have their own `Tone.Reverb`, both made from `ROOM_REVERB`, so they sound like they're in one room. Each reverb sits before its channel's volume, so muting an instrument also mutes its reverb.
 
 The reverb in the approved preview was a burst of noise fading by 60 dB over 1.6 s (a 0.232 s time constant), starting after 20 ms, and mixed 14 dB below the dry drums.
 
@@ -65,6 +71,10 @@ The owner also liked this one. It is kept here in case we switch.
 - **Same four files** as the chosen setup.
 - **No ride fade:** each ride stroke rings out fully instead of being cut off by the next one. In code, that means not calling `sampler.triggerRelease(rideNotes, time)` in `loadSampledDrums`.
 - **No reverb.**
+
+## Reverb on the bass
+
+Added as the owner asked, with the same settings as the drums. Reverb can make low notes sound muddy. To check, we made two previews of the full groove: one with reverb on the drums only, and one with it on both instruments. If the bass sounds muddy in the app, give the bass its own, lower `wet` value instead of `ROOM_REVERB`'s.
 
 ## How the drums were chosen (December 2026)
 

@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bassline, BasslineRequest } from '../api'
 import * as ToneMock from '../test/toneMock'
 import { AudioEngine } from './engine'
+import { ROOM_REVERB } from './instruments'
 
 vi.mock('tone', () => import('../test/toneMock'))
 
-const { transport, Part, Volume, MonoSynth } = ToneMock
+const { transport, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
+
+const bassSampler = () => Sampler.instances.find((s) => 'E1' in s.opts.urls)!
+const drumSampler = () => Sampler.instances.find((s) => 'C4' in s.opts.urls)!
 
 function bassline(formBars = 12, choruses = 1): Bassline {
   const notes = []
@@ -59,12 +63,25 @@ describe('AudioEngine.play (fixed choruses)', () => {
     expect(engine.playing).toBe(false)
   })
 
-  it('plays bass notes through the synth', async () => {
+  it('plays bass notes through the bass sampler', async () => {
     const engine = new AudioEngine(makeFetcher())
     await engine.play(baseOpts)
     const bass = Part.instances[2]
     bass.callback(1.5, bass.events[0])
-    expect(MonoSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('F2', '0:1:0', 1.5, 0.9)
+    expect(bassSampler().triggerAttackRelease).toHaveBeenCalledWith('F2', '0:1:0', 1.5, 0.9)
+    expect(MonoSynth.instances).toHaveLength(0)
+  })
+
+  it('plays drum hits through the drum sampler, passing skip notes', async () => {
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play(baseOpts)
+    const [countIn, drums] = Part.instances
+    countIn.callback(0.1, countIn.events[0])
+    const skip = drums.events.find((e) => (e as { skip?: boolean }).skip)!
+    drums.callback(2, skip)
+    const s = drumSampler()
+    expect(s.triggerAttack).toHaveBeenCalledWith('E4', 0.1, 0.9) // hat click
+    expect(s.triggerAttack).toHaveBeenCalledWith('D4', 2, 0.5) // ride-skip sample
   })
 })
 
@@ -170,7 +187,81 @@ describe('AudioEngine controls', () => {
     await engine.play(baseOpts)
     await engine.play(baseOpts)
     expect(Volume.instances).toHaveLength(2)
+    expect(Sampler.instances).toHaveLength(3) // bass notes, bass release noises, drums
+    expect(Reverb.instances).toHaveLength(2)
+  })
+})
+
+describe('AudioEngine.preload', () => {
+  it('loads both sampled instruments once and caches the result', async () => {
+    const engine = new AudioEngine(makeFetcher())
+    const a = engine.preload()
+    const b = engine.preload()
+    expect(a).toBe(b)
+    expect(await a).toEqual({ bass: 'samples', drums: 'samples', errors: [] })
+    expect(Sampler.instances).toHaveLength(3) // bass notes, bass release noises, drums
+    expect(bassSampler().connected).toEqual([Reverb.instances[0]])
+    expect(drumSampler().connected).toEqual([Reverb.instances[1]])
+  })
+
+  it('sends bass and drums through the same room reverb settings into their volumes', async () => {
+    const engine = new AudioEngine(makeFetcher())
+    await engine.preload()
+    const [bassReverb, drumReverb] = Reverb.instances
+    expect(Reverb.instances).toHaveLength(2)
+    expect(bassReverb.opts).toEqual(ROOM_REVERB)
+    expect(drumReverb.opts).toEqual(ROOM_REVERB)
+    expect(bassReverb.connected).toEqual([Volume.instances[0]])
+    expect(drumReverb.connected).toEqual([Volume.instances[1]])
+  })
+
+  it('falls back to the synth bass alone when bass samples fail', async () => {
+    Sampler.outcome = (urls) => ('E1' in urls ? 'error' : 'load')
+    const engine = new AudioEngine(makeFetcher())
+    const status = await engine.preload()
+    expect(status.bass).toBe('synth')
+    expect(status.drums).toBe('samples')
+    expect(status.errors).toEqual(['Bass samples: decode failed'])
+    await engine.play(baseOpts)
+    const bass = Part.instances[2]
+    bass.callback(1.5, bass.events[0])
+    expect(MonoSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('F2', '0:1:0', 1.5, 0.9)
+  })
+
+  it('falls back to synth drums alone when drum samples fail', async () => {
+    Sampler.outcome = (urls) => ('C4' in urls ? 'error' : 'load')
+    const engine = new AudioEngine(makeFetcher())
+    const status = await engine.preload()
+    expect(status).toEqual({ bass: 'samples', drums: 'synth', errors: ['Drum samples: decode failed'] })
+    await engine.play(baseOpts)
+    const drums = Part.instances[1]
+    drums.callback(1, drums.events[0])
+    expect(MetalSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith(330, '8n', 1, 0.65)
+  })
+
+  it('waits for samples to load before scheduling playback', async () => {
+    vi.useFakeTimers()
+    Sampler.outcome = () => 'hang'
+    const engine = new AudioEngine(makeFetcher())
+    const playing = engine.play(baseOpts)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(Part.instances).toHaveLength(0)
+    expect(transport.start).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(15_000) // load timeout -> synth fallback
+    await playing
+    vi.useRealTimers()
+    expect(transport.start).toHaveBeenCalled()
     expect(MonoSynth.instances).toHaveLength(1)
+  })
+
+  it('applies volume and mute set before loading finishes', async () => {
+    const engine = new AudioEngine(makeFetcher())
+    engine.setVolume('bass', 0.5)
+    engine.setMute('drums', true)
+    await engine.preload()
+    const [bassVol, drumVol] = Volume.instances
+    expect(bassVol.volume.value).toBeCloseTo(20 * Math.log10(0.5))
+    expect(drumVol.mute).toBe(true)
   })
 })
 

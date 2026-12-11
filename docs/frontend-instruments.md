@@ -1,6 +1,6 @@
 # Instruments (`frontend/src/audio/instruments.ts`, `samples.ts`)
 
-The bass and drum voices for the [audio engine](frontend-audio-engine.md): recorded samples through `Tone.Sampler`, with synthesized fallbacks. Which recordings are used, and why, is in [Instrument samples](instrument-samples.md).
+The bass and drum voices the [audio engine](frontend-audio-engine.md) plays: recorded samples through `Tone.Sampler`, with synthesized fallbacks. Which recordings are used, and why, is in [Instrument samples](instrument-samples.md).
 
 ## Sample manifest (`samples.ts`)
 
@@ -62,4 +62,4 @@ If either sampler fails, the other is disposed and the promise rejects, so the e
 
 ### Room reverb
 
-`ROOM_REVERB` is `{ decay: 2.4, preDelay: 0.02, wet: 0.3 }`. It is meant for both the bass and the drums. How the numbers were matched to the approved preview is in [Instrument samples](instrument-samples.md#reverb-settings).
+`ROOM_REVERB` is `{ decay: 2.4, preDelay: 0.02, wet: 0.3 }`. The engine gives the bass and the drums a `Tone.Reverb` each with these settings. How the numbers were matched to the approved preview is in [Instrument samples](instrument-samples.md#reverb-settings).

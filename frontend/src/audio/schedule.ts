@@ -10,6 +10,8 @@ export interface DrumHit {
   time: string // Tone.js "bars:quarters:sixteenths", relative to the bar
   drum: Drum
   velocity: number
+  /** The ride's swung "da" skip note. */
+  skip?: boolean
 }
 
 export interface ScheduledNote {
@@ -68,7 +70,7 @@ export function drumPattern(): DrumHit[] {
     if (beat % 2 === 1) {
       hits.push({ time: transportTime(0, beat), drum: 'hat', velocity: 0.7 })
       // Swung skip note on the "and" (Transport swing delays the off-beat eighth).
-      hits.push({ time: transportTime(0, beat, 2), drum: 'ride', velocity: 0.5 })
+      hits.push({ time: transportTime(0, beat, 2), drum: 'ride', velocity: 0.5, skip: true })
     }
   }
   return hits
