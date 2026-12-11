@@ -21,6 +21,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [HTTP API](backend-api.md) | `backend/app/main.py`, `models.py` | Endpoints, request and response schemas, errors |
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
+| [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/chartLayout.ts` | Laying out the lead-sheet chord chart |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css` | Page state, controls, sound status line, footer, Art Deco styling |

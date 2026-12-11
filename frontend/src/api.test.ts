@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchBassline, fetchPresets, fetchThirdPartyNotices } from './api'
+import { ApiError, fetchBassline, fetchChart, fetchPresets, fetchThirdPartyNotices } from './api'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -84,5 +84,34 @@ describe('fetchThirdPartyNotices', () => {
   it('throws ApiError when the file is missing', async () => {
     mockFetch(404, 'Not Found')
     await expect(fetchThirdPartyNotices()).rejects.toMatchObject({ name: 'ApiError', status: 404 })
+  })
+})
+
+describe('fetchChart', () => {
+  const chart = {
+    preset_id: 'blues-f',
+    key: 'D',
+    sections: [{ label: '', start_bar: 0 }],
+    bars: [[{ symbol: 'D7', beats: 4 }]],
+  }
+
+  it('GETs /api/chart with encoded query params', async () => {
+    const fn = mockFetch(200, chart)
+    await expect(fetchChart('blues-f', 'D')).resolves.toEqual(chart)
+    expect(fn).toHaveBeenCalledWith('/api/chart?preset_id=blues-f&key=D')
+  })
+
+  it('encodes sharps', async () => {
+    const fn = mockFetch(200, chart)
+    await fetchChart('blues-f', 'F#')
+    expect(fn).toHaveBeenCalledWith('/api/chart?preset_id=blues-f&key=F%23')
+  })
+
+  it('throws ApiError with the server detail', async () => {
+    mockFetch(404, { detail: 'Unknown preset: x' })
+    await expect(fetchChart('x', 'F')).rejects.toMatchObject({
+      status: 404,
+      message: expect.stringContaining('Unknown preset'),
+    })
   })
 })
