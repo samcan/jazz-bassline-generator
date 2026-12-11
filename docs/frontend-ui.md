@@ -71,7 +71,7 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   | `--shadow`, `--modal-shadow`, `--backdrop` | | Panel and modal shadows; the dimmed backdrop behind the modal |
 
   `color-scheme: light` makes built-in controls such as the checkbox and scrollbars match.
-- **Contrast:** every text color meets WCAG AA against its background: 4.5:1 for labels and button text, including the lightest part of the Play and Stop gradients, and 3:1 for the large title and the borders of inputs and buttons. `style.test.ts` checks each pair. The top of the gold gradient (`--accent-light`) is dark enough that the Play text also meets AA for people with deuteranopia (4.66:1, simulated).
+- **Contrast:** every text color meets WCAG AA against its background: 4.5:1 for labels and button text, including the lightest part of the Play and Stop gradients, and 3:1 for the large title and the borders of inputs and buttons. `style.test.ts` checks each pair. The top of the gold gradient (`--accent-light`) is dark enough that the Play text also meets AA when simulated with deuteranopia (4.66:1), and with the other types `npm run a11y` checks.
 - **Type:**
   - The title is Fascinate Inline in metallic gradient type, between two double rules with a small diamond on each.
   - Labels, the mixer legend, the checkbox label, the status line, the tagline, Play/Stop, the mute buttons and the modal headings use Poiret One (`--deco-font`), a 1920s geometric font, in capitals with letter-spacing. Poiret One has only one, thin weight, so it is set a little larger than body text (labels 0.95 rem, tagline 1.05 rem, Play/Stop 1.35 rem) and a hairline `-webkit-text-stroke` in the text color thickens its strokes.

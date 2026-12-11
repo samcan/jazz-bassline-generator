@@ -51,6 +51,11 @@ venv/bin/ruff format --check .
 cd frontend && npm run lint && npm run format:check && npm test && npm run build   # oxlint, oxfmt, Vitest, then tsc -b and the Vite build
 ```
 
+### Accessibility
+
+- Run all the accessibility checks when building, at the end of each phase that changes the user interface and before opening a pull request: `npm test` (which includes the contrast tests in `src/style.test.ts`) and `npm run a11y` (axe-core, contrast and color blindness).
+- `npm run a11y` only reports. Tell the owner what it finds; the owner decides how to address each finding. Don't change the design to fix a finding without asking.
+
 ## Documentation
 
 - Describe each component of the app in its own Markdown document in `docs/`.
@@ -99,6 +104,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - On screens at least 60 rem wide, the controls panel is a horizontal box (controls on the left, mixer on the right, Play/Stop across the bottom); narrower screens keep the single column.
 - The mute buttons and volume sliders line up.
 - The fonts are bundled from npm (`@fontsource`), not loaded from Google Fonts, and credited in the third-party notices.
+- An automated accessibility check, `npm run a11y` (Playwright and axe-core, as dev dependencies), is run by hand and documented in the README. It checks axe-core's rules, contrast and color blindness. It only reports: it never fails, and it isn't part of CI. All accessibility checks are run at build, and the developer decides how to address the findings.
 
 ## Conventions in use
 

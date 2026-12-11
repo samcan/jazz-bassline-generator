@@ -29,9 +29,24 @@ The frontend lives in `frontend/`, with its own `package.json`. Node.js 20 or ne
 | **Vitest** | Unit tests (`npm test`), configured in `vite.config.ts` with jsdom |
 | **oxlint** | Linting (`npm run lint`), configured in `.oxlintrc.json` with the React, TypeScript and oxc plugins. It runs type-aware rules through `oxlint-tsgolint`, such as catching unhandled promises, and fails on warnings as well as errors. |
 | **oxfmt** | Formatting (`npm run format`, or `npm run format:check` to check only), configured in `.oxfmtrc.json`: single quotes, no semicolons, 120 columns |
+| **Playwright**, **axe-core** (`@axe-core/playwright`) | The accessibility check (`npm run a11y`), run by hand, not in CI; see below |
 | **React 19**, **Tone.js 15** | Runtime dependencies |
 
 The lint rules, the formatter settings and how to fix common failures are described in [Frontend static analysis](frontend-static-analysis.md).
+
+### Accessibility check
+
+`npm run a11y` builds the app, then runs `tooling/a11y.ts` with Node.js (22.18 or newer, which runs TypeScript directly):
+
+1. It serves `dist/` with Vite's `preview()` on port 4173, which proxies `/api` to `localhost:8000` like the dev server.
+2. If no backend answers on port 8000, it starts one (`venv/bin/uvicorn`), and stops it at the end; one that was already running is left alone.
+3. It opens the page in headless Chromium through Playwright, at 1280×900, and runs axe-core with `@axe-core/playwright` in three states: stopped; playing with the drums muted; and with the third-party notices open.
+4. `tooling/colorblind.ts` checks color blindness. It takes the text and background colors axe measured for every text element (its `color-contrast` passes and violations), and the palette pairs from `:root` in `App.css` that axe can't measure because they're on a gradient: the title, Play and Stop text, the tagline and status line. It simulates each color as seen with protanopia, deuteranopia and tritanopia (the Machado, Oliveira & Fernandes 2009 matrices at full severity, in linear RGB) and achromatopsia (luminance only), and recomputes the WCAG contrast ratio against each element's AA minimum. It also compares pairs told apart by color (Play vs Stop, a mute button on vs off, the focus outline and slider fill against the panel) with the CIEDE2000 color difference, flagging any below 10 along with the other cues that tell them apart.
+5. `tooling/a11yReport.ts` turns the results into a Markdown report: a count per state, then each axe rule with the elements it found, most serious first, then the color-blindness section (a table per deficiency, text that drops below AA, and the look-alike pairs). An element found in only some states names them. The report is printed and saved to `frontend/a11y-report.md` (ignored by git).
+
+All the accessibility checks should be run when building: `npm test`, whose `src/style.test.ts` fails if a palette contrast pair drops below AA, and `npm run a11y`. The developer decides how to address each finding in the report: fix it, accept it with a reason, or raise an issue.
+
+It is for information and exits 0 whatever it finds. It exits 1 only when it can't run, for example when Playwright's headless Chromium isn't installed. `npm install` doesn't download it; install it once with `npx playwright install --only-shell chromium` (Chrome Headless Shell, into Playwright's cache in the user's home folder, not the project), and on Ubuntu or WSL its system libraries with `sudo npx playwright install-deps chromium`. A new version of the `playwright` package needs the install command run again. See the README for details. CI installs the two npm packages with the other dev dependencies (about 22 MB), but never downloads Chromium or runs the check.
 
 ## Continuous integration
 
