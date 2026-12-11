@@ -42,5 +42,7 @@ jobs:
       - run: npm ci
       - name: Lint (oxlint, type-aware)
         run: npm run lint
+      - name: Check formatting (oxfmt)
+        run: npm run format:check
       - run: npm test
       - run: npm run build

@@ -31,3 +31,26 @@ describe('oxlint setup', () => {
     expect(config.rules['react/rules-of-hooks']).toBe('error')
   })
 })
+
+describe('oxfmt setup', () => {
+  const pkg = readJson('package.json')
+  const config = readJson('.oxfmtrc.json')
+
+  it('has format and format:check scripts', () => {
+    expect(pkg.devDependencies).toHaveProperty('oxfmt')
+    expect(pkg.scripts.format).toBe('oxfmt')
+    expect(pkg.scripts['format:check']).toBe('oxfmt --check')
+  })
+
+  it('keeps the project style: single quotes, no semicolons, 120 columns', () => {
+    expect(config).toMatchObject({ singleQuote: true, semi: false, printWidth: 120 })
+  })
+})
+
+describe('CI workflow', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', root), 'utf8')
+
+  it.each(['npm run lint', 'npm run format:check', 'npm test', 'npm run build'])('runs %s', (step) => {
+    expect(workflow).toContain(`run: ${step}`)
+  })
+})

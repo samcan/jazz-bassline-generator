@@ -187,7 +187,9 @@ button:disabled {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   border: none;
-  transition: transform 0.08s ease, background 0.15s ease;
+  transition:
+    transform 0.08s ease,
+    background 0.15s ease;
 }
 
 .transport:active:not(:disabled) {

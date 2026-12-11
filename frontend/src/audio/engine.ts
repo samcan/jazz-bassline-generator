@@ -122,25 +122,28 @@ export class AudioEngine {
   }
 
   private schedulePrefetch(chorusIndex: number, opts: PlayOptions, formBars: number, token: number) {
-    Tone.getTransport().scheduleOnce(() => {
-      if (token !== this.token) return
-      // Free the chorus before the one now playing.
-      const old = this.chorusParts.get(chorusIndex - 1)
-      if (old) {
-        old.dispose()
-        this.chorusParts.delete(chorusIndex - 1)
-        this.parts = this.parts.filter((p) => p !== old)
-      }
-      this.fetcher({ presetId: opts.presetId, key: opts.key, choruses: 1 })
-        .then((next) => {
-          if (token !== this.token) return
-          this.scheduleChorus(next, chorusIndex + 1)
-          this.schedulePrefetch(chorusIndex + 1, opts, formBars, token)
-        })
-        .catch((err) => {
-          if (token === this.token) opts.onError?.(err)
-        })
-    }, prefetchTime(chorusIndex, formBars))
+    Tone.getTransport().scheduleOnce(
+      () => {
+        if (token !== this.token) return
+        // Free the chorus before the one now playing.
+        const old = this.chorusParts.get(chorusIndex - 1)
+        if (old) {
+          old.dispose()
+          this.chorusParts.delete(chorusIndex - 1)
+          this.parts = this.parts.filter((p) => p !== old)
+        }
+        this.fetcher({ presetId: opts.presetId, key: opts.key, choruses: 1 })
+          .then((next) => {
+            if (token !== this.token) return
+            this.scheduleChorus(next, chorusIndex + 1)
+            this.schedulePrefetch(chorusIndex + 1, opts, formBars, token)
+          })
+          .catch((err) => {
+            if (token === this.token) opts.onError?.(err)
+          })
+      },
+      prefetchTime(chorusIndex, formBars),
+    )
   }
 
   async play(opts: PlayOptions): Promise<void> {
