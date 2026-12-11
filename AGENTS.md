@@ -92,6 +92,11 @@ Decisions the owner made while planning features. Some are on branches that have
 - Show it in a modal that opens from a small "Third-party notices" link at the bottom of the page. The modal scrolls and closes with an X.
 - Credit the instrument sample libraries in the modal too (branch `sample-credits`, issue #14): a separate "Instrument samples" section after the packages, with each library's name, authors, license and license text. Build it automatically from `THIRD_PARTY_LICENSES.md` and the `LICENSE` file in each samples folder, not by hand.
 
+### Visual style (branch `font-trial`)
+
+- On screens at least 60 rem wide, the controls panel is a horizontal box (controls on the left, mixer on the right, Play/Stop across the bottom); narrower screens keep the single column.
+- The mute buttons and volume sliders line up.
+
 ## Conventions in use
 
 These weren't given as instructions, but the project has followed them so far. Keep to them unless the owner says otherwise.
