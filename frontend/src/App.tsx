@@ -100,7 +100,7 @@ export default function App({ engine: injected }: AppProps) {
           playing={playing}
           loading={loading}
           onChange={onChange}
-          onPlay={onPlay}
+          onPlay={() => void onPlay()}
           onStop={onStop}
         />
         {error && (
