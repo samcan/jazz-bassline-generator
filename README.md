@@ -52,7 +52,7 @@ Open http://localhost:5173, choose a tune and key, and press **Play**.
 ## Tests
 
 ```bash
-venv/bin/pytest                 # backend: theory, presets, generator, API
+venv/bin/pytest                 # backend (theory, presets, generator, API), sample files, sample script
 cd frontend && npm test         # frontend: scheduling, API client, engine, UI
 cd frontend && npm run build    # type-check + production build
 ```
@@ -81,6 +81,21 @@ npm run format:check   # check formatting only
 
 - `GET /api/presets` returns the available forms.
 - `POST /api/bassline` takes `{"preset_id": "blues-f", "key": "F", "choruses": 2, "seed": 123}` and returns quarter-note events `{chorus, bar, beat, midi, duration_beats}`. `seed` is optional. The response includes the seed it used, so a line can be reproduced.
+
+## Instrument samples
+
+The recorded bass and drum samples come from two CC0 (public domain) libraries. The credits and file list are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+
+- **Bass:** Black and Blue Basses by Karoryfer Samples. The "darkblack" bass, one note for every semitone from E1 to G3, plus a release noise for each, in WAV format.
+- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, in FLAC format. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
+
+The files are in `frontend/public/samples/` (about 16 MB), and that folder's [README](frontend/public/samples/README.md) describes them.
+
+`scripts/prepare_samples.py` regenerates the folder from the original libraries. Put them in `assets/` (ignored by git) and run it from the repo root:
+
+```bash
+venv/bin/python scripts/prepare_samples.py
+```
 
 ## How the line is built
 

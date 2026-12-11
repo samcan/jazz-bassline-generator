@@ -17,9 +17,9 @@ venv/bin/ruff format --check .
 cd frontend && npm run lint && npm run format:check && npm test && npm run build
 ```
 
-## Backend (pytest, `backend/tests/`)
+## Backend and scripts (pytest, `backend/tests/`, `scripts/tests/`)
 
-`pytest.ini` puts `backend/` on the Python path, so tests import `app.*` directly.
+`pytest.ini` puts `backend/` and `scripts/` on the Python path, so tests import `app.*` and `prepare_samples` directly.
 
 | File | Covers |
 |---|---|
@@ -28,6 +28,8 @@ cd frontend && npm run lint && npm run format:check && npm test && npm run build
 | `test_presets.py` | Every chord symbol parses, every bar has 4 beats, form lengths (12 and 32), unique ids and lookup, transposition of both forms to all 12 keys, invalid keys |
 | `test_generator.py` | The line rules on every preset across several keys and seeds (range, leaps, chord tone on beat 1, approach notes, no repeat across bar lines); mostly roots on beat 1; each chorus starts on the root; two-beat spans; reproducibility with a seed; variety between choruses and seeds; mostly stepwise motion; invalid chorus counts |
 | `test_api.py` | Both endpoints through FastAPI's `TestClient`: response shape, other presets and keys, seeds that reproduce a line, 404 for an unknown preset, 422 for invalid or missing fields |
+| `test_sample_files.py` | The committed samples in `frontend/public/samples/`: all 28 bass notes and release noises and the 4 drums are present, with the right channels and sample rate; bass notes are at most 2.5 s and end silent; each note and drum starts within a few ms of its attack; the license texts sit next to the samples; `THIRD_PARTY_LICENSES.md` credits both libraries and lists every file; no Windows `Zone.Identifier` files were copied |
+| `scripts/tests/test_prepare_samples.py` | The sample preparation script, on small synthetic recordings in a temporary folder: finding the attack, trimming to 2 ms before it, cutting and fading the bass notes, copying the release noises unchanged, writing every file and license, refusing to write anything if a source is missing, and the chosen source files |
 
 The generator's rule tests are parametrized over presets, keys and seeds, so pytest reports several hundred test cases from a few dozen test functions.
 

@@ -71,7 +71,7 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Instrument samples (branch `samples`, PR #4)
 
 - Use real recorded samples for both the bass and the drums.
-- Bass samples are WAV files, one every third semitone, named by written pitch: the bass sounds an octave lower than written, so `E2.wav` is the open E string.
+- Bass samples are WAV files, one for every semitone (changed from every third semitone), named by written pitch: the bass sounds an octave lower than written, so `E2.wav` is the open E string.
 - Drum samples are FLAC files.
 - Commit the samples to the repository.
 - Use the synthesizer only as a fallback, when samples fail to load. There is no switch between samples and synth.
