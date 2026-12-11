@@ -42,6 +42,16 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: /jazz bassline generator/i })).toBeInTheDocument()
   })
 
+  it('switches the title font with the header font switcher', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    const title = screen.getByRole('heading', { name: /jazz bassline generator/i })
+    expect(title.style.fontFamily).toBe('')
+    await userEvent.selectOptions(screen.getByLabelText('Header font'), 'Limelight')
+    expect(title.style.fontFamily).toContain('Limelight')
+    await userEvent.selectOptions(screen.getByLabelText('Header font'), 'Original')
+    expect(title.style.fontFamily).toBe('')
+  })
+
   it('has a third-party notices link in the footer', () => {
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     const footer = screen.getByRole('contentinfo')

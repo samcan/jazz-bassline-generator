@@ -3,7 +3,9 @@ import './App.css'
 import { fetchPresets, type Preset } from './api'
 import { AudioEngine, type SoundStatus } from './audio/engine'
 import Controls, { type ControlsState } from './components/Controls'
+import HeaderFontSwitcher from './components/HeaderFontSwitcher'
 import ThirdPartyNotices from './components/ThirdPartyNotices'
+import { headerFont } from './headerFonts'
 import { soundStatusText } from './soundStatus'
 
 const INITIAL: ControlsState = {
@@ -30,6 +32,7 @@ export default function App({ engine: injected }: AppProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sounds, setSounds] = useState<SoundStatus | null>(null)
+  const [titleFont, setTitleFont] = useState('original')
 
   useEffect(() => {
     let active = true
@@ -112,7 +115,8 @@ export default function App({ engine: injected }: AppProps) {
     <>
       <main className="app">
         <header>
-          <h1>Jazz Bassline Generator</h1>
+          <HeaderFontSwitcher value={titleFont} onChange={setTitleFont} />
+          <h1 style={{ fontFamily: headerFont(titleFont).family }}>Jazz Bassline Generator</h1>
           <p className="tagline">Walking bass &amp; swing drums to solo over</p>
         </header>
         <Controls

@@ -33,6 +33,25 @@ header {
   margin-bottom: 2rem;
 }
 
+.font-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.font-switcher select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 0.2rem 0.4rem;
+}
+
 h1 {
   margin: 0;
   font-size: 2.1rem;

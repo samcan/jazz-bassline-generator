@@ -1,4 +1,4 @@
-# User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css`)
+# User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `components/HeaderFontSwitcher.tsx`, `headerFonts.ts`, `App.css`)
 
 A single page: a title, one panel of controls, an error message area, and a footer with a "Third-party notices" link. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
 
@@ -49,6 +49,12 @@ A controlled component. It shows the state it's given and reports every change t
 
 Every input has an accessible label (`aria-label` or a `<label>`), which the tests also use to find the controls.
 
+## Header font trial
+
+A trial for picking the page title's font, on branch `font-trial`. A small "Header font" dropdown above the title (`components/HeaderFontSwitcher.tsx`) lists the choices in `headerFonts.ts`: Original (the page's serif), Limelight, Fascinate Inline, Notable, Plaster and Megrim. `App` keeps the choice in state and sets it as the title's `font-family`; only the title changes, at its usual size.
+
+`index.html` loads the five fonts from Google Fonts with `display=swap`, so the title shows in the serif until a font arrives, and stays in it without an internet connection. The switcher is meant to be removed once a font is chosen.
+
 ## Footer: third-party notices
 
 The footer holds a small "Third-party notices" link (`components/ThirdPartyNotices.tsx`). It opens a modal that lists the open-source npm packages bundled into the app, and then the instrument sample libraries, with their license texts. How the list is built and how the modal behaves are described in [Third-party notices](third-party-notices.md).
@@ -58,7 +64,7 @@ The footer holds a small "Third-party notices" link (`components/ThirdPartyNotic
 The page is styled with CSS only; it uses no images or icon files.
 
 - **Theme:** a dark, warm "jazz club" palette defined as CSS variables on `:root`: near-black brown background (`--bg`), a slightly lighter panel (`--panel`), cream text (`--text`), muted tan secondary text (`--muted`), gold accent (`--accent`) and a brick-red stop color (`--stop`). The body has a subtle radial gradient.
-- **Type:** the title and tagline use a serif font stack (Iowan Old Style, Palatino, Georgia). The controls use the system UI font.
+- **Type:** the title and tagline use a serif font stack (Iowan Old Style, Palatino, Georgia), unless the header font trial picks another font for the title. The controls use the system UI font.
 - **Layout:** a centered column at most 34 rem wide. The controls sit in one rounded panel with a soft shadow, in a vertical flex layout. Tune and Key, and Choruses and Loop, share rows.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. The mute button turns red when on. The Play button is gold and darkens on hover, Stop is red, and both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
 - **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a dimmed backdrop and the serif font for its heading, and for the gold "Instrument samples" heading. Its body scrolls under a fixed header with the × close button, which is a text character.
