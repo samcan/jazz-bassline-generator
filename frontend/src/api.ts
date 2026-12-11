@@ -25,6 +25,23 @@ export interface Bassline {
   notes: NoteEvent[]
 }
 
+export interface ChartChord {
+  symbol: string
+  beats: number
+}
+
+export interface ChartSection {
+  label: string
+  start_bar: number
+}
+
+export interface Chart {
+  preset_id: string
+  key: string
+  sections: ChartSection[]
+  bars: ChartChord[][]
+}
+
 export interface BasslineRequest {
   presetId: string
   key: string
@@ -78,4 +95,9 @@ export async function fetchBassline(req: BasslineRequest): Promise<Bassline> {
 /** The third-party license notices, a static file served with the app. */
 export async function fetchThirdPartyNotices(): Promise<NoticesFile> {
   return handle<NoticesFile>(await fetch(`${import.meta.env.BASE_URL}${NOTICES_FILE}`))
+}
+
+export async function fetchChart(presetId: string, key: string): Promise<Chart> {
+  const params = new URLSearchParams({ preset_id: presetId, key })
+  return handle<Chart>(await fetch(`/api/chart?${params}`))
 }
