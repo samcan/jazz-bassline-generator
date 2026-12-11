@@ -173,3 +173,9 @@ describe('AudioEngine controls', () => {
     expect(MonoSynth.instances).toHaveLength(1)
   })
 })
+
+describe('AudioEngine defaults', () => {
+  it('starts at 120 BPM', () => {
+    expect(new AudioEngine(makeFetcher()).getTempo()).toBe(120)
+  })
+})

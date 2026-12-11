@@ -44,7 +44,7 @@ export class AudioEngine {
   private parts: Tone.Part[] = []
   private chorusParts = new Map<number, Tone.Part>()
   private token = 0
-  private tempo = 160
+  private tempo = 120
   private volumes: Record<Part, number> = { bass: 0.8, drums: 0.6 }
   private muted: Record<Part, boolean> = { bass: false, drums: false }
   private readonly fetcher: Fetcher
