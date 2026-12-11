@@ -1,8 +1,13 @@
 // Which sample files the app loads, and how they map to notes (pure; no Tone.js).
 
 export const SAMPLE_BASE_URL = '/samples/'
-export const BASS_EXT = '.wav'
-export const DRUM_EXT = '.flac'
+
+/**
+ * Every sample exists in two encodings. The app loads MP3, or Ogg Vorbis if
+ * this browser decodes MP3 late or not at all (see format.ts).
+ */
+export type SampleFormat = 'mp3' | 'ogg'
+export const SAMPLE_FORMATS: readonly SampleFormat[] = ['mp3', 'ogg']
 
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const
 
@@ -31,30 +36,31 @@ function shiftOctave(note: string, octaves: number): string {
   return `${m[1]}${Number(m[2]) + octaves}`
 }
 
-/** Tone.Sampler url map: sounding note -> file, e.g. { E1: 'bass/E2.wav', ... }. */
-export function bassSampleUrls(): Record<string, string> {
+/** Tone.Sampler url map: sounding note -> file, e.g. { E1: 'bass/E2.mp3', ... }. */
+export function bassSampleUrls(format: SampleFormat): Record<string, string> {
   return Object.fromEntries(
-    BASS_SAMPLE_NOTES.map((n) => [n, `bass/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}${BASS_EXT}`]),
+    BASS_SAMPLE_NOTES.map((n) => [n, `bass/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}.${format}`]),
   )
 }
 
 /**
  * Tone.Sampler url map for the release noises (the finger lifting off the
- * string), one per note: sounding note -> file, e.g. { E1: 'bass/release/E2.wav', ... }.
+ * string), one per note: sounding note -> file, e.g. { E1: 'bass/release/E2.mp3', ... }.
  */
-export function bassReleaseUrls(): Record<string, string> {
+export function bassReleaseUrls(format: SampleFormat): Record<string, string> {
   return Object.fromEntries(
-    BASS_SAMPLE_NOTES.map((n) => [n, `bass/release/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}${BASS_EXT}`]),
+    BASS_SAMPLE_NOTES.map((n) => [n, `bass/release/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}.${format}`]),
   )
 }
 
 export type DrumSample = 'ride' | 'rideSkip' | 'hat' | 'kick'
 
+/** Each drum's file, without the extension. */
 export const DRUM_SAMPLES: Record<DrumSample, string> = {
-  ride: `drums/ride${DRUM_EXT}`,
-  rideSkip: `drums/ride-skip${DRUM_EXT}`,
-  hat: `drums/hihat${DRUM_EXT}`,
-  kick: `drums/kick${DRUM_EXT}`,
+  ride: 'drums/ride',
+  rideSkip: 'drums/ride-skip',
+  hat: 'drums/hihat',
+  kick: 'drums/kick',
 }
 
 /** The drum kit is one Tone.Sampler with each drum on its own note. */
@@ -66,6 +72,15 @@ export const DRUM_NOTES: Record<DrumSample, string> = {
 }
 
 /** Tone.Sampler url map for the drum kit: note -> file. */
-export function drumSampleUrls(): Record<string, string> {
-  return Object.fromEntries((Object.keys(DRUM_SAMPLES) as DrumSample[]).map((d) => [DRUM_NOTES[d], DRUM_SAMPLES[d]]))
+export function drumSampleUrls(format: SampleFormat): Record<string, string> {
+  return Object.fromEntries(
+    (Object.keys(DRUM_SAMPLES) as DrumSample[]).map((d) => [DRUM_NOTES[d], `${DRUM_SAMPLES[d]}.${format}`]),
+  )
 }
+
+/**
+ * The file decoded to check this browser's MP3 timing: the hi-hat, a short,
+ * sharp hit that starts 2 ms into the file (`PROBE_ONSET_MS`).
+ */
+export const FORMAT_PROBE = DRUM_SAMPLES.hat
+export const PROBE_ONSET_MS = 2

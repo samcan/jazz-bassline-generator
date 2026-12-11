@@ -14,11 +14,11 @@ Black and Blue Basses (Karoryfer Samples): the "darkblack" bass, regular articul
 |---|---|
 | Notes | 28, written `E2` to `G4`. The bass sounds an octave lower, so that's E1 (the open E string) to G3, MIDI 28–55, the range the bassline generator uses. |
 | Source files | `assets/bass/Samples/darkblack/reg/darkblack_<note>_mf_rr1.wav`, with `<note>` in lower case and spelled with flats, e.g. `darkblack_bb2_mf_rr1.wav` |
-| Files in the app | `frontend/public/samples/bass/<Note>.wav`, e.g. `Bb2.wav`, named by written pitch |
+| Files in the app | `frontend/public/samples/bass/<Note>.mp3` and `.ogg`, e.g. `Bb2.mp3`, named by written pitch (see [File formats](#file-formats)) |
 | Trimming | each file starts 2 ms before the attack (the originals have 17–26 ms of silence first) |
 | Length | cut to 2.5 s, fading out over the last 0.2 s (`BASS_MAX_SECONDS`, `BASS_FADE_SECONDS` in `scripts/prepare_samples.py`). The originals are 5 s, but the app's longest note is one beat at 60 BPM, 1 s. |
-| Release noises | `assets/bass/Samples/darkblack/rel/darkblack_<note>_rel_rr1.wav` → `frontend/public/samples/bass/release/<Note>.wav`, same 28 notes, copied unchanged (0.8–1.5 s each) |
-| Total size | about 9 MB of notes and 4 MB of release noises |
+| Release noises | `assets/bass/Samples/darkblack/rel/darkblack_<note>_rel_rr1.wav` → `frontend/public/samples/bass/release/<Note>.mp3` and `.ogg`, same 28 notes, not trimmed (0.8–1.5 s each) |
+| Total size | 0.7 MB as MP3 (notes and release noises), and 1.1 MB as Ogg Vorbis |
 
 | Setting | Value | Where |
 |---|---|---|
@@ -34,10 +34,10 @@ Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/
 
 | Role | File in the app | Source file | Plays |
 |---|---|---|---|
-| Ride | `drums/ride.flac` | `ride/mid_ride_ride_vl2_rr1.flac` | every beat |
-| Ride skip note | `drums/ride-skip.flac` | `ride/mid_ride_ride_vl1_rr1.flac` | the swung "da" after beats 2 and 4 |
-| Hi-hat | `drums/hihat.flac` | `hh/mid_hh_pedal_vl2_rr1.flac` | foot "chick" on 2 and 4, and every beat of the count-in |
-| Kick | `drums/kick.flac` | `kick/mid_kick_snoff_vl1_rr1.flac` | feathered on every beat (snare wires off) |
+| Ride | `drums/ride.mp3`, `.ogg` | `ride/mid_ride_ride_vl2_rr1.flac` | every beat |
+| Ride skip note | `drums/ride-skip.mp3`, `.ogg` | `ride/mid_ride_ride_vl1_rr1.flac` | the swung "da" after beats 2 and 4 |
+| Hi-hat | `drums/hihat.mp3`, `.ogg` | `hh/mid_hh_pedal_vl2_rr1.flac` | foot "chick" on 2 and 4, and every beat of the count-in |
+| Kick | `drums/kick.mp3`, `.ogg` | `kick/mid_kick_snoff_vl1_rr1.flac` | feathered on every beat (snare wires off) |
 
 `vl` is the velocity layer (1 is the softest) and `rr` is the round-robin take. The app uses one take of each. Each file is trimmed to start 2 ms before the attack. The hi-hat had 46 ms of near-silence before the hit; the others had 5–7 ms.
 
@@ -63,6 +63,47 @@ The reverb in the approved preview was a burst of noise fading by 60 dB over 1.6
 - **Wet 0.3.** The browser scales a reverb's level on its own (the Web Audio `ConvolverNode` normalizes it), and Tone blends dry and wet with an equal-power crossfade. Simulating both, a wet value of 0.3 puts the reverb 14 dB below the dry signal, as in the preview. It is 0.28 when the audio runs at 44.1 kHz instead of 48 kHz, which is close enough to keep 0.3. The dry signal is about 1 dB quieter than without reverb.
 
 These numbers come from a simulation, not from the browser itself, so check them by ear in the app.
+
+## File formats
+
+Every sample is committed twice, as MP3 and as Ogg Vorbis. `scripts/prepare_samples.py` makes both from the trimmed audio, keeping each source's channels and sample rate (bass mono 44.1 kHz, drums stereo 48 kHz).
+
+| Format | soundfile settings | All samples | Used when |
+|---|---|---|---|
+| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 1.1 MB | normally |
+| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 1.7 MB | the browser decodes MP3 late, or can't decode it |
+
+The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 2.8 MB. The WAV and FLAC files used before took about 16 MB.
+
+### Why there's a fallback
+
+An MP3 encoder adds about 25 ms of padding to the start of every file. Our MP3s carry a LAME header that tells the decoder how much padding to skip, but a browser that ignored it would play every note about 25 ms late, undoing the trimming. Ogg Vorbis doesn't have this problem, but older Safari versions can't decode it, so it is the fallback rather than the default.
+
+When the page loads, `frontend/src/audio/format.ts` decodes `drums/hihat.mp3` with the browser's decoder (the same one Tone.js uses) and measures where its attack is (the first sample above 5% of the peak). The file is trimmed so the attack is 2 ms in. If the decoded attack is more than 3 ms later than that, or the MP3 can't be decoded, the app loads the `.ogg` files instead. The status line says which format is in use ("Sampled bass & drums (MP3)" or "(Ogg Vorbis)"), and the reason for using Ogg Vorbis is logged to the browser console. If the chosen files then fail to load, the instruments fall back to the synth as before.
+
+### Repeatable files
+
+libsndfile gives every Ogg file a random stream serial number, so each run of the script would produce different `.ogg` bytes and a large, pointless git diff. The script sets a fixed serial number (`OGG_SERIAL`) on every page and recomputes the page checksums, so running it again on the same sources gives byte-identical files. The MP3s are identical between runs anyway.
+
+### Timing after encoding
+
+Decoded with libsndfile, every MP3 has its attack at 2.0 ms, as intended. The Ogg Vorbis files are at 1.95–2.11 ms, except `bass/Eb4.ogg` at 3.3 ms; lossy encoding smears the very start of a sound slightly. The committed-file tests (`backend/tests/test_sample_files.py`) allow up to 4 ms, i.e. at most 2 ms later than intended, far below what anyone can hear.
+
+### How the format was chosen (December 2026)
+
+The owner asked for MP3. We encoded every sample at several settings, decoded it again, and rendered the groove (r2-3e drums, d8 bass, room reverb) from the results:
+
+| Preview | Format | All samples | Difference from the original |
+|---|---|---|---|
+| c-lossless | WAV and FLAC (before) | 16.3 MB | — |
+| c-mp3-cbr320 | MP3, 320 kbps constant | 5.1 MB | −47 dB |
+| **c-mp3-vbr-high** (chosen) | MP3, variable, `compression_level` 0.2 | 1.1 MB | −43 dB |
+| **c-vorbis-q** (fallback) | Ogg Vorbis, `compression_level` 0.3 | 1.7 MB | −34 dB |
+| c-mp3-cbr128 | MP3, 128 kbps constant | 1.5 MB | −26 dB |
+
+The last column is the level of the difference from the original, relative to the music (lower is closer). It is only a rough guide; the choice was made by ear. Variable-bitrate MP3 comes out smallest because the bass is mono and mostly low frequencies.
+
+A test page decoded bass and drum samples in each format with the browser's `decodeAudioData` and measured the added delay. The owner ran it in Microsoft Edge and Firefox, and MP3 was on time in both.
 
 ## Drums: alternative setup ("r2-3c")
 

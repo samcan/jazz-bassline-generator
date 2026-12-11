@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bassline, BasslineRequest } from '../api'
 import * as ToneMock from '../test/toneMock'
 import { AudioEngine } from './engine'
+import { chooseFormat } from './format'
 import { ROOM_REVERB } from './instruments'
 
 vi.mock('tone', () => import('../test/toneMock'))
+vi.mock('./format', () => ({ chooseFormat: vi.fn(async () => ({ format: 'mp3' })) }))
 
 const { transport, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
 
@@ -27,7 +29,10 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 const baseOpts = { presetId: 'blues-f', key: 'F', tempo: 180, choruses: 2, loop: false }
 
-beforeEach(() => ToneMock.resetToneMock())
+beforeEach(() => {
+  ToneMock.resetToneMock()
+  vi.mocked(chooseFormat).mockClear()
+})
 
 describe('AudioEngine.play (fixed choruses)', () => {
   it('starts audio, fetches all choruses and schedules every part', async () => {
@@ -198,7 +203,10 @@ describe('AudioEngine.preload', () => {
     const a = engine.preload()
     const b = engine.preload()
     expect(a).toBe(b)
-    expect(await a).toEqual({ bass: 'samples', drums: 'samples', errors: [] })
+    expect(await a).toEqual({ bass: 'samples', drums: 'samples', format: 'mp3', errors: [] })
+    expect(chooseFormat).toHaveBeenCalledTimes(1)
+    expect(bassSampler().opts.urls.E1).toBe('bass/E2.mp3')
+    expect(drumSampler().opts.urls.C4).toBe('drums/ride.mp3')
     expect(Sampler.instances).toHaveLength(3) // bass notes, bass release noises, drums
     expect(bassSampler().connected).toEqual([Reverb.instances[0]])
     expect(drumSampler().connected).toEqual([Reverb.instances[1]])
@@ -213,6 +221,23 @@ describe('AudioEngine.preload', () => {
     expect(drumReverb.opts).toEqual(ROOM_REVERB)
     expect(bassReverb.connected).toEqual([Volume.instances[0]])
     expect(drumReverb.connected).toEqual([Volume.instances[1]])
+  })
+
+  it('loads the Ogg Vorbis samples when the browser decodes MP3 late', async () => {
+    vi.mocked(chooseFormat).mockResolvedValueOnce({ format: 'ogg', reason: 'this browser decodes MP3 25 ms late' })
+    const status = await new AudioEngine(makeFetcher()).preload()
+    expect(status).toEqual({
+      bass: 'samples',
+      drums: 'samples',
+      format: 'ogg',
+      formatReason: 'this browser decodes MP3 25 ms late',
+      errors: [],
+    })
+    expect(Sampler.instances.map((s) => Object.values(s.opts.urls)[0])).toEqual([
+      'bass/E2.ogg',
+      'bass/release/E2.ogg',
+      'drums/ride.ogg',
+    ])
   })
 
   it('falls back to the synth bass alone when bass samples fail', async () => {
@@ -232,7 +257,12 @@ describe('AudioEngine.preload', () => {
     Sampler.outcome = (urls) => ('C4' in urls ? 'error' : 'load')
     const engine = new AudioEngine(makeFetcher())
     const status = await engine.preload()
-    expect(status).toEqual({ bass: 'samples', drums: 'synth', errors: ['Drum samples: decode failed'] })
+    expect(status).toEqual({
+      bass: 'samples',
+      drums: 'synth',
+      format: 'mp3',
+      errors: ['Drum samples: decode failed'],
+    })
     await engine.play(baseOpts)
     const drums = Part.instances[1]
     drums.callback(1, drums.events[0])

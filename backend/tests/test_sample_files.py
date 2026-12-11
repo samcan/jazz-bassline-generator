@@ -8,12 +8,13 @@ from prepare_samples import (
     BASS_FILES,
     BASS_RELEASE_FILES,
     DRUM_FILES,
+    ENCODINGS,
     find_onset,
     frame_peaks,
 )
 
-# Phase 1 of convert-samples-mp3: the app still loads WAV (bass) and FLAC (drums).
-BASS_EXT, DRUM_EXT = ".wav", ".flac"
+# Every sample is committed as MP3 and as Ogg Vorbis (the fallback).
+EXTS = [f".{ext}" for ext in ENCODINGS]
 # Each file starts 2 ms before the attack; lossy encoding may smear that by a
 # little, so allow up to 2 ms later (far below what anyone can hear).
 MAX_ONSET_MS = 4.0
@@ -27,9 +28,10 @@ def onset_ms(path: Path) -> float:
     return find_onset(frame_peaks(data)) / rate * 1000
 
 
+@pytest.mark.parametrize("ext", EXTS)
 @pytest.mark.parametrize("name", sorted(BASS_FILES))
-def test_bass_sample_format_and_trim(name):
-    path = SAMPLES / "bass" / f"{name}{BASS_EXT}"
+def test_bass_sample_format_and_trim(name, ext):
+    path = SAMPLES / "bass" / f"{name}{ext}"
     assert path.is_file(), path
     info = soundfile.info(str(path))
     assert (info.channels, info.samplerate) == (1, 44100)
@@ -39,26 +41,30 @@ def test_bass_sample_format_and_trim(name):
     assert onset_ms(path) <= MAX_ONSET_MS
 
 
+@pytest.mark.parametrize("ext", EXTS)
 @pytest.mark.parametrize("name", sorted(BASS_RELEASE_FILES))
-def test_bass_release_noise_format(name):
-    info = soundfile.info(str(SAMPLES / "bass" / "release" / f"{name}{BASS_EXT}"))
+def test_bass_release_noise_format(name, ext):
+    info = soundfile.info(str(SAMPLES / "bass" / "release" / f"{name}{ext}"))
     assert (info.channels, info.samplerate) == (1, 44100)
     assert 0.5 < info.duration < 2.0
 
 
-def test_bass_release_noises_match_the_notes():
-    found = (SAMPLES / "bass" / "release").glob(f"*{BASS_EXT}")
+@pytest.mark.parametrize("ext", EXTS)
+def test_bass_release_noises_match_the_notes(ext):
+    found = (SAMPLES / "bass" / "release").glob(f"*{ext}")
     assert sorted(f.stem for f in found) == sorted(BASS_FILES)
 
 
-def test_bass_has_28_written_pitch_notes():
-    found = (SAMPLES / "bass").glob(f"*{BASS_EXT}")
+@pytest.mark.parametrize("ext", EXTS)
+def test_bass_has_28_written_pitch_notes(ext):
+    found = (SAMPLES / "bass").glob(f"*{ext}")
     assert sorted(f.stem for f in found) == sorted(BASS_FILES)
 
 
+@pytest.mark.parametrize("ext", EXTS)
 @pytest.mark.parametrize("name", sorted(DRUM_FILES))
-def test_drum_sample_format_and_trim(name):
-    path = SAMPLES / "drums" / f"{name}{DRUM_EXT}"
+def test_drum_sample_format_and_trim(name, ext):
+    path = SAMPLES / "drums" / f"{name}{ext}"
     assert path.is_file(), path
     info = soundfile.info(str(path))
     assert (info.channels, info.samplerate) == (2, 48000)
@@ -84,6 +90,18 @@ def test_third_party_licenses_credits_both_libraries():
         assert needle in text
     for name in [*BASS_FILES, *DRUM_FILES]:
         assert f"{name}." in text
+
+
+def test_only_mp3_and_ogg_audio_committed():
+    suffixes = {p.suffix for p in SAMPLES.rglob("*") if p.is_file()}
+    assert suffixes - {".md", ""} == set(EXTS)
+
+
+def test_committed_files_are_mp3_and_ogg():
+    for name in DRUM_FILES:
+        mp3 = (SAMPLES / "drums" / f"{name}.mp3").read_bytes()
+        assert mp3[:3] == b"ID3" or mp3[:2] in (b"\xff\xfb", b"\xff\xf3")
+        assert (SAMPLES / "drums" / f"{name}.ogg").read_bytes()[:4] == b"OggS"
 
 
 def test_no_windows_metadata_copied():

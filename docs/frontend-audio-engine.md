@@ -18,13 +18,14 @@ The fetcher can be replaced, which is how the tests supply basslines without a s
 
 1. Creates a `Volume` node for the bass and one for the drums, both feeding the speakers.
 2. Creates a `Tone.Reverb` for each, with the `ROOM_REVERB` settings, feeding its `Volume`. Each reverb comes before its volume, so muting an instrument mutes its reverb too.
-3. Loads the sampled bass and the sampled drums at the same time, each into its reverb.
-4. If an instrument's samples fail to load, uses its synth instead, into the same reverb, and records the error.
+3. Chooses the sample format with `chooseFormat()` (see [Instruments](frontend-instruments.md#sample-format-formatts)): MP3, or Ogg Vorbis if this browser decodes MP3 late.
+4. Loads the sampled bass and the sampled drums in that format at the same time, each into its reverb.
+5. If an instrument's samples fail to load, uses its synth instead, into the same reverb, and records the error.
 
-It resolves to a `SoundStatus`, which never rejects for a sample failure:
+It resolves to a `SoundStatus`, which never rejects for a sample failure. `formatReason` is there only when Ogg Vorbis was chosen:
 
 ```ts
-{ bass: 'samples' | 'synth', drums: 'samples' | 'synth', errors: string[] }
+{ bass: 'samples' | 'synth', drums: 'samples' | 'synth', format: 'mp3' | 'ogg', formatReason?: string, errors: string[] }
 ```
 
 `App` shows it in the status line and disables Play until it arrives. `play()` also waits for it, so playback never starts before the instruments are ready.

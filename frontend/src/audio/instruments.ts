@@ -1,6 +1,13 @@
 // Bass and drum voices: sampled (Tone.Sampler) with synthesized fallbacks.
 import * as Tone from 'tone'
-import { DRUM_NOTES, SAMPLE_BASE_URL, bassReleaseUrls, bassSampleUrls, drumSampleUrls } from './samples'
+import {
+  DRUM_NOTES,
+  SAMPLE_BASE_URL,
+  bassReleaseUrls,
+  bassSampleUrls,
+  drumSampleUrls,
+  type SampleFormat,
+} from './samples'
 import type { Drum } from './schedule'
 
 export type InstrumentKind = 'samples' | 'synth'
@@ -72,10 +79,14 @@ export function loadSampler(
  * The sampled bass: one sampler for the notes and one for their release
  * noises. If either fails to load, both are disposed and the promise rejects.
  */
-export async function loadSampledBass(output: Tone.InputNode, timeoutMs?: number): Promise<BassVoice> {
+export async function loadSampledBass(
+  output: Tone.InputNode,
+  format: SampleFormat,
+  timeoutMs?: number,
+): Promise<BassVoice> {
   const results = await Promise.allSettled([
-    loadSampler(bassSampleUrls(), { release: BASS_RELEASE, timeoutMs }),
-    loadSampler(bassReleaseUrls(), { timeoutMs }),
+    loadSampler(bassSampleUrls(format), { release: BASS_RELEASE, timeoutMs }),
+    loadSampler(bassReleaseUrls(format), { timeoutMs }),
   ])
   const failed = results.find((r) => r.status === 'rejected')
   if (failed) {
@@ -99,8 +110,12 @@ export async function loadSampledBass(output: Tone.InputNode, timeoutMs?: number
   }
 }
 
-export async function loadSampledDrums(output: Tone.InputNode, timeoutMs?: number): Promise<DrumKit> {
-  const sampler = await loadSampler(drumSampleUrls(), { release: RIDE_CHOKE_RELEASE, timeoutMs })
+export async function loadSampledDrums(
+  output: Tone.InputNode,
+  format: SampleFormat,
+  timeoutMs?: number,
+): Promise<DrumKit> {
+  const sampler = await loadSampler(drumSampleUrls(format), { release: RIDE_CHOKE_RELEASE, timeoutMs })
   sampler.connect(output)
   const rideNotes = [DRUM_NOTES.ride, DRUM_NOTES.rideSkip]
   return {
