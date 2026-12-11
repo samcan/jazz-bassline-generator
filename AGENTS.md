@@ -30,7 +30,7 @@ A web app that plays walking jazz basslines with drums, so the user can improvis
 ## Implementing
 
 - At the end of each phase, run all of the tests. They must all pass before moving on to the next phase.
-- Make a git commit at the end of each phase.
+- Make a git commit at the end of each phase. It includes the phase's documentation updates.
 - Do each feature on its own branch, created from `main`, with the branch name the owner gives.
 - Put a small change in its own branch and pull request, created from `main`.
 - Push, open a pull request or merge only when the owner asks.
@@ -54,6 +54,7 @@ cd frontend && npm run lint && npm run format:check && npm test && npm run build
 ## Documentation
 
 - Describe each component of the app in its own Markdown document in `docs/`.
+- Put documentation changes in the same commit as the code they describe, not in a separate docs commit at the end.
 
 ## Feature decisions
 
