@@ -1,0 +1,74 @@
+export interface Preset {
+  id: string
+  name: string
+  default_key: string
+  bars_count: number
+}
+
+export interface NoteEvent {
+  chorus: number
+  bar: number
+  beat: number
+  midi: number
+  duration_beats: number
+}
+
+export interface Bassline {
+  preset_id: string
+  key: string
+  seed: number
+  beats_per_bar: number
+  form_bars: number
+  choruses: number
+  notes: NoteEvent[]
+}
+
+export interface BasslineRequest {
+  presetId: string
+  key: string
+  choruses: number
+  seed?: number
+}
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+async function handle<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      const body = await res.json()
+      if (body?.detail) detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)
+    } catch {
+      // body wasn't JSON; keep statusText
+    }
+    throw new ApiError(res.status, `API error ${res.status}: ${detail}`)
+  }
+  return (await res.json()) as T
+}
+
+export async function fetchPresets(): Promise<Preset[]> {
+  return handle<Preset[]>(await fetch('/api/presets'))
+}
+
+export async function fetchBassline(req: BasslineRequest): Promise<Bassline> {
+  const body: Record<string, unknown> = {
+    preset_id: req.presetId,
+    key: req.key,
+    choruses: req.choruses,
+  }
+  if (req.seed !== undefined) body.seed = req.seed
+  const res = await fetch('/api/bassline', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return handle<Bassline>(res)
+}
