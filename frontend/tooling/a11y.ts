@@ -1,0 +1,126 @@
+// Accessibility check: `npm run a11y` (which builds the app first).
+//
+// Serves the built app with `vite preview`, starts the backend if it isn't
+// already running on port 8000, opens the page in headless Chromium with
+// Playwright and runs axe-core in three states: stopped, playing with the
+// drums muted, and with the third-party notices open. Then simulates color
+// blindness on the text colors axe measured and on the palette's gradient and
+// look-alike pairs (tooling/colorblind.ts). Prints a Markdown report and saves
+// it to a11y-report.md.
+//
+// The check is for information: it exits 0 whatever it finds. It exits 1
+// only if it can't run, e.g. when Chromium isn't installed.
+
+import AxeBuilder from '@axe-core/playwright'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium, type Page } from 'playwright'
+import { preview } from 'vite'
+import { formatReport, type StateResult } from './a11yReport.ts'
+import { checkColorBlindness, formatColorBlindness, pairsFromAxe, paletteFromCss, resolvePairs } from './colorblind.ts'
+
+const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const REPO = path.resolve(FRONTEND, '..')
+const BACKEND_URL = 'http://localhost:8000'
+const VIEWPORT = { width: 1280, height: 900 }
+const REPORT_FILE = path.join(FRONTEND, 'a11y-report.md')
+
+async function backendIsUp(): Promise<boolean> {
+  try {
+    return (await fetch(`${BACKEND_URL}/api/presets`)).ok
+  } catch {
+    return false
+  }
+}
+
+/** Starts the backend unless one is already running; returns the process it started, if any. */
+async function startBackend(): Promise<ChildProcess | null> {
+  if (await backendIsUp()) return null
+  const uvicorn = path.join(REPO, 'venv', 'bin', 'uvicorn')
+  if (!existsSync(uvicorn))
+    throw new Error(`The backend isn't running and ${uvicorn} doesn't exist; see Setup in README.md.`)
+  const backend = spawn(uvicorn, ['app.main:app', '--app-dir', 'backend', '--port', '8000'], {
+    cwd: REPO,
+    stdio: 'ignore',
+  })
+  for (let i = 0; i < 60; i++) {
+    if (await backendIsUp()) return backend
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  backend.kill()
+  throw new Error('The backend did not start within 15 seconds.')
+}
+
+let axeVersion = '?'
+// axe's color-contrast results (passes and violations) per state, for the color-blindness check.
+const contrastResults: Parameters<typeof pairsFromAxe>[0] = []
+
+async function check(page: Page, state: string): Promise<StateResult> {
+  const { violations, incomplete, passes, testEngine } = await new AxeBuilder({ page }).analyze()
+  axeVersion = testEngine.version
+  contrastResults.push({ state, rules: [...passes, ...violations] })
+  return { state, violations, incomplete }
+}
+
+async function main(): Promise<void> {
+  const backend = await startBackend()
+  const server = await preview({ root: FRONTEND, logLevel: 'warn', preview: { port: 4173 } })
+  let browser
+  try {
+    browser = await chromium.launch().catch((e: unknown) => {
+      throw new Error(
+        `Playwright's headless Chromium could not start. Install it with` +
+          ` \`npx playwright install --only-shell chromium\`, and on Ubuntu or WSL its system libraries with` +
+          ` \`sudo npx playwright install-deps chromium\` (see "Accessibility checks" in README.md).\n\n${String(e)}`,
+      )
+    })
+    const url = server.resolvedUrls?.local[0] ?? 'http://localhost:4173/'
+    const page = await (await browser.newContext({ viewport: VIEWPORT })).newPage() // axe needs a context
+    await page.goto(url, { waitUntil: 'networkidle' })
+    await page.getByLabel('Tune').locator('option').first().waitFor({ state: 'attached' })
+    await page.getByRole('button', { name: 'Play' }).waitFor()
+    await page.evaluate('document.fonts.ready.then(() => true)') // a string: this file is typed without the DOM
+
+    const results = [await check(page, 'stopped')]
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.getByRole('button', { name: 'Stop' }).waitFor()
+    await page.getByRole('button', { name: 'Mute drums' }).click()
+    results.push(await check(page, 'playing, drums muted'))
+    await page.getByRole('button', { name: 'Stop' }).click()
+    await page.getByRole('button', { name: 'Third-party notices' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('heading', { name: /instrument samples/i })
+      .waitFor()
+    results.push(await check(page, 'notices open'))
+
+    const palette = resolvePairs(paletteFromCss(readFileSync(path.join(FRONTEND, 'src', 'App.css'), 'utf8')))
+    const colorBlindness = formatColorBlindness(
+      checkColorBlindness(pairsFromAxe(contrastResults), palette.contrast, palette.distinct),
+    )
+    const report = formatReport(
+      results,
+      {
+        url,
+        axeVersion,
+        browser: `Chromium ${browser.version()}`,
+        viewport: `${VIEWPORT.width}×${VIEWPORT.height}`,
+      },
+      colorBlindness,
+    )
+    writeFileSync(REPORT_FILE, report)
+    console.log(report)
+    console.log(`Saved to ${path.relative(process.cwd(), REPORT_FILE)}.`)
+  } finally {
+    await browser?.close()
+    await server.close()
+    backend?.kill()
+  }
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})

@@ -58,6 +58,37 @@ cd frontend && npm test         # frontend: scheduling, samples, instruments, en
 cd frontend && npm run build    # type-check + production build
 ```
 
+### Accessibility checks
+
+**Run all the accessibility checks whenever you build**, alongside the tests above, and before opening a pull request:
+
+```bash
+cd frontend && npm test         # includes the contrast tests (src/style.test.ts), which fail if a color pair drops below WCAG AA
+cd frontend && npm run a11y     # build, then axe-core, contrast and color blindness in headless Chromium; reports only
+```
+
+`npm run a11y` never fails, and isn't part of CI: it lists what it finds, and **the developer decides how to address each finding**. Fix it, accept it with a reason (for example, two buttons that look alike to someone with deuteranopia but have different labels), or raise an issue.
+
+It builds the app, serves it with `vite preview`, starts the backend if it isn't already running on port 8000, and checks the page in three states: stopped, playing with the drums muted, and with the third-party notices open. The report is printed and saved to `frontend/a11y-report.md`, which isn't committed. It has:
+
+- **Violations and Needs review** from [axe-core](https://github.com/dequelabs/axe-core): contrast, labels, keyboard access, ARIA and the other WCAG rules axe covers.
+- **Color blindness:** every text color axe measured, and the palette's text-on-gradient pairs that axe can't measure, simulated as seen with protanopia, deuteranopia, tritanopia and achromatopsia. Text that drops below WCAG AA is listed with its ratio before and after. Things told apart by color (Play vs Stop, a mute button on vs off, focus outlines and sliders against the panel) are listed with their color difference, and flagged below 10 (CIEDE2000), with the other cues that tell them apart.
+
+**One-time setup.** `npm install` adds Playwright, but not a browser. The check runs in Playwright's **headless Chromium** (Chrome Headless Shell), which you download once:
+
+```bash
+cd frontend
+npx playwright install --only-shell chromium   # headless Chromium only, about 300 MB on disk
+sudo npx playwright install-deps chromium      # Ubuntu or WSL: the system libraries it needs (once per machine)
+```
+
+- `--only-shell` skips the full, windowed Chromium, which the check doesn't use. Plain `npx playwright install chromium` works too, but downloads both.
+- The browser goes into Playwright's cache (`~/.cache/ms-playwright` on Linux, `~/Library/Caches/ms-playwright` on macOS, `%LOCALAPPDATA%\ms-playwright` on Windows), not into the project. Each Playwright version needs its own browser build, so after an update to the `playwright` package, run the install command again; the check tells you if it's missing.
+- Without the system libraries, Chromium fails to start with an error such as `libnspr4.so: cannot open shared object file`. `install-deps` installs them with `apt`, so it needs `sudo`. macOS and Windows don't need this step.
+- To remove the browser later: `npx playwright uninstall`.
+
+It needs Node.js 22.18 or newer, which runs the TypeScript script directly. It can't check how readable a font is, or screen readers. Text over a gradient (the Play and Stop buttons, the title) is checked from the palette colors in `App.css`, in both `src/style.test.ts` and the color-blindness section.
+
 ## Linting and formatting
 
 Python code is linted and formatted with [Ruff](https://docs.astral.sh/ruff/). Its settings are in `pyproject.toml`: Ruff's default lint rules plus bugbear (`B`) and pyupgrade (`UP`). CI fails on any lint error or unformatted file.
