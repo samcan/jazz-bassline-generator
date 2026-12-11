@@ -1,7 +1,7 @@
 // Draws a chord chart (rhythm slashes + chord symbols) with VexFlow into a container.
-import { BarlineType, ChordSymbol, Formatter, Renderer, Stave, StaveNote } from 'vexflow'
+import { BarlineType, ChordSymbol, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow'
 import type { Chart } from '../api'
-import { BEATS_PER_BAR, layoutChart, splitChordSymbol, type Barline } from './chartLayout'
+import { BEATS_PER_BAR, beatCells, layoutChart, splitChordSymbol, type Barline } from './chartLayout'
 
 export const LINE_HEIGHT = 120
 export const TOP_MARGIN = 32
@@ -28,9 +28,12 @@ export function makeChordSymbol(symbol: string): ChordSymbol {
   return cs
 }
 
+/** Gap between neighboring highlight cells, in pixels. */
+export const CELL_GAP = 2
+
 export interface RenderedChart {
-  /** SVG group for each slash, keyed by "bar:beat". */
-  slashes: Map<string, SVGElement>
+  /** Highlight cell (an SVG group behind the slash) for each beat, keyed by "bar:beat". */
+  beats: Map<string, SVGElement>
   height: number
 }
 
@@ -53,7 +56,7 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
   // container stays as wide as the page allows and scrolls a wider chart.
   container.style.removeProperty('width')
   const ctx = renderer.getContext()
-  const slashes = new Map<string, SVGElement>()
+  const beats = new Map<string, SVGElement>()
   const usable = totalWidth - 2 * SIDE_MARGIN
 
   lines.forEach((line, lineIdx) => {
@@ -88,19 +91,33 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
         if (symbol) note.addModifier(makeChordSymbol(symbol), 0)
         notes.push(note)
       }
-      Formatter.FormatAndDraw(ctx, stave, notes)
+      notes.forEach((n) => n.setStave(stave)) // so note positions are absolute
+      const voice = new Voice({ numBeats: BEATS_PER_BAR, beatValue: 4 }).addTickables(notes)
+      new Formatter().joinVoices([voice]).formatToStave([voice], stave)
 
-      notes.forEach((note, beat) => {
-        const el = note.getSVGElement()
-        if (el) {
-          el.setAttribute('data-bar', String(bar.index))
-          el.setAttribute('data-beat', String(beat))
-          slashes.set(slashKey(bar.index, beat), el)
-        }
+      // Highlight cells span the staff from top line to bottom line. They're
+      // drawn before the slashes so they sit behind them; CSS fills the current one.
+      const top = stave.getYForLine(0)
+      const bottom = stave.getYForLine(4)
+      const centers = notes.map((n) => (n.getNoteHeadBeginX() + n.getNoteHeadEndX()) / 2)
+      const cells = beatCells(centers, stave.getNoteStartX(), stave.getNoteEndX())
+      cells.forEach((cell, beat) => {
+        ctx.save()
+        const group = ctx.openGroup('beat-highlight') as SVGElement
+        ctx.setFillStyle('none')
+        ctx.fillRect(cell.left + CELL_GAP / 2, top, cell.right - cell.left - CELL_GAP, bottom - top)
+        ctx.closeGroup()
+        ctx.restore()
+        group.classList.add('beat-highlight') // VexFlow prefixes its own class with "vf-"
+        group.setAttribute('data-bar', String(bar.index))
+        group.setAttribute('data-beat', String(beat))
+        beats.set(slashKey(bar.index, beat), group)
       })
+
+      voice.draw(ctx, stave)
       x += w
     }
   })
 
-  return { slashes, height }
+  return { beats, height }
 }

@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Chart } from '../api'
-import { renderChart } from '../notation/renderChart'
+import type { Position } from '../audio/engine'
+import { lineOfBar } from '../notation/chartLayout'
+import { renderChart, slashKey } from '../notation/renderChart'
 
 export interface ChordChartProps {
   chart: Chart | null
+  /** The beat being played, or null when stopped / counting in. */
+  position?: Position | null
 }
 
 const FALLBACK_WIDTH = 800
+const CURRENT = 'current'
 
-export default function ChordChart({ chart }: ChordChartProps) {
+export default function ChordChart({ chart, position = null }: ChordChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const beatsRef = useRef<Map<string, SVGElement>>(new Map())
+  const currentRef = useRef<SVGElement | null>(null)
+  const lineRef = useRef<number | null>(null)
   const [width, setWidth] = useState(0)
   const [fontsReady, setFontsReady] = useState(false)
+  const [renderCount, setRenderCount] = useState(0)
 
   // Track the container width so the chart re-flows on resize.
   useEffect(() => {
@@ -41,8 +50,29 @@ export default function ChordChart({ chart }: ChordChartProps) {
   useEffect(() => {
     const el = containerRef.current
     if (!el || !chart || width === 0) return
-    renderChart(el, chart, width)
+    beatsRef.current = renderChart(el, chart, width).beats
+    currentRef.current = null
+    setRenderCount((n) => n + 1)
   }, [chart, width, fontsReady])
+
+  // Move the highlight to the current beat; scroll when it reaches a new line.
+  useEffect(() => {
+    currentRef.current?.classList.remove(CURRENT)
+    currentRef.current = null
+    if (!position) {
+      lineRef.current = null
+      return
+    }
+    const el = beatsRef.current.get(slashKey(position.bar, position.beat))
+    if (!el) return
+    el.classList.add(CURRENT)
+    currentRef.current = el
+    const line = lineOfBar(position.bar)
+    if (line !== lineRef.current) {
+      lineRef.current = line
+      el.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    }
+  }, [position, renderCount])
 
   return (
     <section className="chart-panel" aria-label="Chord chart">

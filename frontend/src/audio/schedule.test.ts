@@ -76,6 +76,14 @@ describe('scheduleNotes', () => {
     expect(a.velocity).toBeGreaterThan(b.velocity)
   })
 
+  it('carries the form position for the chart highlight', () => {
+    const out = scheduleNotes([note(1, 5, 2), note(0, 11, 3)], 12, 4)
+    expect(out.map((n) => [n.bar, n.beat])).toEqual([
+      [5, 2],
+      [11, 3],
+    ])
+  })
+
   it('keeps one scheduled note per event', () => {
     const events = Array.from({ length: 48 }, (_, i) => note(0, Math.floor(i / 4), i % 4))
     expect(scheduleNotes(events, 12)).toHaveLength(48)

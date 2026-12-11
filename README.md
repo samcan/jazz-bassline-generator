@@ -18,6 +18,7 @@ A local web app that plays a walking bassline with swing drums, for practicing j
   - rhythm slashes, with chord symbols spelled for the chosen key (F#7 in D, Gb7 in Db)
   - treble clef and key signature on every line, four bars per line
   - rehearsal letters and double barlines between sections
+  - the beat being played is highlighted in time with the audio, and the page scrolls to follow it
 
 ## Documentation
 
@@ -76,7 +77,7 @@ cd frontend && npm run a11y     # build, then axe-core, contrast and color blind
 It builds the app, serves it with `vite preview`, starts the backend if it isn't already running on port 8000, and checks the page in three states: stopped, playing with the drums muted, and with the third-party notices open. The report is printed and saved to `frontend/a11y-report.md`, which isn't committed. It has:
 
 - **Violations and Needs review** from [axe-core](https://github.com/dequelabs/axe-core): contrast, labels, keyboard access, ARIA and the other WCAG rules axe covers.
-- **Color blindness:** every text color axe measured, and the palette's text-on-gradient pairs that axe can't measure, simulated as seen with protanopia, deuteranopia, tritanopia and achromatopsia. Text that drops below WCAG AA is listed with its ratio before and after. Things told apart by color (Play vs Stop, a mute button on vs off, focus outlines and sliders against the panel) are listed with their color difference, and flagged below 10 (CIEDE2000), with the other cues that tell them apart.
+- **Color blindness:** every text color axe measured, and the palette's text-on-gradient pairs that axe can't measure, simulated as seen with protanopia, deuteranopia, tritanopia and achromatopsia. Text that drops below WCAG AA is listed with its ratio before and after. Things told apart by color (Play vs Stop, a mute button on vs off, focus outlines, sliders and the chord chart's current-beat highlight against the panel) are listed with their color difference, and flagged below 10 (CIEDE2000), with the other cues that tell them apart.
 
 **One-time setup.** `npm install` adds Playwright, but not a browser. The check runs in Playwright's **headless Chromium** (Chrome Headless Shell), which you download once:
 

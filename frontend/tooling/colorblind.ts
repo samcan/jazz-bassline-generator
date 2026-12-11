@@ -191,6 +191,12 @@ export const DISTINCT_PAIRS = [
   },
   { label: 'Focus outline vs the panel', a: '--accent', b: '--panel', otherCues: 'none' },
   { label: 'Slider fill vs the panel', a: '--accent', b: '--panel', otherCues: 'the thumb position' },
+  {
+    label: 'Current beat highlight vs the panel',
+    a: '--beat-highlight',
+    b: '--panel',
+    otherCues: 'the chart scrolls to keep its line in view',
+  },
 ] as const
 
 /** Reads `--name: #rrggbb;` declarations from the `:root` rule of a stylesheet. */

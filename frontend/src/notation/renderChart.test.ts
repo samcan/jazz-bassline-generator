@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chart } from '../api'
 import * as VF from '../test/vexflowMock'
-import { MIN_WIDTH, makeChordSymbol, renderChart, slashKey } from './renderChart'
+import { CELL_GAP, MIN_WIDTH, makeChordSymbol, renderChart, slashKey } from './renderChart'
 
 vi.mock('vexflow', () => import('../test/vexflowMock'))
 
@@ -56,8 +56,9 @@ describe('renderChart', () => {
     expect(VF.StaveNote.instances).toHaveLength(48)
     expect(VF.StaveNote.instances.every((n) => n.struct.type === 's' && n.struct.duration === 'q')).toBe(true)
     expect(VF.StaveNote.instances.every((n) => !n.stemVisible)).toBe(true)
-    expect(VF.Formatter.FormatAndDraw).toHaveBeenCalledTimes(12)
-    expect(out.slashes.size).toBe(48)
+    expect(VF.Formatter.instances).toHaveLength(12)
+    expect(VF.Voice.instances.every((v) => v.drawn && v.tickables.length === 4)).toBe(true)
+    expect(out.beats.size).toBe(48)
   })
 
   it('sizes the SVG for the number of lines and the width', () => {
@@ -125,13 +126,52 @@ describe('renderChart', () => {
     expect(symbols[4]).toBe('B^[b]^7')
   })
 
-  it('tags each slash with its bar and beat', () => {
+  it('returns a tagged highlight cell for each beat', () => {
     const out = renderChart(container, blues, 800)
-    const el = out.slashes.get(slashKey(3, 2))!
+    const el = out.beats.get(slashKey(3, 2))!
     expect(el.getAttribute('data-bar')).toBe('3')
     expect(el.getAttribute('data-beat')).toBe('2')
-    expect(el.classList.contains('slash')).toBe(true)
+    expect(el.classList.contains('beat-highlight')).toBe(true)
     expect(slashKey(11, 3)).toBe('11:3')
+    expect(VF.StaveNote.instances.every((n) => n.classes.includes('slash'))).toBe(true)
+  })
+
+  it('draws highlight cells from the top staff line to the bottom one', () => {
+    renderChart(container, blues, 800)
+    const ctx = VF.Renderer.instances[0].ctx
+    const staves = drawn()
+    expect(ctx.rects).toHaveLength(48)
+    ctx.rects.forEach((r, i) => {
+      const stave = staves[Math.floor(i / 4)]
+      expect(r.y).toBe(stave.getYForLine(0))
+      expect(r.y + r.h).toBe(stave.getYForLine(4))
+    })
+  })
+
+  it('centers one equal-width cell on each slash, inside the bar', () => {
+    renderChart(container, blues, 800)
+    const rects = VF.Renderer.instances[0].ctx.rects
+    const staves = drawn()
+    for (let bar = 0; bar < 12; bar++) {
+      const cells = rects.slice(bar * 4, bar * 4 + 4)
+      const notes = VF.StaveNote.instances.slice(bar * 4, bar * 4 + 4)
+      cells.forEach((c, beat) => {
+        const center = (notes[beat].getNoteHeadBeginX() + notes[beat].getNoteHeadEndX()) / 2
+        expect(c.x + c.w / 2).toBeCloseTo(center)
+        expect(c.w).toBeCloseTo(cells[0].w)
+        expect(c.x).toBeGreaterThanOrEqual(staves[bar].getNoteStartX())
+        expect(c.x + c.w).toBeLessThanOrEqual(staves[bar].getNoteEndX())
+      })
+      // neighbors leave a small gap
+      expect(cells[1].x - (cells[0].x + cells[0].w)).toBeCloseTo(CELL_GAP)
+    }
+  })
+
+  it('draws cells unfilled and restores the fill style for later drawing', () => {
+    renderChart(container, blues, 800)
+    const ctx = VF.Renderer.instances[0].ctx
+    expect(ctx.rects.every((r) => r.fill === 'none')).toBe(true)
+    expect(ctx.fillStyle).toBe('black')
   })
 
   it('clears the container before re-rendering', () => {

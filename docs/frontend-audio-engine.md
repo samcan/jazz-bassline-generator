@@ -46,7 +46,7 @@ The defaults are bass 0.8 and drums 0.6. Settings made before the first play are
 ## Playback
 
 ```ts
-await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError? })
+await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError?, onPosition? })
 ```
 
 1. Stops anything already playing.
@@ -73,8 +73,12 @@ Halfway through each chorus (`prefetchTime`), the engine:
 
 Each chorus therefore gets a fresh line, fetched well before it's needed. If a fetch fails, `onError(err)` is called; `App` then stops playback and shows the error.
 
+### Chart position
+
+For the [chord chart](frontend-chord-chart.md#beat-highlight) highlight, each bass note's part callback also schedules `onPosition({ bar, beat })` with `Tone.getDraw()`. Tone.js runs part callbacks a little ahead of time; Draw runs the call on the animation frame nearest the moment the beat is actually heard, so the highlight stays in time with the audio. `bar` and `beat` are positions within the form, so every chorus highlights the same bars again. There's no position during the count-in.
+
 ### Stopping and stale requests
 
-`stop()` stops the transport, cancels all scheduled events, disposes every part and sets `playing` to false.
+`stop()` stops the transport, cancels all scheduled events and pending Draw calls, disposes every part, calls `onPosition(null)` and sets `playing` to false.
 
-Every `play()` and `stop()` increments a **token**. Asynchronous work captures the token when it starts and does nothing if the token has changed by the time it finishes. This covers a bassline arriving after the user pressed Stop, a prefetch from an earlier play, and the end-of-song event. Pressing Stop while the first bassline is loading therefore never starts playback.
+Every `play()` and `stop()` increments a **token**. Asynchronous work captures the token when it starts and does nothing if the token has changed by the time it finishes. This covers a Draw call that fires after Stop, a bassline arriving after the user pressed Stop, a prefetch from an earlier play, and the end-of-song event. Pressing Stop while the first bassline is loading therefore never starts playback.

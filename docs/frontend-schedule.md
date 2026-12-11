@@ -27,6 +27,7 @@ For example, with the 12-bar blues the count-in is bar 0, chorus 1 is bars 1–1
 | `note` | The pitch name, e.g. MIDI 41 → `F2` (`midiToNoteName`, using sharp names) |
 | `duration` | `0:<duration_beats>:0`, a quarter note |
 | `velocity` | 0.9 on beats 1 and 3, 0.8 on beats 2 and 4 (a slight accent) |
+| `bar`, `beat` | The event's position within the form (not on the transport), for the chart highlight |
 
 `chorusOffset` shifts the notes later by whole choruses. Loop mode fetches one chorus at a time, and each one arrives labeled as chorus 0, so the offset puts it in the right place.
 

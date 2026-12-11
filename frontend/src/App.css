@@ -19,6 +19,7 @@
   --backdrop: rgb(40 30 15 / 0.45);
   --on-stop: #f4ecd8;
   --stop-light: #a8393a;
+  --beat-highlight: #bea981;
   color-scheme: light;
   --deco-font: 'Poiret One', 'Century Gothic', 'Futura', system-ui, sans-serif;
   --metal: linear-gradient(180deg, var(--accent-light), var(--accent) 45%, var(--accent-dark));
@@ -397,6 +398,18 @@ button:disabled {
 
 .chord-chart svg {
   display: block;
+}
+
+/* The beat being played: a filled cell behind the slash, spanning the staff
+   from its top line to its bottom line, in a light gold that the black slash
+   and chord symbol stay readable on. */
+.chord-chart .beat-highlight rect {
+  fill: transparent;
+  transition: fill 60ms linear;
+}
+
+.chord-chart .beat-highlight.current rect {
+  fill: var(--beat-highlight);
 }
 
 /* ---- Art Deco details ---- */

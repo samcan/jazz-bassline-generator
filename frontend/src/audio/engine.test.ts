@@ -8,7 +8,7 @@ import { ROOM_REVERB } from './instruments'
 vi.mock('tone', () => import('../test/toneMock'))
 vi.mock('./format', () => ({ chooseFormat: vi.fn(async () => ({ format: 'mp3' })) }))
 
-const { transport, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
+const { transport, draw, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
 
 const bassSampler = () => Sampler.instances.find((s) => 'E1' in s.opts.urls)!
 const drumSampler = () => Sampler.instances.find((s) => 'C4' in s.opts.urls)!
@@ -298,5 +298,64 @@ describe('AudioEngine.preload', () => {
 describe('AudioEngine defaults', () => {
   it('starts at 120 BPM', () => {
     expect(new AudioEngine(makeFetcher()).getTempo()).toBe(120)
+  })
+})
+
+describe('AudioEngine position updates', () => {
+  type Ev = { bar: number; beat: number }
+
+  it('reports each beat through Tone.Draw at the audio time', async () => {
+    const onPosition = vi.fn()
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play({ ...baseOpts, onPosition })
+    onPosition.mockClear()
+    const bass = Part.instances[2]
+    bass.callback(2.5, bass.events[5])
+    expect(draw.schedule).toHaveBeenCalledWith(expect.any(Function), 2.5)
+    expect(onPosition).toHaveBeenCalledWith({ bar: 1, beat: 1 })
+    const last = bass.events[95] as Ev
+    bass.callback(3, last)
+    expect(onPosition).toHaveBeenLastCalledWith({ bar: 11, beat: 3 })
+  })
+
+  it('reports form positions (not absolute bars) in later choruses', async () => {
+    const onPosition = vi.fn()
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play({ ...baseOpts, onPosition })
+    const bass = Part.instances[2]
+    bass.callback(0, bass.events[48]) // first beat of chorus 2
+    expect(onPosition).toHaveBeenLastCalledWith({ bar: 0, beat: 0 })
+  })
+
+  it('clears the position on stop and at the natural end', async () => {
+    const onPosition = vi.fn()
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play({ ...baseOpts, onPosition })
+    onPosition.mockClear()
+    engine.stop()
+    expect(onPosition).toHaveBeenCalledWith(null)
+    expect(draw.cancel).toHaveBeenCalled()
+
+    ToneMock.resetToneMock()
+    await engine.play({ ...baseOpts, onPosition })
+    onPosition.mockClear()
+    transport.scheduleOnce.mock.calls[0][0](0) // end of last chorus
+    expect(onPosition).toHaveBeenCalledWith(null)
+  })
+
+  it('ignores Draw callbacks that fire after stop', async () => {
+    const onPosition = vi.fn()
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play({ ...baseOpts, onPosition })
+    const bass = Part.instances[2]
+    let pending: (() => void) | undefined
+    draw.schedule.mockImplementationOnce((cb: () => void) => {
+      pending = cb
+    })
+    bass.callback(1, bass.events[0])
+    engine.stop()
+    onPosition.mockClear()
+    pending!()
+    expect(onPosition).not.toHaveBeenCalled()
   })
 })

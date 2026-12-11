@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart } from '../api'
-import { chordsOnBeats, layoutChart, lineOfBar, slashId, splitChordSymbol } from './chartLayout'
+import { beatCells, chordsOnBeats, layoutChart, lineOfBar, slashId, splitChordSymbol } from './chartLayout'
 
 const bar = (...chords: [string, number][]) => chords.map(([symbol, beats]) => ({ symbol, beats }))
 
@@ -122,5 +122,37 @@ describe('splitChordSymbol', () => {
   })
   it('rejects invalid symbols', () => {
     expect(() => splitChordSymbol('H7')).toThrow()
+  })
+})
+
+describe('beatCells', () => {
+  it('splits evenly spaced slashes into equal cells centered on each', () => {
+    expect(beatCells([10, 30, 50, 70], 0, 100)).toEqual([
+      { left: 0, right: 20 },
+      { left: 20, right: 40 },
+      { left: 40, right: 60 },
+      { left: 60, right: 80 },
+    ])
+  })
+
+  it('clamps the outer cells to the bar', () => {
+    const cells = beatCells([10, 30, 50, 70], 5, 75)
+    expect(cells[0].left).toBe(5)
+    expect(cells[3].right).toBe(75)
+  })
+
+  it('meets halfway between uneven slashes', () => {
+    const cells = beatCells([10, 20, 50, 60], 0, 100)
+    expect(cells.map((c) => [c.left, c.right])).toEqual([
+      [5, 15],
+      [15, 35],
+      [35, 55],
+      [55, 65],
+    ])
+  })
+
+  it('handles one or no slashes', () => {
+    expect(beatCells([40], 0, 100)).toEqual([{ left: 0, right: 100 }])
+    expect(beatCells([], 0, 100)).toEqual([])
   })
 })

@@ -12,7 +12,14 @@ export const transport = {
   scheduleOnce: vi.fn<(cb: (time: number) => void, time: string) => number>(() => 0),
 }
 
+export const draw = {
+  // Run Draw callbacks immediately so tests can observe them.
+  schedule: vi.fn((cb: () => void, _time: number) => cb()),
+  cancel: vi.fn(),
+}
+
 export const getTransport = () => transport
+export const getDraw = () => draw
 export const start = vi.fn(async () => {})
 /** Tone.Time for "bars:beats:sixteenths" strings or seconds, at the mock transport's tempo (4/4). */
 export const Time = (value: string | number) => ({
@@ -169,4 +176,6 @@ export function resetToneMock() {
   transport.cancel.mockClear()
   transport.scheduleOnce.mockClear()
   start.mockClear()
+  draw.schedule.mockClear()
+  draw.cancel.mockClear()
 }
