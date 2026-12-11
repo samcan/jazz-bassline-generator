@@ -225,3 +225,6 @@ __marimo__/
 # Frontend
 node_modules/
 frontend/dist/
+
+# Source sample libraries (large; the app uses copies in frontend/public/samples)
+assets/
