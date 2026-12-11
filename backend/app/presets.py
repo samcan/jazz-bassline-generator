@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .theory import Chord, note_to_pc, parse_chord, transpose
+from .theory import Chord, note_to_pc, parse_chord, spell_chord, transpose
 
 Bar = tuple[tuple[str, int], ...]
 
@@ -15,6 +15,8 @@ class Preset:
     name: str
     default_key: str
     bars: tuple[Bar, ...]
+    # (rehearsal label, first bar index); "" for an unlabeled section
+    sections: tuple[tuple[str, int], ...] = (("", 0),)
 
     @property
     def bars_count(self) -> int:
@@ -65,6 +67,7 @@ RHYTHM_CHANGES = Preset(
     name="Rhythm Changes",
     default_key="Bb",
     bars=_bars(*_RHYTHM_A1, *_RHYTHM_A2, *_RHYTHM_B, *_RHYTHM_A2),
+    sections=(("A", 0), ("A", 8), ("B", 16), ("A", 24)),
 )
 
 PRESETS: dict[str, Preset] = {p.id: p for p in (JAZZ_BLUES, RHYTHM_CHANGES)}
@@ -86,5 +89,14 @@ def chords_in_key(preset: Preset, key: str) -> list[list[tuple[Chord, int]]]:
     shift = (note_to_pc(key) - note_to_pc(preset.default_key)) % 12
     return [
         [(transpose(parse_chord(sym), shift), beats) for sym, beats in bar]
+        for bar in preset.bars
+    ]
+
+
+def chart_in_key(preset: Preset, key: str) -> list[list[tuple[str, int]]]:
+    """The preset's chord symbols, transposed and spelled for `key`."""
+    note_to_pc(key)  # validate
+    return [
+        [(spell_chord(sym, preset.default_key, key), beats) for sym, beats in bar]
         for bar in preset.bars
     ]

@@ -1,5 +1,5 @@
 import pytest
-from app.presets import PRESETS, chords_in_key, get_preset, list_presets
+from app.presets import PRESETS, chart_in_key, chords_in_key, get_preset, list_presets
 from app.theory import FLAT_NAMES, note_to_pc, parse_chord
 
 ALL_KEYS = FLAT_NAMES
@@ -68,3 +68,50 @@ def test_default_key_is_identity():
 def test_invalid_key():
     with pytest.raises(ValueError):
         chords_in_key(get_preset("blues-f"), "H")
+
+
+# --- sections and spelled charts --------------------------------------------
+
+
+@pytest.mark.parametrize("preset", list_presets(), ids=lambda p: p.id)
+def test_sections_are_ordered_and_inside_the_form(preset):
+    starts = [start for _, start in preset.sections]
+    assert starts[0] == 0
+    assert starts == sorted(set(starts))
+    assert all(0 <= s < preset.bars_count for s in starts)
+
+
+def test_rhythm_changes_sections():
+    assert get_preset("rhythm-bb").sections == (
+        ("A", 0),
+        ("A", 8),
+        ("B", 16),
+        ("A", 24),
+    )
+    assert get_preset("blues-f").sections == (("", 0),)
+
+
+@pytest.mark.parametrize("preset", list_presets(), ids=lambda p: p.id)
+@pytest.mark.parametrize("key", ALL_KEYS)
+def test_chart_matches_transposed_chords(preset, key):
+    chart = chart_in_key(preset, key)
+    chords = chords_in_key(preset, key)
+    assert len(chart) == preset.bars_count
+    for chart_bar, chord_bar in zip(chart, chords, strict=True):
+        assert [b for _, b in chart_bar] == [b for _, b in chord_bar]
+        assert [parse_chord(s) for s, _ in chart_bar] == [c for c, _ in chord_bar]
+
+
+def test_chart_spelling_examples():
+    blues_d = chart_in_key(get_preset("blues-f"), "D")
+    assert blues_d[0] == [("D7", 4)]
+    assert blues_d[1] == [("G7", 4)]
+    assert blues_d[5] == [("G#dim7", 4)]
+    rhythm_d = chart_in_key(get_preset("rhythm-bb"), "D")
+    assert rhythm_d[0] == [("D6", 2), ("B7", 2)]
+    assert rhythm_d[16] == [("F#7", 4)]
+
+
+def test_chart_invalid_key():
+    with pytest.raises(ValueError):
+        chart_in_key(get_preset("blues-f"), "H")

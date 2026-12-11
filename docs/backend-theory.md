@@ -40,3 +40,12 @@ Every scale contains the root and all of its chord's tones. A test checks this.
 ## Transposition
 
 `transpose(chord, semitones)` returns a new chord with the root moved by `semitones`, wrapping modulo 12, and the same quality.
+
+## Spelling for a key
+
+Pitch classes lose a note's spelling, which a chord chart needs: in D, the chord built on the raised 4th is F♯7, not G♭7. Two functions transpose a name from one key to another and keep its letter:
+
+- `spell_note(name, from_key, to_key)` moves the note's letter as far as the key's letter moved, then adds the one accidental (`#` or `b`) that gives the right pitch: `B` in F becomes `F#` in C. If that would need a double accidental, or gives `Cb`, `Fb`, `E#` or `B#`, it uses the plain enharmonic instead: flat names in C and the flat keys (`FLAT_KEYS`), sharp names otherwise.
+- `spell_chord(symbol, from_key, to_key)` does the same for a chord's root and keeps its suffix: `Bdim7` in F becomes `F#dim7` in C, and `D7` in B♭ becomes `F#7` in D. An invalid symbol or quality raises `ValueError`.
+
+Only the [chord chart](backend-presets.md#functions) uses these spellings. The generator works with pitch classes.
