@@ -4,6 +4,70 @@ import { describe, expect, it } from 'vitest'
 
 // Checks on the page style in App.css, which jsdom doesn't apply.
 const css = readFileSync('src/App.css', 'utf8') // tests run from frontend/
+const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')))
+const colour = (name: string) => {
+  const m = rootBlock.match(new RegExp(`\\s${name}:\\s*(#[0-9a-f]{6});`))
+  if (!m) throw new Error(`${name} is not a #rrggbb color on :root`)
+  return m[1]
+}
+
+// WCAG 2 relative luminance and contrast ratio of two #rrggbb colors.
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+describe('contrast', () => {
+  it('computes WCAG ratios', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
+    expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2)
+  })
+
+  it.each([
+    ['labels on the panel', '--accent', '--panel', 4.5],
+    ['Play text on the light top of its gradient', '--on-accent', '--accent-light', 4.5],
+    ['Play text on the middle of its gradient', '--on-accent', '--accent', 4.5],
+    ['Stop text on the light top of its gradient', '--on-stop', '--stop-light', 4.5],
+    ['Stop and mute-on text on red', '--on-stop', '--stop', 4.5],
+    ['muted text on the page', '--muted', '--bg', 4.5],
+    ['muted text on the panel', '--muted', '--panel', 4.5],
+    ['body text on the panel', '--text', '--panel', 4.5],
+    ['form values on their background', '--text', '--bg', 4.5],
+    ['control borders on the panel', '--edge', '--panel', 3],
+    ['the lightest part of the title on the page glow', '--accent-light', '--bg-glow', 3],
+  ] as const)('meets WCAG AA for %s', (_what, fg, bg, min) => {
+    expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(min)
+  })
+})
+
+describe('fonts', () => {
+  it('imports the bundled fonts instead of loading them from another site', () => {
+    const main = readFileSync('src/main.tsx', 'utf8')
+    expect(main).toContain("import '@fontsource/fascinate-inline'")
+    expect(main).toContain("import '@fontsource/poiret-one'")
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/)
+  })
+
+  it('sets the title in Fascinate Inline', () => {
+    expect(css).toMatch(/\nh1 \{[^}]*font-family: 'Fascinate Inline'/)
+  })
+
+  it('uses Poiret One for the Art Deco labels and buttons', () => {
+    expect(rootBlock).toMatch(/--deco-font: 'Poiret One'/)
+    expect(css).toMatch(/\.transport \{[^}]*font-family: var\(--deco-font\);/)
+  })
+
+  it('keeps form values in the system font, without the hairline stroke', () => {
+    expect(css).toMatch(/:is\(select, input, option\) \{[^}]*-webkit-text-stroke: 0;/)
+  })
+})
 
 describe('wide layout', () => {
   const wide = css.slice(css.indexOf('@media (min-width: 60rem) {'))

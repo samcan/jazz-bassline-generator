@@ -1,13 +1,27 @@
 :root {
-  --bg: #14110f;
-  --panel: #1f1a17;
-  --edge: #3a302a;
-  --text: #f1e9df;
-  --muted: #a8998a;
-  --accent: #d9a441;
-  --accent-dark: #a87a24;
-  --stop: #c4553f;
-  color-scheme: dark;
+  /* Ivory & Ink: an Art Deco palette, like a printed 1930s club program. The colors meet
+     WCAG AA contrast (4.5:1 for text, 3:1 for the large title and control borders); style.test.ts checks them. */
+  --bg: #f4ecd8;
+  --bg-glow: #fffaf0;
+  --panel: #ebe0c6;
+  --edge: #8c7a55;
+  --text: #1a1a1a;
+  --muted: #6b5e48;
+  --accent: #7a5719;
+  --accent-dark: #5a4012;
+  --accent-light: #84601e;
+  --on-accent: #f4ecd8;
+  --stop: #9e2a2b;
+  --error-text: #6e1a1b;
+  --error-bg: rgb(158 42 43 / 0.1);
+  --shadow: rgb(60 40 10 / 0.18);
+  --modal-shadow: rgb(60 40 10 / 0.3);
+  --backdrop: rgb(40 30 15 / 0.45);
+  --on-stop: #f4ecd8;
+  --stop-light: #a8393a;
+  color-scheme: light;
+  --deco-font: 'Poiret One', 'Century Gothic', 'Futura', system-ui, sans-serif;
+  --metal: linear-gradient(180deg, var(--accent-light), var(--accent) 45%, var(--accent-dark));
 }
 
 * {
@@ -17,7 +31,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse at top, #2a201a 0%, var(--bg) 60%);
+  background: radial-gradient(ellipse at top, var(--bg-glow) 0%, var(--bg) 60%);
   color: var(--text);
   font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
@@ -33,19 +47,6 @@ header {
   margin-bottom: 2rem;
 }
 
-h1 {
-  margin: 0;
-  font-size: 2.1rem;
-  letter-spacing: 0.02em;
-  color: var(--accent);
-}
-
-.tagline {
-  margin: 0.4rem 0 0;
-  color: var(--muted);
-  font-style: italic;
-}
-
 .controls {
   display: flex;
   flex-direction: column;
@@ -54,7 +55,7 @@ h1 {
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 14px;
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  box-shadow: 0 12px 40px var(--shadow);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -173,7 +174,7 @@ button:disabled {
 }
 
 .mute.on {
-  color: var(--bg);
+  color: var(--on-accent);
   background: var(--stop);
   border-color: var(--stop);
 }
@@ -195,7 +196,7 @@ button:disabled {
 }
 
 .play {
-  color: var(--bg);
+  color: var(--on-accent);
   background: var(--accent);
 }
 
@@ -211,8 +212,8 @@ button:disabled {
 .error {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
-  color: #ffd9cf;
-  background: rgb(196 85 63 / 0.15);
+  color: var(--error-text);
+  background: var(--error-bg);
   border: 1px solid var(--stop);
   border-radius: 8px;
   font-family: system-ui, sans-serif;
@@ -246,7 +247,7 @@ button:disabled {
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 14px;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+  box-shadow: 0 20px 60px var(--modal-shadow);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -256,7 +257,7 @@ button:disabled {
 }
 
 .notices::backdrop {
-  background: rgb(10 8 6 / 0.7);
+  background: var(--backdrop);
 }
 
 .notices-head {
@@ -363,6 +364,202 @@ button:disabled {
 
 .sound-status.fallback {
   color: var(--accent);
+}
+
+/* ---- Art Deco details ---- */
+
+/*
+ * Poiret One has one thin weight. Wherever it is used, a hairline stroke in the
+ * text color thickens it slightly, and sizes and letter-spacing are set for
+ * reading rather than display.
+ */
+:is(.tagline, .field, .mixer legend, .check, .sound-status, .transport, .mute, .notices-head h2, .notices-group > h3) {
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+/* The stroke is inherited; form values are in the system font and don't need it. */
+:is(select, input, option) {
+  -webkit-text-stroke: 0;
+}
+
+/* A faint sunburst fanning down from the top of the page. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 70vh;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 90deg at 50% 0%,
+    color-mix(in srgb, var(--accent) 9%, transparent) 0deg 2deg,
+    transparent 2deg 7.5deg
+  );
+  mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, black 20%, transparent 75%);
+}
+
+/* Title in Fascinate Inline between double rules, with a diamond on each, in metallic type. */
+h1 {
+  margin: 0;
+  font-family: 'Fascinate Inline', 'Iowan Old Style', Georgia, serif;
+  font-weight: normal;
+  position: relative;
+  padding: 0.7rem 0 0.55rem;
+  font-size: 2.3rem;
+  letter-spacing: 0.04em;
+  border-block: 4px double var(--accent-dark);
+  background: var(--metal);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+h1::before,
+h1::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+h1::before {
+  top: calc(-0.3rem - 2px);
+}
+
+h1::after {
+  bottom: calc(-0.3rem - 2px);
+}
+
+.tagline {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-family: var(--deco-font);
+  font-style: normal;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+/* Cut (beveled) corners where the browser supports corner-shape; rounded elsewhere. */
+:is(.controls, .mixer, .notices, .error, select, input[type='number'], button) {
+  corner-shape: bevel;
+}
+
+.controls {
+  border: 4px double var(--accent-dark);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 5px var(--bg),
+    0 0 0 6px var(--edge),
+    0 18px 40px var(--shadow);
+}
+
+:is(.field, .mixer legend, .check, .sound-status) {
+  font-family: var(--deco-font);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+}
+
+.check {
+  text-transform: uppercase;
+}
+
+.field {
+  color: var(--accent);
+}
+
+:is(select, input[type='number']) {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: normal;
+  border-radius: 6px;
+}
+
+.mixer {
+  border-color: var(--accent-dark);
+  border-radius: 10px;
+}
+
+.mixer legend {
+  color: var(--accent);
+}
+
+.value {
+  color: var(--text);
+}
+
+button {
+  border-radius: 8px;
+}
+
+.transport {
+  font-family: var(--deco-font);
+  font-weight: normal;
+  font-size: 1.35rem;
+  letter-spacing: 0.22em;
+}
+
+.play {
+  background: var(--metal);
+  border: 1px solid var(--accent-dark);
+}
+
+.play:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.stop {
+  color: var(--on-stop);
+  background: linear-gradient(180deg, var(--stop-light), var(--stop) 45%);
+  border: 1px solid var(--stop);
+}
+
+.mute {
+  font-family: var(--deco-font);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.error {
+  border-radius: 8px;
+}
+
+/* Sliders, checkbox and focus outlines in the gold. */
+:is(input[type='range'], .check input) {
+  accent-color: var(--accent);
+}
+
+:is(select:focus, input:focus-visible, button:focus-visible) {
+  outline-color: var(--accent);
+}
+
+/* A short double rule with a diamond above the footer link. */
+.site-footer::before {
+  content: '◆';
+  display: block;
+  width: 9rem;
+  margin: 0 auto 0.75rem;
+  font-size: 0.55rem;
+  line-height: 1;
+  color: var(--accent-dark);
+  background:
+    linear-gradient(var(--accent-dark), var(--accent-dark)) left 50% / 40% 1px no-repeat,
+    linear-gradient(var(--accent-dark), var(--accent-dark)) right 50% / 40% 1px no-repeat;
+}
+
+.notices {
+  border: 4px double var(--accent-dark);
+  border-radius: 16px;
+}
+
+:is(.notices-head h2, .notices-group > h3) {
+  font-family: var(--deco-font);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
 
 /*

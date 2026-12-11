@@ -94,8 +94,11 @@ Decisions the owner made while planning features. Some are on branches that have
 
 ### Visual style (branch `font-trial`)
 
+- Art Deco style. The title is in Fascinate Inline; labels and buttons are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).
+- The palette is Ivory & Ink: ink on ivory with antique gold and a lacquer-red Stop. Every text color meets WCAG AA contrast.
 - On screens at least 60 rem wide, the controls panel is a horizontal box (controls on the left, mixer on the right, Play/Stop across the bottom); narrower screens keep the single column.
 - The mute buttons and volume sliders line up.
+- The fonts are bundled from npm (`@fontsource`), not loaded from Google Fonts, and credited in the third-party notices.
 
 ## Conventions in use
 

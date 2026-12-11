@@ -55,11 +55,30 @@ The footer holds a small "Third-party notices" link (`components/ThirdPartyNotic
 
 ## Styling (`App.css`)
 
-The page is styled with CSS only; it uses no images or icon files.
+The page is styled with CSS only; it uses no images or icon files. The look is Art Deco, in a light palette called Ivory & Ink, like a printed 1930s club program.
 
-- **Theme:** a dark, warm "jazz club" palette defined as CSS variables on `:root`: near-black brown background (`--bg`), a slightly lighter panel (`--panel`), cream text (`--text`), muted tan secondary text (`--muted`), gold accent (`--accent`) and a brick-red stop color (`--stop`). The body has a subtle radial gradient.
-- **Type:** the title and tagline use a serif font stack (Iowan Old Style, Palatino, Georgia). The controls use the system UI font.
-- **Layout:** a centered column at most 34 rem wide. The controls sit in one rounded panel with a soft shadow, in a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
+- **Palette:** CSS variables on `:root`, and every color in `App.css` comes from one of them:
+
+  | Variable | Color | Used for |
+  |---|---|---|
+  | `--bg`, `--bg-glow` | ivory `#f4ecd8`, `#fffaf0` | Page background, with a lighter glow at the top; form fields |
+  | `--panel`, `--edge` | `#ebe0c6`, `#8c7a55` | Controls panel and modal; borders of inputs and buttons |
+  | `--text`, `--muted` | ink `#1a1a1a`, `#6b5e48` | Text and form values; tagline, status line, footer link |
+  | `--accent`, `--accent-light`, `--accent-dark` | antique gold `#7a5719`, `#84601e`, `#5a4012` | Labels, sliders, focus outlines, rules and diamonds; the metallic gradient (`--metal`) of the title and Play |
+  | `--on-accent` | ivory | Text on Play and on a mute button that is on |
+  | `--stop`, `--stop-light`, `--on-stop` | lacquer red `#9e2a2b`, `#a8393a`, ivory | Stop and mute-on buttons and their text; error borders |
+  | `--error-text`, `--error-bg` | | Error messages |
+  | `--shadow`, `--modal-shadow`, `--backdrop` | | Panel and modal shadows; the dimmed backdrop behind the modal |
+
+  `color-scheme: light` makes built-in controls such as the checkbox and scrollbars match.
+- **Contrast:** every text color meets WCAG AA against its background: 4.5:1 for labels and button text, including the lightest part of the Play and Stop gradients, and 3:1 for the large title and the borders of inputs and buttons. `style.test.ts` checks each pair. The top of the gold gradient (`--accent-light`) is dark enough that the Play text also meets AA for people with deuteranopia (4.66:1, simulated).
+- **Type:**
+  - The title is Fascinate Inline in metallic gradient type, between two double rules with a small diamond on each.
+  - Labels, the mixer legend, the checkbox label, the status line, the tagline, Play/Stop, the mute buttons and the modal headings use Poiret One (`--deco-font`), a 1920s geometric font, in capitals with letter-spacing. Poiret One has only one, thin weight, so it is set a little larger than body text (labels 0.95 rem, tagline 1.05 rem, Play/Stop 1.35 rem) and a hairline `-webkit-text-stroke` in the text color thickens its strokes.
+  - Form values use the system UI font, without the stroke. The rest of the page uses a serif stack (Iowan Old Style, Palatino, Georgia).
+  - Both fonts are bundled from npm (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, imported in `main.tsx`), so the app makes no font requests to other sites and works offline. Each font is split by character set and the browser downloads only the parts a page uses (about 26 kB for the Latin parts of both). They're under the SIL Open Font License and appear in the third-party notices like any other bundled package.
+- **Art Deco details:** a faint sunburst of rays fans down from the top of the page (`body::before`, a repeating conic gradient that fades out). The controls panel has a double border in dark gold with a thin outer line. The panel, mixer, inputs, buttons, error box and modal have cut (beveled) corners, using CSS `corner-shape: bevel`; browsers without it show rounded corners. A short rule with a diamond (◆, a text character) sits above the footer link.
+- **Layout:** a centered column at most 34 rem wide. The controls sit in one panel, in a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
 - **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls panel becomes a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
-- **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. The mute button turns red when on. The Play button is gold and darkens on hover, Stop is red, and both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
-- **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a dimmed backdrop and the serif font for its heading, and for the gold "Instrument samples" heading. Its body scrolls under a fixed header with the × close button, which is a text character.
+- **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
+- **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character.

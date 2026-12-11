@@ -4,7 +4,7 @@ The app shows the license notices of the open-source packages it ships to the br
 
 ## Which packages are listed
 
-Only npm packages whose code ends up in the built JavaScript bundle are listed, including indirect dependencies such as `scheduler` (from `react-dom`) and `standardized-audio-context` (from `tone`). Build tools and test libraries, such as Vite, Vitest and TypeScript, aren't shipped, so they aren't listed.
+Only npm packages whose code ends up in the built JavaScript bundle are listed, including indirect dependencies such as `scheduler` (from `react-dom`) and `standardized-audio-context` (from `tone`), and the two font packages (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, SIL Open Font License), whose CSS and font files are bundled. Build tools and test libraries, such as Vite, Vitest and TypeScript, aren't shipped, so they aren't listed.
 
 The list is built automatically, so it stays correct when dependencies are added, removed or updated. Nothing needs to be edited by hand.
 

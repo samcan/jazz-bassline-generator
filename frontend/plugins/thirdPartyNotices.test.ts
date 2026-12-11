@@ -275,5 +275,17 @@ describe('vite build', () => {
     expect(react?.license).toBe('MIT')
     expect(react?.licenseText).toMatch(/Permission is hereby granted/)
     expect(notices.samples.map((s) => s.folder)).toEqual(['drums', 'bass'])
+    for (const font of ['@fontsource/fascinate-inline', '@fontsource/poiret-one']) {
+      const notice = notices.packages.find((p) => p.name === font)
+      expect(notice?.license, font).toBe('OFL-1.1')
+      expect(notice?.licenseText).toMatch(/SIL Open Font License, Version 1\.1/)
+    }
   }, 120_000)
+})
+
+describe('vite dev', () => {
+  it('lists the bundled fonts, which are runtime dependencies', () => {
+    const names = noticesFromDependencies(FRONTEND).packages.map((p) => p.name)
+    expect(names).toEqual(expect.arrayContaining(['@fontsource/fascinate-inline', '@fontsource/poiret-one']))
+  })
 })
