@@ -1,0 +1,59 @@
+# Testing
+
+Both halves of the app have unit tests, and CI runs all of them on every pull request (see [Tooling and CI](tooling-and-ci.md)).
+
+```bash
+venv/bin/pytest                 # backend
+cd frontend && npm test         # frontend (Vitest)
+cd frontend && npm run build    # type-check + production build
+```
+
+The full check that must pass before a pull request also runs the linters and formatters. It's listed in `AGENTS.md`:
+
+```bash
+venv/bin/pytest
+venv/bin/ruff check .
+venv/bin/ruff format --check .
+cd frontend && npm run lint && npm run format:check && npm test && npm run build
+```
+
+## Backend (pytest, `backend/tests/`)
+
+`pytest.ini` puts `backend/` on the Python path, so tests import `app.*` directly.
+
+| File | Covers |
+|---|---|
+| `test_smoke.py` | The `app` package imports |
+| `test_theory.py` | Note-name parsing and enharmonics, pitch-class names, chord-symbol parsing (every quality and common aliases), invalid symbols, chord tones, scales (each contains its root and chord tones), transposition, validation errors |
+| `test_presets.py` | Every chord symbol parses, every bar has 4 beats, form lengths (12 and 32), unique ids and lookup, transposition of both forms to all 12 keys, invalid keys |
+| `test_generator.py` | The line rules on every preset across several keys and seeds (range, leaps, chord tone on beat 1, approach notes, no repeat across bar lines); mostly roots on beat 1; each chorus starts on the root; two-beat spans; reproducibility with a seed; variety between choruses and seeds; mostly stepwise motion; invalid chorus counts |
+| `test_api.py` | Both endpoints through FastAPI's `TestClient`: response shape, other presets and keys, seeds that reproduce a line, 404 for an unknown preset, 422 for invalid or missing fields |
+
+The generator's rule tests are parametrized over presets, keys and seeds, so pytest reports several hundred test cases from a few dozen test functions.
+
+## Frontend (Vitest, `frontend/**/*.test.*`)
+
+Vitest finds test files anywhere in `frontend/` outside `node_modules/`: the app's tests in `src/`, and tests for the build plugin and the tooling in `plugins/` and `tooling/`. It runs them in a jsdom browser environment, configured in `vite.config.ts`. `src/setupTests.ts` adds the jest-dom matchers such as `toBeInTheDocument`, and a stand-in for `<dialog>`, which jsdom doesn't support. The stand-in behaves the way browsers do: `showModal()` opens the dialog and moves focus into it, Esc closes it, and closing returns focus. Components are tested with React Testing Library and `user-event`, finding elements by role and label the way a user would.
+
+| File | Covers |
+|---|---|
+| `src/api.test.ts` | Request URLs, methods and snake_case bodies; seed omitted when not given; `ApiError` with the server's detail, or the status text for non-JSON bodies; fetching the notices file from the base URL, and `ApiError` when it's missing. `fetch` is stubbed. |
+| `src/audio/schedule.test.ts` | MIDI to note names, transport times, chorus start bars, note scheduling with the count-in and chorus offsets, the drum and count-in patterns, prefetch and end times, the key list |
+| `src/audio/engine.test.ts` | Playback setup (fetch, tempo, swing, parts and their times); ending and `onEnd`; bass notes reaching the synth; loop mode fetching and scheduling each next chorus and reporting fetch errors; live tempo; volume and mute; stop; stopping while loading; nodes created once; the default tempo |
+| `src/components/Controls.test.tsx` | Every control: presets and keys listed, choosing a tune resets the key, tempo, chorus clamping, loop disabling choruses, volumes, mutes, Play/Stop/Loading states |
+| `src/components/ThirdPartyNotices.test.tsx` | Opening the modal, the package list, closing with × and with Esc, focus, the loading and error messages, downloading the file only once |
+| `src/App.test.tsx` | Title, the notices link in the footer, default tempo, presets loading and selection, playing with the current settings and stopping, mixer changes reaching the engine, stopping when the key changes, error messages for preset and playback failures |
+| `plugins/thirdPartyNotices.test.ts` | The notices plugin: package lookup, the license-file search and the dependency walk, using a fake `node_modules` in a temporary folder; and a real `vite build`, checking that `react`, `react-dom` and `tone` are listed with their license text and that build and test tools are not |
+| `tooling/staticAnalysis.test.ts` | The static analysis setup itself: the lint and format scripts and their flags, the lint rules that must stay errors, the formatter style, and the CI steps. See [Frontend static analysis](frontend-static-analysis.md). |
+
+### The Tone.js mock (`src/test/toneMock.ts`)
+
+Tests that touch audio replace Tone.js with this module (`vi.mock('tone', () => import('../test/toneMock'))`). It provides just the parts the engine uses:
+
+- a fake transport that records `start`, `stop`, `cancel` and `scheduleOnce` calls;
+- `Volume` nodes and synths whose trigger methods are spies;
+- `Part`, which records its callback, events, loop settings and start/stop times.
+
+Classes keep a list of their instances, so a test can find the bass part or a Volume node and call a part's callback directly to simulate the audio clock reaching an event. `resetToneMock()` clears everything between tests. No real audio is produced, and the tests can't judge how the result sounds.
+
+`App` tests go further and pass in a simple fake engine object, so they only check what `App` asks the engine to do.

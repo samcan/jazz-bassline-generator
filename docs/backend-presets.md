@@ -1,0 +1,48 @@
+# Presets (`backend/app/presets.py`)
+
+The built-in chord forms ("tunes") the user can play over.
+
+## Data model
+
+A `Preset` is a frozen dataclass:
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable identifier used by the API, e.g. `blues-f` |
+| `name` | Display name, e.g. `Jazz Blues` |
+| `default_key` | The key the chords are written in |
+| `bars` | One entry per bar. Each bar is a tuple of `(chord symbol, beats)` pairs adding up to 4 beats (4/4 time). |
+| `bars_count` | Property: the number of bars in the form |
+
+Bars are written with the helper `_bars()`, which takes one string per bar, like a lead sheet: `"Cm7 F7"` is two chords of two beats each, and `"F7"` is one chord for the whole bar. A bar must hold 1, 2 or 4 chords so the beats divide evenly; otherwise `_bars()` raises `ValueError`. In the source, the charts are laid out four bars per line (`# fmt: off` keeps the formatter from reflowing them).
+
+## Built-in forms
+
+**Jazz Blues** (`blues-f`, 12 bars, written in F):
+
+| | | | |
+|---|---|---|---|
+| F7 | B♭7 | F7 | Cm7 F7 |
+| B♭7 | Bdim7 | F7 | Am7 D7 |
+| Gm7 | C7 | F7 D7 | Gm7 C7 |
+
+**Rhythm Changes** (`rhythm-bb`, 32 bars AABA, written in B♭):
+
+- **A (first time):** B♭6 G7 · Cm7 F7 · B♭6 G7 · Cm7 F7 · Fm7 B♭7 · E♭7 Edim7 · B♭6 G7 · Cm7 F7
+- **A (second and last time):** the same, except the last two bars are Cm7 F7 · B♭6, to close the section
+- **B (bridge):** D7 · D7 · G7 · G7 · C7 · C7 · F7 · F7
+
+The form is A1, A2, B, A2.
+
+## Functions
+
+- `list_presets()` returns all presets in display order (Jazz Blues, then Rhythm Changes).
+- `get_preset(preset_id)` returns one preset, or raises `KeyError` for an unknown id.
+- `chords_in_key(preset, key)` parses every chord symbol and transposes it from the preset's default key to `key`. It returns a list of bars, each a list of `(Chord, beats)`. An invalid key raises `ValueError`.
+
+## Adding a preset
+
+1. Define a new `Preset` with `_bars(...)`, using any chord suffix from the [quality table](backend-theory.md#qualities).
+2. Add it to the tuple that builds `PRESETS`.
+
+It then appears in `GET /api/presets` and in the Tune menu automatically. The preset tests check every preset: all symbols parse, every bar has 4 beats, ids are unique, and it transposes to all 12 keys.

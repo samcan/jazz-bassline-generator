@@ -1,0 +1,65 @@
+# HTTP API (`backend/app/main.py`, `backend/app/models.py`)
+
+A small FastAPI app. `main.py` defines the routes, and `models.py` defines the Pydantic request and response schemas. Run it with:
+
+```bash
+venv/bin/uvicorn app.main:app --reload --app-dir backend
+```
+
+FastAPI's interactive docs are at http://localhost:8000/docs while it runs.
+
+## CORS
+
+CORS allows requests from `http://localhost:5173` and `http://127.0.0.1:5173` (the Vite dev server). In normal development the frontend goes through Vite's `/api` proxy, so CORS only matters if the frontend calls the backend's port directly.
+
+## `GET /api/presets`
+
+Lists the available chord forms.
+
+```json
+[
+  { "id": "blues-f", "name": "Jazz Blues", "default_key": "F", "bars_count": 12 },
+  { "id": "rhythm-bb", "name": "Rhythm Changes", "default_key": "Bb", "bars_count": 32 }
+]
+```
+
+## `POST /api/bassline`
+
+Generates a walking bassline.
+
+**Request body** (`BasslineRequest`):
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `preset_id` | string | yes | Must name a preset |
+| `key` | string | yes | A note name such as `F`, `Bb` or `C#` |
+| `choruses` | integer | no, default 1 | 1–16 |
+| `seed` | integer | no | Random if omitted |
+
+**Response** (`BasslineResponse`):
+
+```json
+{
+  "preset_id": "blues-f",
+  "key": "F",
+  "seed": 123456789,
+  "beats_per_bar": 4,
+  "form_bars": 12,
+  "choruses": 1,
+  "notes": [
+    { "chorus": 0, "bar": 0, "beat": 0, "midi": 41, "duration_beats": 1 }
+  ]
+}
+```
+
+- `notes` holds one event per beat (48 per chorus for the blues, 128 for Rhythm Changes). `midi` is the pitch as a MIDI note number, within 28–55 (E1–G3).
+- `seed` is always returned. Sending it back with the same preset, key and chorus count reproduces the same line.
+
+## Errors
+
+| Status | When |
+|---|---|
+| 404 | Unknown `preset_id`. The body is `{"detail": "Unknown preset: <id>"}`. |
+| 422 | Validation failed: a missing field, an invalid key (e.g. `H` or an empty string), or `choruses` outside 1–16 or not a number. FastAPI's standard validation body lists the problems. |
+
+The key is validated with the theory module's `note_to_pc`, so the API accepts exactly the note names the generator can use.
