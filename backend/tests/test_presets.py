@@ -1,5 +1,4 @@
 import pytest
-
 from app.presets import PRESETS, chords_in_key, get_preset, list_presets
 from app.theory import FLAT_NAMES, note_to_pc, parse_chord
 
@@ -62,7 +61,7 @@ def test_specific_transpositions():
 def test_default_key_is_identity():
     for preset in list_presets():
         bars = chords_in_key(preset, preset.default_key)
-        for bar, raw in zip(bars, preset.bars):
+        for bar, raw in zip(bars, preset.bars, strict=True):
             assert [c for c, _ in bar] == [parse_chord(s) for s, _ in raw]
 
 

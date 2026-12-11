@@ -1,0 +1,11 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+extend-exclude = ["venv", "frontend"]
+
+[tool.ruff.lint]
+# Ruff's defaults, plus bugbear (likely bugs) and pyupgrade (modern syntax).
+extend-select = ["B", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"

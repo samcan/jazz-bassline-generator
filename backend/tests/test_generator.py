@@ -1,7 +1,6 @@
 import itertools
 
 import pytest
-
 from app.generator import HIGH, LOW, MAX_LEAP, _spans, generate
 from app.presets import get_preset, list_presets
 from app.theory import FLAT_NAMES
@@ -45,7 +44,7 @@ def test_line_rules(preset_id, key, seed):
     assert all(LOW <= m <= HIGH for m in midis)
 
     # No leaps bigger than an octave
-    for a, b in zip(midis, midis[1:]):
+    for a, b in itertools.pairwise(midis):
         assert abs(a - b) <= MAX_LEAP
 
     # No repeated note across a bar line
@@ -61,7 +60,9 @@ def test_line_rules(preset_id, key, seed):
         last_idx = idx + span.beats - 1
         if span.beats >= 2 and last_idx + 1 < len(notes):
             assert is_approach(notes[last_idx].midi, notes[last_idx + 1].midi), (
-                span, notes[last_idx], notes[last_idx + 1]
+                span,
+                notes[last_idx],
+                notes[last_idx + 1],
             )
         idx += span.beats
 
@@ -127,7 +128,7 @@ def test_line_moves_mostly_stepwise():
     preset = get_preset("rhythm-bb")
     notes = generate(preset, "Bb", 4, seed=11)
     midis = [n.midi for n in notes]
-    steps = [abs(a - b) for a, b in zip(midis, midis[1:])]
+    steps = [abs(a - b) for a, b in itertools.pairwise(midis)]
     assert sum(s <= 5 for s in steps) / len(steps) >= 0.75
 
 

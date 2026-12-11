@@ -33,6 +33,8 @@ def _bars(*bars: str) -> tuple[Bar, ...]:
     return tuple(out)
 
 
+# Chord charts are laid out four bars per row, like a lead sheet.
+# fmt: off
 JAZZ_BLUES = Preset(
     id="blues-f",
     name="Jazz Blues",
@@ -44,9 +46,19 @@ JAZZ_BLUES = Preset(
     ),
 )
 
-_RHYTHM_A1 = ("Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7", "Fm7 Bb7", "Eb7 Edim7", "Bb6 G7", "Cm7 F7")
-_RHYTHM_A2 = ("Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7", "Fm7 Bb7", "Eb7 Edim7", "Cm7 F7", "Bb6")
-_RHYTHM_B = ("D7", "D7", "G7", "G7", "C7", "C7", "F7", "F7")
+_RHYTHM_A1 = (
+    "Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+    "Fm7 Bb7", "Eb7 Edim7", "Bb6 G7", "Cm7 F7",
+)
+_RHYTHM_A2 = (
+    "Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+    "Fm7 Bb7", "Eb7 Edim7", "Cm7 F7", "Bb6",
+)
+_RHYTHM_B = (
+    "D7", "D7", "G7", "G7",
+    "C7", "C7", "F7", "F7",
+)
+# fmt: on
 
 RHYTHM_CHANGES = Preset(
     id="rhythm-bb",
