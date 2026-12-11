@@ -101,10 +101,14 @@ def _choose_approach(
         if LOW <= m <= HIGH and m != avoid and abs(m - near) <= MAX_LEAP
     ]
     if not valid:
-        valid = [(m, 1.0) for m in (target - 1, target + 1) if LOW <= m <= HIGH and m != avoid]
+        valid = [
+            (m, 1.0)
+            for m in (target - 1, target + 1)
+            if LOW <= m <= HIGH and m != avoid
+        ]
     if not valid:  # last resort: chromatic in range
         valid = [(target + 1 if target < HIGH else target - 1, 1.0)]
-    notes, weights = zip(*valid)
+    notes, weights = zip(*valid, strict=True)
     return rng.choices(notes, weights=weights)[0]
 
 
@@ -185,7 +189,9 @@ def generate(
                 near=current_target,
                 rng=rng,
             )
-            middle = _fill_middle(current_target, approach, span.beats - 2, span.chord, rng)
+            middle = _fill_middle(
+                current_target, approach, span.beats - 2, span.chord, rng
+            )
             line += middle + [approach]
 
         for offset, midi in enumerate(line):

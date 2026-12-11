@@ -25,7 +25,9 @@ app.add_middleware(
 @app.get("/api/presets", response_model=list[PresetInfo])
 def presets() -> list[PresetInfo]:
     return [
-        PresetInfo(id=p.id, name=p.name, default_key=p.default_key, bars_count=p.bars_count)
+        PresetInfo(
+            id=p.id, name=p.name, default_key=p.default_key, bars_count=p.bars_count
+        )
         for p in list_presets()
     ]
 
@@ -35,7 +37,9 @@ def bassline(req: BasslineRequest) -> BasslineResponse:
     try:
         preset = get_preset(req.preset_id)
     except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown preset: {req.preset_id}")
+        raise HTTPException(
+            status_code=404, detail=f"Unknown preset: {req.preset_id}"
+        ) from None
     seed = req.seed if req.seed is not None else random.randrange(2**31)
     notes = generate(preset, req.key, req.choruses, seed)
     return BasslineResponse(

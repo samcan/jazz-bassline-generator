@@ -53,6 +53,17 @@ cd frontend && npm test         # frontend: scheduling, API client, engine, UI
 cd frontend && npm run build    # type-check + production build
 ```
 
+## Linting and formatting
+
+Python code is linted and formatted with [Ruff](https://docs.astral.sh/ruff/). Its settings are in `pyproject.toml`: Ruff's default lint rules plus bugbear (`B`) and pyupgrade (`UP`). CI fails on any lint error or unformatted file.
+
+```bash
+venv/bin/ruff check .            # lint
+venv/bin/ruff check --fix .      # lint and apply safe fixes
+venv/bin/ruff format .           # format
+venv/bin/ruff format --check .   # check formatting only
+```
+
 ## API
 
 - `GET /api/presets` returns the available forms.

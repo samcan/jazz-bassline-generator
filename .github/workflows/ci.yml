@@ -20,6 +20,10 @@ jobs:
           python-version: '3.14'
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Lint (ruff check)
+        run: ruff check --output-format github .
+      - name: Check formatting (ruff)
+        run: ruff format --check --diff .
       - run: pytest
 
   frontend:

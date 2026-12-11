@@ -1,5 +1,4 @@
 import pytest
-
 from app.theory import (
     CHORD_INTERVALS,
     SCALE_INTERVALS,
@@ -17,8 +16,23 @@ def pcs(*names):
 
 @pytest.mark.parametrize(
     "name,pc",
-    [("C", 0), ("C#", 1), ("Db", 1), ("D", 2), ("Eb", 3), ("E", 4), ("F", 5),
-     ("F#", 6), ("Gb", 6), ("G", 7), ("Ab", 8), ("A", 9), ("Bb", 10), ("A#", 10), ("B", 11)],
+    [
+        ("C", 0),
+        ("C#", 1),
+        ("Db", 1),
+        ("D", 2),
+        ("Eb", 3),
+        ("E", 4),
+        ("F", 5),
+        ("F#", 6),
+        ("Gb", 6),
+        ("G", 7),
+        ("Ab", 8),
+        ("A", 9),
+        ("Bb", 10),
+        ("A#", 10),
+        ("B", 11),
+    ],
 )
 def test_note_to_pc(name, pc):
     assert note_to_pc(name) == pc

@@ -1,7 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
-
 from app.main import app
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
 
@@ -18,7 +17,10 @@ def test_list_presets():
     data = {p["id"]: p for p in r.json()}
     assert set(data) == {"blues-f", "rhythm-bb"}
     assert data["blues-f"] == {
-        "id": "blues-f", "name": "Jazz Blues", "default_key": "F", "bars_count": 12
+        "id": "blues-f",
+        "name": "Jazz Blues",
+        "default_key": "F",
+        "bars_count": 12,
     }
     assert data["rhythm-bb"]["bars_count"] == 32
     assert data["rhythm-bb"]["default_key"] == "Bb"
