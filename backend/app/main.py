@@ -1,4 +1,4 @@
-"""FastAPI app serving presets and generated basslines."""
+"""FastAPI app serving presets, chord charts and generated basslines."""
 
 from __future__ import annotations
 
@@ -9,8 +9,17 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .generator import generate
-from .models import BasslineRequest, BasslineResponse, NoteEventOut, PresetInfo
-from .presets import get_preset, list_presets
+from .models import (
+    BasslineRequest,
+    BasslineResponse,
+    ChartChord,
+    ChartResponse,
+    ChartSection,
+    NoteEventOut,
+    PresetInfo,
+)
+from .presets import Preset, chart_in_key, get_preset, list_presets
+from .theory import note_to_pc
 
 app = FastAPI(title="Jazz Bassline Generator")
 
@@ -32,14 +41,36 @@ def presets() -> list[PresetInfo]:
     ]
 
 
-@app.post("/api/bassline", response_model=BasslineResponse)
-def bassline(req: BasslineRequest) -> BasslineResponse:
+def _preset_or_404(preset_id: str) -> Preset:
     try:
-        preset = get_preset(req.preset_id)
+        return get_preset(preset_id)
     except KeyError:
         raise HTTPException(
-            status_code=404, detail=f"Unknown preset: {req.preset_id}"
+            status_code=404, detail=f"Unknown preset: {preset_id}"
         ) from None
+
+
+@app.get("/api/chart", response_model=ChartResponse)
+def chart(preset_id: str, key: str) -> ChartResponse:
+    try:
+        note_to_pc(key)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from None
+    preset = _preset_or_404(preset_id)
+    return ChartResponse(
+        preset_id=preset.id,
+        key=key,
+        sections=[ChartSection(label=lbl, start_bar=s) for lbl, s in preset.sections],
+        bars=[
+            [ChartChord(symbol=sym, beats=beats) for sym, beats in bar]
+            for bar in chart_in_key(preset, key)
+        ],
+    )
+
+
+@app.post("/api/bassline", response_model=BasslineResponse)
+def bassline(req: BasslineRequest) -> BasslineResponse:
+    preset = _preset_or_404(req.preset_id)
     seed = req.seed if req.seed is not None else random.randrange(2**31)
     notes = generate(preset, req.key, req.choruses, seed)
     return BasslineResponse(

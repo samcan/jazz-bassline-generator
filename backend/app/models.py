@@ -43,3 +43,20 @@ class BasslineResponse(BaseModel):
     form_bars: int
     choruses: int
     notes: list[NoteEventOut]
+
+
+class ChartChord(BaseModel):
+    symbol: str
+    beats: int
+
+
+class ChartSection(BaseModel):
+    label: str
+    start_bar: int
+
+
+class ChartResponse(BaseModel):
+    preset_id: str
+    key: str
+    sections: list[ChartSection]
+    bars: list[list[ChartChord]]
