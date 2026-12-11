@@ -60,12 +60,13 @@ The types of the file are in `frontend/src/thirdPartyNotices.ts`, which both the
 - The body scrolls, and the header with the close button stays in place.
 - `fetchThirdPartyNotices()` in `frontend/src/api.ts` downloads the file the first time the modal opens. While it loads, the modal says so. If it fails, the modal shows an error and tries again the next time it opens. After it loads, it isn't downloaded again.
 - Each package shows its name, version and license, and its license text in a preformatted block. If a package has no license file, the modal says so.
+- After the packages, an **Instrument samples** section (its own `<section>`, labelled by its heading) lists each sample library: its name, "By" its authors, its license, and the license text. It's left out if the file lists no sample libraries.
 - It's styled with CSS in `frontend/src/App.css`, using the app's color variables. The × is a text character, not an image.
 
 ## Tests
 
 - `frontend/plugins/thirdPartyNotices.test.ts` tests the package lookup, the license-file search and the dependency walk, using a fake `node_modules` created in a temporary folder. It tests reading the sample credits and the checks on the samples folders, with a fake credits file and samples folder, and checks that the committed samples credit both libraries with their license text. It also runs a real `vite build` and checks that `react`, `react-dom` and `tone` are listed with their license text, that build and test tools are not, and that both sample libraries are listed.
-- `frontend/src/components/ThirdPartyNotices.test.tsx` tests opening, the package list, closing with × and with Esc, focus, the loading and error messages, and that the file is downloaded only once.
+- `frontend/src/components/ThirdPartyNotices.test.tsx` tests opening, the package list, the Instrument samples section after it (and its absence when there are no libraries), closing with × and with Esc, focus, the loading and error messages, and that the file is downloaded only once.
 - jsdom doesn't support `<dialog>`, so `frontend/src/setupTests.ts` adds a stand-in that behaves the way browsers do.
 
 ## Sample libraries
@@ -76,4 +77,4 @@ The recorded bass and drums come from CC0 sample libraries, credited in `THIRD_P
 - **The license text:** `sampleNotices()` reads the `LICENSE` file in `frontend/public/samples/<folder>/`.
 - **Checks:** every folder in `frontend/public/samples/` must be credited and have a `LICENSE` file, and every credit must name a folder that exists. Otherwise the build fails with a message naming the folder, so new samples can't be added without credit.
 
-The libraries are listed in the order of `THIRD_PARTY_LICENSES.md`.
+The libraries are listed in the order of `THIRD_PARTY_LICENSES.md`, and the modal shows them in their own section after the packages.

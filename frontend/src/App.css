@@ -308,12 +308,33 @@ button:disabled {
   margin-top: 1.25rem;
 }
 
-.notice h3 {
+.notice h3,
+.notice h4 {
   margin: 0;
   font-size: 1rem;
 }
 
+.notices-group {
+  margin-top: 2rem;
+}
+
+.notices-group > h3 {
+  margin: 0 0 0.25rem;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+
+.notices-group > p {
+  margin: 0 0 1rem;
+}
+
+.notice-authors {
+  margin: 0.2rem 0 0;
+}
+
 .notice-version,
+.notice-authors,
 .notice-license,
 .notice-missing {
   color: var(--muted);

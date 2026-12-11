@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { NoticesFile } from '../thirdPartyNotices'
@@ -9,7 +9,22 @@ const notices: NoticesFile = {
     { name: 'react', version: '19.3.1', license: 'MIT', licenseText: 'MIT License\n\nCopyright (c) Meta' },
     { name: 'no-file', version: '1.0.0', license: 'ISC', licenseText: null },
   ],
-  samples: [],
+  samples: [
+    {
+      library: 'Drum Library',
+      authors: 'Drum Co and Someone',
+      license: 'CC0 1.0 Universal',
+      folder: 'drums',
+      licenseText: 'Creative Commons Legal Code\n\nCC0 1.0 Universal (drums)',
+    },
+    {
+      library: 'Bass Library',
+      authors: 'Bass Co',
+      license: 'CC0 1.0 Universal',
+      folder: 'bass',
+      licenseText: 'Creative Commons Legal Code\n\nCC0 1.0 Universal (bass)',
+    },
+  ],
 }
 
 function setup(load = vi.fn(async () => notices)) {
@@ -38,6 +53,27 @@ describe('ThirdPartyNotices', () => {
     expect(screen.getByText(/Copyright \(c\) Meta/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'no-file 1.0.0' })).toBeInTheDocument()
     expect(screen.getByText("This package doesn't include a license file.")).toBeInTheDocument()
+  })
+
+  it('lists the instrument sample libraries in their own section, after the packages', async () => {
+    const { link, user } = setup()
+    await user.click(link)
+    const section = await screen.findByRole('region', { name: 'Instrument samples' })
+    const libraries = within(section).getAllByRole('heading', { level: 4 })
+    expect(libraries.map((h) => h.textContent)).toEqual(['Drum Library', 'Bass Library'])
+    expect(within(section).getByText('By Drum Co and Someone')).toBeInTheDocument()
+    expect(within(section).getAllByText('License: CC0 1.0 Universal')).toHaveLength(2)
+    expect(within(section).getByText(/CC0 1\.0 Universal \(bass\)/)).toBeInTheDocument()
+    expect(within(section).queryByRole('heading', { name: 'react 19.3.1' })).not.toBeInTheDocument()
+    const react = screen.getByRole('heading', { name: 'react 19.3.1' })
+    expect(react.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('leaves out the samples section when there are no sample libraries', async () => {
+    const { link, user } = setup(vi.fn(async () => ({ ...notices, samples: [] })))
+    await user.click(link)
+    await screen.findByRole('heading', { name: 'react 19.3.1' })
+    expect(screen.queryByRole('region', { name: 'Instrument samples' })).not.toBeInTheDocument()
   })
 
   it('moves focus into the dialog, and back to the link when closed with ×', async () => {

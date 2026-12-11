@@ -7,7 +7,7 @@ This folder describes how the Jazz Bassline Generator works, one document per co
 The app has two parts that run locally:
 
 - **Backend** (`backend/app/`): a Python FastAPI server. It knows the chord forms and composes the walking bassline. It produces notes only; it makes no sound.
-- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio), with recorded bass and drum samples from `frontend/public/samples/`. A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages to a static file, which the page shows in a modal.
+- **Frontend** (`frontend/src/`): a React + TypeScript single-page app built with Vite. It shows the controls, fetches basslines from the backend, and plays them with swing drums in the browser using Tone.js (Web Audio), with recorded bass and drum samples from `frontend/public/samples/`. A Vite plugin (`frontend/plugins/`) also writes the license notices of the bundled npm packages and of the sample libraries to a static file, which the page shows in a modal.
 
 In development, the Vite dev server (port 5173) proxies every `/api` request to the backend (port 8000), so the frontend always calls relative URLs such as `/api/presets`.
 
@@ -25,7 +25,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css` | Page state, controls, sound status line, footer, styling |
 | [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared and encoded, the sound settings, and how they were chosen |
-| [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list built at build time and the modal that shows it |
+| [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list of npm packages and sample libraries, built at build time, and the modal that shows it |
 | [Testing](testing.md) | `backend/tests/`, `frontend/**/*.test.*` | What the test suites cover and how they're built |
 | [Frontend static analysis](frontend-static-analysis.md) | `frontend/.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig*.json` | oxlint, oxfmt and type checking: rules, commands, common fixes |
 | [Tooling and CI](tooling-and-ci.md) | `pyproject.toml`, `.github/workflows/ci.yml`, … | Linters, formatters, build, GitHub Actions |
