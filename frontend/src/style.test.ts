@@ -39,6 +39,7 @@ describe('contrast', () => {
     ['muted text on the page', '--muted', '--bg', 4.5],
     ['muted text on the panel', '--muted', '--panel', 4.5],
     ['body text on the panel', '--text', '--panel', 4.5],
+    ['chord symbols and slashes on the current-beat highlight', '--text', '--beat-highlight', 4.5],
     ['form values on their background', '--text', '--bg', 4.5],
     ['control borders on the panel', '--edge', '--panel', 3],
     ['the lightest part of the title on the page glow', '--accent-light', '--bg-glow', 3],

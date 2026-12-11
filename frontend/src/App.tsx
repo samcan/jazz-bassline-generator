@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { fetchChart, fetchPresets, type Chart, type Preset } from './api'
-import { AudioEngine, type SoundStatus } from './audio/engine'
+import { AudioEngine, type Position, type SoundStatus } from './audio/engine'
 import ChordChart from './components/ChordChart'
 import Controls, { type ControlsState } from './components/Controls'
 import ThirdPartyNotices from './components/ThirdPartyNotices'
@@ -32,6 +32,7 @@ export default function App({ engine: injected }: AppProps) {
   const [error, setError] = useState<string | null>(null)
   const [chart, setChart] = useState<Chart | null>(null)
   const [sounds, setSounds] = useState<SoundStatus | null>(null)
+  const [position, setPosition] = useState<Position | null>(null)
 
   useEffect(() => {
     let active = true
@@ -90,6 +91,7 @@ export default function App({ engine: injected }: AppProps) {
     if (playing && (patch.presetId !== undefined || patch.keyName !== undefined)) {
       engine.stop()
       setPlaying(false)
+      setPosition(null)
     }
     setState((s) => ({ ...s, ...patch }))
   }
@@ -105,6 +107,7 @@ export default function App({ engine: injected }: AppProps) {
         choruses: state.choruses,
         loop: state.loop,
         onEnd: () => setPlaying(false),
+        onPosition: setPosition,
         onError: (e) => {
           engine.stop()
           setPlaying(false)
@@ -124,6 +127,7 @@ export default function App({ engine: injected }: AppProps) {
   const onStop = () => {
     engine.stop()
     setPlaying(false)
+    setPosition(null)
   }
 
   return (
@@ -148,7 +152,7 @@ export default function App({ engine: injected }: AppProps) {
               {error}
             </p>
           )}
-          <ChordChart chart={chart} />
+          <ChordChart chart={chart} position={position} />
         </div>
         <p className={`sound-status${sounds?.errors.length ? ' fallback' : ''}`} role="status" aria-label="Sounds">
           {soundStatusText(sounds)}

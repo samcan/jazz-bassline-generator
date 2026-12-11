@@ -18,7 +18,7 @@ A single page: a title, one panel of controls, an error message area, the chord 
 | Bass / drum volume | 80 / 60 (out of 100) |
 | Bass / drums muted | No |
 
-It also tracks whether the engine is `playing`, whether a play request is `loading`, the current `error` message, and the `chart` for the selected tune and key.
+It also tracks whether the engine is `playing`, whether a play request is `loading`, the current `error` message, the `chart` for the selected tune and key, and the playing `position`.
 
 **Behavior:**
 
@@ -26,6 +26,7 @@ It also tracks whether the engine is `playing`, whether a play request is `loadi
 - **On load**, it also calls `engine.preload()` so the instrument samples start downloading. Until they're ready, the Play button shows its loading state and the status line below the controls says "Loading sounds…".
 - **The status line** (`role="status"`, labelled "Sounds") then says "Sampled bass & drums (MP3)" (or "(Ogg Vorbis)"), or names the instrument that fell back to the synth, e.g. "Couldn't load drum samples — using synth drums", and turns to the warning style. The text comes from `soundStatusText()` in `src/soundStatus.ts`. The errors behind a fallback are logged to the console with `console.warn`, and the reason for using Ogg Vorbis, if it was, with `console.info`. If `preload()` itself fails unexpectedly, the error is logged with `console.error`.
 - **The chord chart** is fetched with `fetchChart()` whenever the tune or key changes, and passed to [`ChordChart`](frontend-chord-chart.md). A reply for a tune or key that has since changed is ignored. If it fails, the error says "Couldn't load the chord chart" with the reason.
+- **While playing**, the engine reports each beat as it's heard (`onPosition`), and `App` passes it to the chart, which highlights it. Stop, the end of the song, or changing the tune or key clears it.
 - **Tempo, volume and mute** changes go straight to the engine, so they're heard immediately, even while playing.
 - **Changing the tune or key while playing** stops playback, because the current line no longer fits.
 - **Play** clears any error, shows the loading state, and calls `engine.play()` with the current settings. Errors from the first fetch, or from a later chorus in loop mode, stop playback and are shown.
@@ -68,6 +69,7 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   | `--accent`, `--accent-light`, `--accent-dark` | antique gold `#7a5719`, `#84601e`, `#5a4012` | Labels, sliders, focus outlines, rules and diamonds; the metallic gradient (`--metal`) of the title and Play |
   | `--on-accent` | ivory | Text on Play and on a mute button that is on |
   | `--stop`, `--stop-light`, `--on-stop` | lacquer red `#9e2a2b`, `#a8393a`, ivory | Stop and mute-on buttons and their text; error borders |
+  | `--beat-highlight` | light gold `#bea981` | The beat being played in the chord chart |
   | `--error-text`, `--error-bg` | | Error messages |
   | `--shadow`, `--modal-shadow`, `--backdrop` | | Panel and modal shadows; the dimmed backdrop behind the modal |
 
@@ -81,6 +83,6 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
 - **Art Deco details:** a faint sunburst of rays fans down from the top of the page (`body::before`, a repeating conic gradient that fades out). The panel has a double border in dark gold with a thin outer line. The panel, mixer, inputs, buttons, error box and modal have cut (beveled) corners, using CSS `corner-shape: bevel`; browsers without it show rounded corners. A short rule with a diamond (◆, a text character) sits above the footer link.
 - **Layout:** a centered column at most 34 rem wide. One panel (`.panel`) holds the controls, any error and, below them, the chord chart; the samples status line sits just below the panel. The controls are a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
 - **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
-- **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It scrolls sideways if the panel is narrower than the chart's minimum width (480 px).
+- **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It scrolls sideways if the panel is narrower than the chart's minimum width (480 px). The beat being played is filled light gold (`--beat-highlight`) behind its slash; the black slash and chord symbol stay readable on it.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
 - **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character; the body can be focused with the keyboard and shows a gold outline when it is.

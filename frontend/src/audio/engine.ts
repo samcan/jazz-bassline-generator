@@ -35,6 +35,13 @@ export interface PlayOptions {
   onEnd?: () => void
   /** Called if fetching a later chorus fails in loop mode. */
   onError?: (err: unknown) => void
+  /** Called in time with the audio for every beat played (null when stopped). */
+  onPosition?: (pos: Position | null) => void
+}
+
+export interface Position {
+  bar: number
+  beat: number
 }
 
 export type Part = 'bass' | 'drums'
@@ -74,6 +81,7 @@ export class AudioEngine {
   private volumes: Record<Part, number> = { bass: 0.8, drums: 0.6 }
   private muted: Record<Part, boolean> = { bass: false, drums: false }
   private readonly fetcher: Fetcher
+  private onPosition: ((pos: Position | null) => void) | undefined
 
   playing = false
 
@@ -134,8 +142,13 @@ export class AudioEngine {
 
   private scheduleChorus(bassline: Bassline, chorusOffset: number) {
     const events = scheduleNotes(bassline.notes, bassline.form_bars, chorusOffset)
+    const token = this.token
     const part = new Tone.Part<ScheduledNote>((time, ev) => {
       this.nodes!.bass.play(ev.note, ev.duration, time, ev.velocity)
+      // Update the chart when this beat is actually heard, not when it's scheduled.
+      Tone.getDraw().schedule(() => {
+        if (token === this.token) this.onPosition?.({ bar: ev.bar, beat: ev.beat })
+      }, time)
     }, events)
     part.start(0)
     this.parts.push(part)
@@ -170,6 +183,7 @@ export class AudioEngine {
   async play(opts: PlayOptions): Promise<void> {
     this.stop()
     const token = ++this.token
+    this.onPosition = opts.onPosition
     await Tone.start()
     this.tempo = opts.tempo
 
@@ -223,6 +237,8 @@ export class AudioEngine {
     const transport = Tone.getTransport()
     transport.stop()
     transport.cancel()
+    Tone.getDraw().cancel()
+    this.onPosition?.(null)
     for (const part of this.parts) part.dispose()
     this.parts = []
     this.chorusParts.clear()

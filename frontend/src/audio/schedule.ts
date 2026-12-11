@@ -19,6 +19,9 @@ export interface ScheduledNote {
   note: string
   duration: string
   velocity: number
+  /** Position within the form, for the chart highlight. */
+  bar: number
+  beat: number
 }
 
 export const KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const
@@ -57,6 +60,8 @@ export function scheduleNotes(
       duration: `0:${n.duration_beats}:0`,
       // Slight accent on beats 1 and 3.
       velocity: n.beat % 2 === 0 ? 0.9 : 0.8,
+      bar: n.bar,
+      beat: n.beat,
     }
   })
 }

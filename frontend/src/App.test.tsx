@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as api from './api'
-import type { AudioEngine, SoundStatus } from './audio/engine'
+import type { AudioEngine, PlayOptions, SoundStatus } from './audio/engine'
 
 vi.mock('tone', () => import('./test/toneMock'))
 vi.mock('./api', async (orig) => ({
@@ -11,8 +11,11 @@ vi.mock('./api', async (orig) => ({
   fetchPresets: vi.fn(),
   fetchChart: vi.fn(),
 }))
+const slashEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+slashEl.scrollIntoView = () => {}
 vi.mock('./notation/renderChart', () => ({
-  renderChart: vi.fn(() => ({ slashes: new Map(), height: 100 })),
+  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), height: 100 })),
+  slashKey: (bar: number, beat: number) => `${bar}:${beat}`,
 }))
 
 const presets = [
@@ -26,7 +29,7 @@ function fakeEngine(preload: () => Promise<SoundStatus> = async () => SAMPLED) {
   const engine = {
     playing: false,
     preload: vi.fn(preload),
-    play: vi.fn(async () => {
+    play: vi.fn(async (_opts: PlayOptions) => {
       engine.playing = true
     }),
     stop: vi.fn(() => {
@@ -158,6 +161,19 @@ describe('App', () => {
     vi.mocked(api.fetchChart).mockRejectedValue(new Error('API error 500'))
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(/chord chart/)
+  })
+
+  it('passes the playing position from the engine to the chart', async () => {
+    const engine = fakeEngine()
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() => expect(api.fetchChart).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText(/loading chart/i)).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+    const opts = engine.play.mock.calls[0][0]
+    act(() => opts.onPosition?.({ bar: 2, beat: 1 }))
+    expect(slashEl.classList.contains('current')).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(slashEl.classList.contains('current')).toBe(false)
   })
 })
 

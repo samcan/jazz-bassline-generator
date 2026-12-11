@@ -79,3 +79,23 @@ export function splitChordSymbol(symbol: string): ChordParts {
   if (!m) throw new Error(`Invalid chord symbol: ${symbol}`)
   return { root: m[1], accidental: m[2] as ChordParts['accidental'], quality: m[3] }
 }
+
+export interface Cell {
+  left: number
+  right: number
+}
+
+/**
+ * Split a bar into one highlight cell per beat, centered on each slash.
+ * Cells meet halfway between neighboring slashes; the outer edges mirror that
+ * spacing, clamped so they stay within `left` and `right`.
+ */
+export function beatCells(centers: number[], left: number, right: number): Cell[] {
+  const n = centers.length
+  if (n === 0) return []
+  if (n === 1) return [{ left, right }]
+  return centers.map((c, i) => ({
+    left: i === 0 ? Math.max(left, c - (centers[1] - c) / 2) : (centers[i - 1] + c) / 2,
+    right: i === n - 1 ? Math.min(right, c + (c - centers[n - 2]) / 2) : (c + centers[i + 1]) / 2,
+  }))
+}
