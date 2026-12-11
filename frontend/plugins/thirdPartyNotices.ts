@@ -1,19 +1,24 @@
 // Vite plugin that collects the license notices of the third-party npm
-// packages shipped to the browser, and serves them as
-// /third-party-notices.json.
+// packages shipped to the browser, and of the instrument sample libraries,
+// and serves them as /third-party-notices.json.
 //
 // - `vite build`: the packages are those whose modules end up in the
 //   bundle, so build tools and test libraries are never listed.
 // - `vite dev`: there is no bundle, so the packages are found by following
 //   the runtime `dependencies` of package.json.
+// - Both: the sample libraries are the sections of THIRD_PARTY_LICENSES.md,
+//   with the license text from the LICENSE file in each samples folder.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
-import { NOTICES_FILE, type NoticesFile, type PackageNotice } from '../src/thirdPartyNotices.ts'
+import { NOTICES_FILE, type NoticesFile, type PackageNotice, type SampleNotice } from '../src/thirdPartyNotices.ts'
 
-export { NOTICES_FILE, type NoticesFile, type PackageNotice }
+export { NOTICES_FILE, type NoticesFile, type PackageNotice, type SampleNotice }
+
+/** The npm part of the notices file. */
+export type PackageNotices = Pick<NoticesFile, 'packages'>
 
 const NODE_MODULES = '/node_modules/'
 
@@ -100,7 +105,7 @@ export function readNotice(dir: string): PackageNotice {
 }
 
 /** Notices sorted by name, then version, one per name and version. */
-export function noticesFromDirs(dirs: Iterable<string>): NoticesFile {
+export function noticesFromDirs(dirs: Iterable<string>): PackageNotices {
   const byKey = new Map<string, PackageNotice>()
   for (const dir of new Set(dirs)) {
     const notice = readNotice(dir)
@@ -113,7 +118,7 @@ export function noticesFromDirs(dirs: Iterable<string>): NoticesFile {
 }
 
 /** Notices of the packages that the given bundled module ids belong to. */
-export function noticesFromModuleIds(ids: Iterable<string>): NoticesFile {
+export function noticesFromModuleIds(ids: Iterable<string>): PackageNotices {
   const dirs: string[] = []
   for (const id of ids) {
     const dir = packageDirFromId(id)
@@ -138,7 +143,7 @@ function resolvePackageDir(name: string, fromDir: string): string | null {
  * Notices of the runtime dependencies of the project in `root`, followed
  * transitively. Optional dependencies that are not installed are skipped.
  */
-export function noticesFromDependencies(root: string): NoticesFile {
+export function noticesFromDependencies(root: string): PackageNotices {
   const found = new Set<string>()
   const visit = (dir: string) => {
     const pkg = readPackageJson(dir)
@@ -154,26 +159,85 @@ export function noticesFromDependencies(root: string): NoticesFile {
   return noticesFromDirs(found)
 }
 
+/** The file that credits the sample libraries, at the repository root. */
+export const CREDITS_FILE = 'THIRD_PARTY_LICENSES.md'
+/** The folder under the public directory that holds one folder per sample library. */
+export const SAMPLES_DIR = 'samples'
+
+/** A sample library as THIRD_PARTY_LICENSES.md credits it. */
+export type SampleCredit = Omit<SampleNotice, 'licenseText'>
+
+/**
+ * The sample libraries credited in THIRD_PARTY_LICENSES.md. Each is a `## `
+ * section with an `**Authors:**` (or `**Author:**`) line and a `**License:**`
+ * line naming the license and the `samples/<folder>/LICENSE` file, e.g.
+ *
+ *     - **License:** CC0 1.0 Universal (`frontend/public/samples/bass/LICENSE`)
+ *
+ * Sections without such a License line aren't sample libraries and are skipped.
+ */
+export function parseSampleCredits(markdown: string): SampleCredit[] {
+  const credits: SampleCredit[] = []
+  for (const section of markdown.split(/^## /m).slice(1)) {
+    const library = section.slice(0, section.indexOf('\n')).trim()
+    const license = /^- \*\*License:\*\* (.+?) \(`[^`]*\bsamples\/([^/`]+)\/LICENSE`\)/m.exec(section)
+    if (!license) continue
+    const authors = /^- \*\*Authors?:\*\* (.+)$/m.exec(section)
+    if (!authors) throw new Error(`${CREDITS_FILE}: "${library}" has no Authors line`)
+    credits.push({ library, authors: authors[1].trim(), license: license[1].trim(), folder: license[2] })
+  }
+  return credits
+}
+
+/**
+ * The notices of the sample libraries: every folder in `samplesDir` must be
+ * credited in `creditsFile` and have a LICENSE file, and every credit must
+ * name an existing folder, so samples can't be added without credit.
+ * Listed in the order of the credits file.
+ */
+export function sampleNotices(samplesDir: string, creditsFile: string): SampleNotice[] {
+  const credits = parseSampleCredits(readFileSync(creditsFile, 'utf8'))
+  const folders = existsSync(samplesDir)
+    ? readdirSync(samplesDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    : []
+  for (const folder of folders) {
+    if (!credits.some((c) => c.folder === folder)) {
+      throw new Error(`Sample folder "${folder}" isn't credited in ${CREDITS_FILE}`)
+    }
+  }
+  return credits.map((credit) => {
+    if (!folders.includes(credit.folder)) {
+      throw new Error(`${CREDITS_FILE} credits sample folder "${credit.folder}", which doesn't exist`)
+    }
+    const license = path.join(samplesDir, credit.folder, 'LICENSE')
+    if (!existsSync(license)) throw new Error(`Sample folder "${credit.folder}" has no LICENSE file`)
+    return { ...credit, licenseText: readFileSync(license, 'utf8').trim() }
+  })
+}
+
 export default function thirdPartyNotices(): Plugin {
   let root = process.cwd()
+  let publicDir = path.join(root, 'public')
+  const samples = () => sampleNotices(path.join(publicDir, SAMPLES_DIR), path.resolve(root, '..', CREDITS_FILE))
   return {
     name: 'third-party-notices',
     configResolved(config) {
       root = config.root
+      publicDir = config.publicDir || path.join(root, 'public')
     },
     configureServer(server) {
       server.middlewares.use(`/${NOTICES_FILE}`, (_req, res) => {
+        const notices: NoticesFile = { ...noticesFromDependencies(root), samples: samples() }
         res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify(noticesFromDependencies(root)))
+        res.end(JSON.stringify(notices))
       })
     },
     generateBundle(_options, bundle) {
       const ids = Object.values(bundle).flatMap((output) => (output.type === 'chunk' ? output.moduleIds : []))
-      this.emitFile({
-        type: 'asset',
-        fileName: NOTICES_FILE,
-        source: JSON.stringify(noticesFromModuleIds(ids), null, 2),
-      })
+      const notices: NoticesFile = { ...noticesFromModuleIds(ids), samples: samples() }
+      this.emitFile({ type: 'asset', fileName: NOTICES_FILE, source: JSON.stringify(notices, null, 2) })
     },
   }
 }

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  CREDITS_FILE,
   NOTICES_FILE,
   type NoticesFile,
   findLicenseFile,
@@ -13,7 +14,11 @@ import {
   noticesFromModuleIds,
   packageDirFromId,
   packageNameFromId,
+  parseSampleCredits,
+  sampleNotices,
 } from './thirdPartyNotices.ts'
+
+const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 describe('packageNameFromId', () => {
   it.each([
@@ -150,9 +155,106 @@ describe('with a fake node_modules', () => {
   })
 })
 
+const CREDITS = `# Third-party licenses
+
+Intro text.
+
+## Drum Library v1
+
+- **Authors:** Drum Co and Someone Else
+- **License:** CC0 1.0 Universal (\`frontend/public/samples/drums/LICENSE\`)
+- **Files used:** some.
+
+| File | Original |
+|---|---|
+
+## Bass Library
+
+- **Author:** Bass Co
+- **License:** CC0 1.0 Universal (\`frontend/public/samples/bass/LICENSE\`)
+
+## Something else
+
+- **License:** MIT
+`
+
+describe('parseSampleCredits', () => {
+  it('reads each sample library: name, authors, license and folder', () => {
+    expect(parseSampleCredits(CREDITS)).toEqual([
+      {
+        library: 'Drum Library v1',
+        authors: 'Drum Co and Someone Else',
+        license: 'CC0 1.0 Universal',
+        folder: 'drums',
+      },
+      { library: 'Bass Library', authors: 'Bass Co', license: 'CC0 1.0 Universal', folder: 'bass' },
+    ])
+  })
+
+  it('needs an Authors line', () => {
+    const noAuthors = '## Lib\n\n- **License:** CC0 (`samples/x/LICENSE`)\n'
+    expect(() => parseSampleCredits(noAuthors)).toThrow('"Lib" has no Authors line')
+  })
+})
+
+describe('sampleNotices', () => {
+  let dir: string
+  let samples: string
+  let credits: string
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'samples-'))
+    samples = path.join(dir, 'samples')
+    credits = path.join(dir, CREDITS_FILE)
+    writeFileSync(credits, CREDITS)
+    for (const folder of ['drums', 'bass']) {
+      mkdirSync(path.join(samples, folder), { recursive: true })
+      writeFileSync(path.join(samples, folder, 'LICENSE'), `\n${folder} license text\n`)
+    }
+    writeFileSync(path.join(samples, 'README.md'), 'not a folder')
+  })
+
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  it("adds each folder's license text, in the order of the credits file", () => {
+    const notices = sampleNotices(samples, credits)
+    expect(notices.map((n) => [n.library, n.folder, n.licenseText])).toEqual([
+      ['Drum Library v1', 'drums', 'drums license text'],
+      ['Bass Library', 'bass', 'bass license text'],
+    ])
+  })
+
+  it('refuses a sample folder without a credit', () => {
+    mkdirSync(path.join(samples, 'piano'))
+    expect(() => sampleNotices(samples, credits)).toThrow('Sample folder "piano" isn\'t credited')
+  })
+
+  it('refuses a sample folder without a LICENSE file', () => {
+    rmSync(path.join(samples, 'bass', 'LICENSE'))
+    expect(() => sampleNotices(samples, credits)).toThrow('Sample folder "bass" has no LICENSE file')
+  })
+
+  it('refuses a credit for a folder that does not exist', () => {
+    rmSync(path.join(samples, 'bass'), { recursive: true })
+    expect(() => sampleNotices(samples, credits)).toThrow('credits sample folder "bass", which doesn\'t exist')
+  })
+})
+
+describe('the committed samples', () => {
+  it('credit every sample folder, with its license text', () => {
+    const notices = sampleNotices(path.join(FRONTEND, 'public', 'samples'), path.join(FRONTEND, '..', CREDITS_FILE))
+    expect(notices.map((n) => [n.library, n.authors, n.license, n.folder])).toEqual([
+      ['Virtuosity Drums v0.925', 'Versilian Studios LLC and Karoryfer Lecolds', 'CC0 1.0 Universal', 'drums'],
+      ['Black and Blue Basses', 'Karoryfer Samples', 'CC0 1.0 Universal', 'bass'],
+    ])
+    for (const notice of notices)
+      expect(notice.licenseText).toMatch(/^Creative Commons Legal Code\s+CC0 1\.0 Universal/)
+  })
+})
+
 describe('vite build', () => {
   it('emits notices for the bundled packages only', async () => {
-    const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+    const frontend = FRONTEND
     const result = await build({ root: frontend, logLevel: 'silent', build: { write: false } })
     const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => ('output' in r ? r.output : []))
     const asset = outputs.find((o) => o.fileName === NOTICES_FILE)
@@ -172,5 +274,6 @@ describe('vite build', () => {
     const react = notices.packages.find((p) => p.name === 'react')
     expect(react?.license).toBe('MIT')
     expect(react?.licenseText).toMatch(/Permission is hereby granted/)
+    expect(notices.samples.map((s) => s.folder)).toEqual(['drums', 'bass'])
   }, 120_000)
 })

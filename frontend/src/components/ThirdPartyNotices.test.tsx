@@ -9,6 +9,7 @@ const notices: NoticesFile = {
     { name: 'react', version: '19.3.1', license: 'MIT', licenseText: 'MIT License\n\nCopyright (c) Meta' },
     { name: 'no-file', version: '1.0.0', license: 'ISC', licenseText: null },
   ],
+  samples: [],
 }
 
 function setup(load = vi.fn(async () => notices)) {
