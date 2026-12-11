@@ -3,6 +3,7 @@ import './App.css'
 import { fetchPresets, type Preset } from './api'
 import { AudioEngine } from './audio/engine'
 import Controls, { type ControlsState } from './components/Controls'
+import ThirdPartyNotices from './components/ThirdPartyNotices'
 
 const INITIAL: ControlsState = {
   presetId: '',
@@ -87,25 +88,30 @@ export default function App({ engine: injected }: AppProps) {
   }
 
   return (
-    <main className="app">
-      <header>
-        <h1>Jazz Bassline Generator</h1>
-        <p className="tagline">Walking bass &amp; swing drums to solo over</p>
-      </header>
-      <Controls
-        presets={presets}
-        state={state}
-        playing={playing}
-        loading={loading}
-        onChange={onChange}
-        onPlay={onPlay}
-        onStop={onStop}
-      />
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </main>
+    <>
+      <main className="app">
+        <header>
+          <h1>Jazz Bassline Generator</h1>
+          <p className="tagline">Walking bass &amp; swing drums to solo over</p>
+        </header>
+        <Controls
+          presets={presets}
+          state={state}
+          playing={playing}
+          loading={loading}
+          onChange={onChange}
+          onPlay={onPlay}
+          onStop={onStop}
+        />
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </main>
+      <footer className="site-footer">
+        <ThirdPartyNotices />
+      </footer>
+    </>
   )
 }

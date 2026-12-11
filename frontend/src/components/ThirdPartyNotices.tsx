@@ -1,0 +1,72 @@
+import { useRef, useState } from 'react'
+import { fetchThirdPartyNotices } from '../api'
+import type { NoticesFile } from '../thirdPartyNotices'
+
+type Load =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; notices: NoticesFile }
+
+export interface ThirdPartyNoticesProps {
+  load?: () => Promise<NoticesFile>
+}
+
+/**
+ * A small "Third-party notices" link that opens a modal listing the
+ * open-source packages bundled into the app, with their license texts.
+ * The notices are downloaded the first time the modal opens.
+ */
+export default function ThirdPartyNotices({ load = fetchThirdPartyNotices }: ThirdPartyNoticesProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [state, setState] = useState<Load>({ status: 'idle' })
+
+  const open = () => {
+    dialog.current?.showModal()
+    if (state.status === 'idle' || state.status === 'error') {
+      setState({ status: 'loading' })
+      load()
+        .then((notices) => setState({ status: 'ready', notices }))
+        .catch((e) => setState({ status: 'error', message: e instanceof Error ? e.message : String(e) }))
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="notices-link" onClick={open}>
+        Third-party notices
+      </button>
+      <dialog ref={dialog} className="notices" aria-labelledby="notices-title">
+        <div className="notices-head">
+          <h2 id="notices-title">Third-party notices</h2>
+          <button type="button" className="notices-close" aria-label="Close" onClick={() => dialog.current?.close()}>
+            ×
+          </button>
+        </div>
+        <div className="notices-body">
+          <p>This app includes the following open-source software.</p>
+          {state.status === 'loading' && <p role="status">Loading notices…</p>}
+          {state.status === 'error' && (
+            <p className="error" role="alert">
+              Couldn't load the notices. ({state.message})
+            </p>
+          )}
+          {state.status === 'ready' &&
+            state.notices.packages.map((pkg) => (
+              <section key={`${pkg.name}@${pkg.version}`} className="notice">
+                <h3>
+                  {pkg.name} <span className="notice-version">{pkg.version}</span>
+                </h3>
+                <p className="notice-license">License: {pkg.license}</p>
+                {pkg.licenseText ? (
+                  <pre>{pkg.licenseText}</pre>
+                ) : (
+                  <p className="notice-missing">This package doesn't include a license file.</p>
+                )}
+              </section>
+            ))}
+        </div>
+      </dialog>
+    </>
+  )
+}
