@@ -25,6 +25,8 @@ function fakeSlashes() {
 }
 
 let slashes: Map<string, SVGElement>
+/** Bars per line the fake render reports. */
+let barsPerLine = 4
 /** Each slash's scrollIntoView mock, by "bar:beat". */
 let scrolls: Map<string, Mock>
 const scrolled = (bar: number, beat: number) => scrolls.get(`${bar}:${beat}`)!
@@ -38,10 +40,11 @@ const chart = (key: string): Chart => ({
 })
 
 beforeEach(() => {
+  barsPerLine = 4
   vi.mocked(renderChart).mockReset()
   vi.mocked(renderChart).mockImplementation(() => {
     slashes = fakeSlashes()
-    return { beats: slashes, height: 100 }
+    return { beats: slashes, height: 100, barsPerLine, scale: 1 }
   })
 })
 
@@ -112,6 +115,26 @@ describe('ChordChart', () => {
       expect(scrolled(4, 0)).toHaveBeenCalledTimes(1)
       rerender(<ChordChart chart={c} position={{ bar: 0, beat: 0 }} />) // wrap to top (loop)
       expect(scrolled(0, 0)).toHaveBeenCalledTimes(2)
+    })
+
+    it('scrolls at every second bar when the chart has two bars per line', () => {
+      barsPerLine = 2
+      const c = chart('F')
+      const { rerender } = render(<ChordChart chart={c} position={{ bar: 0, beat: 0 }} />)
+      rerender(<ChordChart chart={c} position={{ bar: 1, beat: 3 }} />) // same line
+      expect(scrolled(1, 3)).not.toHaveBeenCalled()
+      rerender(<ChordChart chart={c} position={{ bar: 2, beat: 0 }} />) // next line
+      expect(scrolled(2, 0)).toHaveBeenCalledTimes(1)
+    })
+
+    it('scrolls to the current line again when the chart reflows to a different number of bars per line', () => {
+      const pos = { bar: 5, beat: 0 }
+      const { rerender } = render(<ChordChart chart={chart('F')} position={pos} />)
+      rerender(<ChordChart chart={chart('G')} position={pos} />) // same 4 bars per line
+      expect(scrolled(5, 0)).not.toHaveBeenCalled()
+      barsPerLine = 2
+      rerender(<ChordChart chart={chart('A')} position={pos} />)
+      expect(scrolled(5, 0)).toHaveBeenCalledTimes(1)
     })
 
     it('re-applies the highlight after the chart re-renders', () => {

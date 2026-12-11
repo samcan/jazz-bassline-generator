@@ -16,7 +16,7 @@ A local web app that plays a walking bassline with swing drums, for practicing j
 - Sampled bass, ride, hi-hat and kick (CC0), falling back to synthesized sounds per instrument if the samples can't load
 - A lead-sheet chord chart drawn with VexFlow:
   - rhythm slashes, with chord symbols spelled for the chosen key (F#7 in D, Gb7 in Db)
-  - treble clef and key signature on every line, four bars per line
+  - treble clef and key signature on every line, four bars per line (two on narrow screens)
   - rehearsal letters and double barlines between sections
   - the beat being played is highlighted in time with the audio, and the page scrolls to follow it
 

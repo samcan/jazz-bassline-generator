@@ -636,3 +636,10 @@ button {
     grid-column: 1 / -1;
   }
 }
+
+/* Small phones: less side padding in the panel, so the controls and the chord chart have more room. */
+@media (width < 25rem) {
+  .panel {
+    padding-inline: 1rem;
+  }
+}

@@ -83,6 +83,11 @@ describe('panel', () => {
     expect(css).not.toMatch(/\n\.controls \{[^}]*(border|background|box-shadow):/)
   })
 
+  it('narrows the side padding on small phones, giving the controls and chart more room', () => {
+    const phone = css.slice(css.indexOf('@media (width < 25rem) {'))
+    expect(phone).toMatch(/^@media \(width < 25rem\) \{\s*\.panel \{\s*padding-inline: 1rem;/)
+  })
+
   it('separates the chord chart from the controls with a gold rule', () => {
     expect(css).toMatch(/\.chart-panel \{[^}]*border-top: 1px solid var\(--accent-dark\);/)
   })
