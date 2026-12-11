@@ -12,6 +12,7 @@ A `Preset` is a frozen dataclass:
 | `name` | Display name, e.g. `Jazz Blues` |
 | `default_key` | The key the chords are written in |
 | `bars` | One entry per bar. Each bar is a tuple of `(chord symbol, beats)` pairs adding up to 4 beats (4/4 time). |
+| `sections` | Rehearsal sections as `(label, first bar)` pairs, bars counted from 0. The default is one unlabeled section, `(("", 0),)`. |
 | `bars_count` | Property: the number of bars in the form |
 
 Bars are written with the helper `_bars()`, which takes one string per bar, like a lead sheet: `"Cm7 F7"` is two chords of two beats each, and `"F7"` is one chord for the whole bar. A bar must hold 1, 2 or 4 chords so the beats divide evenly; otherwise `_bars()` raises `ValueError`. In the source, the charts are laid out four bars per line (`# fmt: off` keeps the formatter from reflowing them).
@@ -32,13 +33,14 @@ Bars are written with the helper `_bars()`, which takes one string per bar, like
 - **A (second and last time):** the same, except the last two bars are Cm7 F7 · B♭6, to close the section
 - **B (bridge):** D7 · D7 · G7 · G7 · C7 · C7 · F7 · F7
 
-The form is A1, A2, B, A2.
+The form is A1, A2, B, A2. Its sections are labeled A, A, B, A and start at bars 0, 8, 16 and 24. The blues has one unlabeled section.
 
 ## Functions
 
 - `list_presets()` returns all presets in display order (Jazz Blues, then Rhythm Changes).
 - `get_preset(preset_id)` returns one preset, or raises `KeyError` for an unknown id.
 - `chords_in_key(preset, key)` parses every chord symbol and transposes it from the preset's default key to `key`. It returns a list of bars, each a list of `(Chord, beats)`. An invalid key raises `ValueError`.
+- `chart_in_key(preset, key)` returns the chord symbols for the chord chart, transposed to `key` and spelled for it with [`spell_chord`](backend-theory.md#spelling-for-a-key). It returns a list of bars, each a list of `(symbol, beats)`. An invalid key raises `ValueError`.
 
 ## Adding a preset
 

@@ -1,11 +1,14 @@
 import pytest
 from app.theory import (
     CHORD_INTERVALS,
+    FLAT_NAMES,
     SCALE_INTERVALS,
     Chord,
     note_to_pc,
     parse_chord,
     pc_to_name,
+    spell_chord,
+    spell_note,
     transpose,
 )
 
@@ -143,3 +146,62 @@ def test_chord_validation():
         Chord(0, "nope")
     with pytest.raises(ValueError):
         Chord(12, "7")
+
+
+# --- spelling -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "symbol,from_key,to_key,expected",
+    [
+        ("D7", "Bb", "D", "F#7"),  # rhythm-changes bridge in D
+        ("Bb7", "F", "Db", "Gb7"),  # blues IV7 in Db
+        ("Edim7", "Bb", "G", "C#dim7"),  # rhythm changes #IVdim7 in G
+        ("Bdim7", "F", "C", "F#dim7"),  # blues #IVdim7 in C
+        ("Eb7", "Bb", "E", "A7"),
+        ("Edim7", "Bb", "E", "A#dim7"),
+        ("Am7", "F", "Bb", "Dm7"),
+        ("Cm7", "F", "F", "Cm7"),  # same key is unchanged
+        ("Bb6", "Bb", "Eb", "Eb6"),
+    ],
+)
+def test_spell_chord(symbol, from_key, to_key, expected):
+    assert spell_chord(symbol, from_key, to_key) == expected
+
+
+def test_awkward_spellings_fall_back_to_enharmonics():
+    # IV7 of Bb is Eb7; in Gb that degree would be Cb7, written as B7.
+    assert spell_chord("Eb7", "Bb", "Gb") == "B7"
+    # A note needing a double accidental falls back too.
+    assert spell_note("E", "Bb", "Gb") == "C"
+    assert spell_note("Bb", "C", "F#") == "E"
+
+
+@pytest.mark.parametrize("to_key", FLAT_NAMES)
+@pytest.mark.parametrize("from_key", ["F", "Bb", "C"])
+def test_spelling_is_simple_and_correct_in_every_key(from_key, to_key):
+    shift = note_to_pc(to_key) - note_to_pc(from_key)
+    for quality in ("7", "m7", "dim7", "maj7", "6"):
+        for root_pc in range(12):
+            original = pc_to_name(root_pc) + quality
+            spelled = spell_chord(original, from_key, to_key)
+            root = spelled[: len(spelled) - len(quality)]
+            assert root not in {"Cb", "Fb", "E#", "B#"}
+            assert len(root) <= 2 and not root.endswith(("bb", "##"))
+            assert parse_chord(spelled) == transpose(parse_chord(original), shift)
+
+
+def test_flat_keys_use_flats_for_tonic_area():
+    assert spell_chord("Bb6", "Bb", "Db") == "Db6"
+    assert spell_chord("F7", "F", "Ab") == "Ab7"
+    assert spell_chord("F7", "F", "B") == "B7"
+    assert spell_chord("C7", "F", "B") == "F#7"
+
+
+def test_spell_chord_rejects_bad_input():
+    with pytest.raises(ValueError):
+        spell_chord("Hm7", "F", "C")
+    with pytest.raises(ValueError):
+        spell_chord("Cfoo", "F", "C")
+    with pytest.raises(ValueError):
+        spell_note("C7", "F", "C")

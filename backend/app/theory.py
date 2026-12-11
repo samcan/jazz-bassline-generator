@@ -129,3 +129,56 @@ def parse_chord(symbol: str) -> Chord:
 
 def transpose(chord: Chord, semitones: int) -> Chord:
     return Chord((chord.root + semitones) % 12, chord.quality)
+
+
+LETTERS = "CDEFGAB"
+FLAT_KEYS = {"F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"}
+# Spellings that are correct but awkward on a chord chart.
+_AWKWARD = {"Cb", "Fb", "E#", "B#"}
+
+
+def _split_root(symbol: str) -> tuple[str, str, str]:
+    m = _CHORD_RE.match(symbol.strip())
+    if not m:
+        raise ValueError(f"Invalid chord symbol: {symbol!r}")
+    return m.group(1), m.group(2), m.group(3)
+
+
+def _spell_pc(letter: str, pc: int) -> str | None:
+    """Spell `pc` on `letter` with one accidental at most, or None if impossible."""
+    diff = (pc - NATURAL_PCS[letter]) % 12
+    accidental = {0: "", 1: "#", 11: "b"}.get(diff)
+    return None if accidental is None else letter + accidental
+
+
+def spell_note(name: str, from_key: str, to_key: str) -> str:
+    """Transpose a note name from one key to another, keeping its scale-degree letter.
+
+    Falls back to a plain enharmonic (flats in flat keys, sharps otherwise)
+    instead of double accidentals or Cb/Fb/E#/B#.
+    """
+    letter, accidental, rest = _split_root(name)
+    if rest:
+        raise ValueError(f"Invalid note name: {name!r}")
+    from_letter = _split_root(from_key)[0]
+    to_letter = _split_root(to_key)[0]
+    distance = (LETTERS.index(letter) - LETTERS.index(from_letter)) % 7
+    new_letter = LETTERS[(LETTERS.index(to_letter) + distance) % 7]
+    shift = note_to_pc(to_key) - note_to_pc(from_key)
+    pc = (note_to_pc(letter + accidental) + shift) % 12
+
+    spelled = _spell_pc(new_letter, pc)
+    if spelled is None or spelled in _AWKWARD:
+        prefer_flats = to_key in FLAT_KEYS or to_key == "C"
+        spelled = pc_to_name(pc, prefer_flats)
+    return spelled
+
+
+def spell_chord(symbol: str, from_key: str, to_key: str) -> str:
+    """Transpose a chord symbol between keys with key-appropriate spelling.
+
+    'Bdim7' in F -> 'F#dim7' in C; 'D7' in Bb -> 'F#7' in D.
+    """
+    letter, accidental, suffix = _split_root(symbol)
+    parse_chord(symbol)  # validate the quality
+    return spell_note(letter + accidental, from_key, to_key) + suffix

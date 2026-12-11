@@ -15,8 +15,8 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 
 | Document | Source | What it covers |
 |---|---|---|
-| [Music theory](backend-theory.md) | `backend/app/theory.py` | Note names, chord symbols, chord tones, scales, transposition |
-| [Presets](backend-presets.md) | `backend/app/presets.py` | The built-in chord forms and how they're transposed |
+| [Music theory](backend-theory.md) | `backend/app/theory.py` | Note names, chord symbols, chord tones, scales, transposition, spelling for a key |
+| [Presets](backend-presets.md) | `backend/app/presets.py` | The built-in chord forms, their sections, and how they're transposed |
 | [Bassline generator](backend-generator.md) | `backend/app/generator.py` | The walking-bass algorithm and the rules it follows |
 | [HTTP API](backend-api.md) | `backend/app/main.py`, `models.py` | Endpoints, request and response schemas, errors |
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
