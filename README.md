@@ -53,7 +53,7 @@ Open http://localhost:5173, choose a tune and key, and press **Play**.
 
 ```bash
 venv/bin/pytest                 # backend (theory, presets, generator, API), sample files, sample script
-cd frontend && npm test         # frontend: scheduling, API client, engine, UI
+cd frontend && npm test         # frontend: scheduling, samples, instruments, engine, UI
 cd frontend && npm run build    # type-check + production build
 ```
 

@@ -20,6 +20,11 @@ Black and Blue Basses (Karoryfer Samples): the "darkblack" bass, regular articul
 | Release noises | `assets/bass/Samples/darkblack/rel/darkblack_<note>_rel_rr1.wav` → `frontend/public/samples/bass/release/<Note>.wav`, same 28 notes, copied unchanged (0.8–1.5 s each) |
 | Total size | about 9 MB of notes and 4 MB of release noises |
 
+| Setting | Value | Where |
+|---|---|---|
+| Release at the end of each note | 0.08 s | `BASS_RELEASE`, `frontend/src/audio/instruments.ts` |
+| Release noise | played at gain 0.3 (whatever the note's velocity) at the moment each note ends, i.e. when its release starts | `RELEASE_NOISE_GAIN`, same file |
+
 ## Drums: chosen setup ("r2-3e")
 
 Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/drums/Samples/<folder>/`.
@@ -32,6 +37,34 @@ Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/
 | Kick | `drums/kick.flac` | `kick/mid_kick_snoff_vl1_rr1.flac` | feathered on every beat (snare wires off) |
 
 `vl` is the velocity layer (1 is the softest) and `rr` is the round-robin take. The app uses one take of each. Each file is trimmed to start 2 ms before the attack. The hi-hat had 46 ms of near-silence before the hit; the others had 5–7 ms.
+
+| Setting | Value | Where |
+|---|---|---|
+| Ride fade when the next ride stroke starts | 1.0 s | `RIDE_CHOKE_RELEASE`, `frontend/src/audio/instruments.ts` |
+| Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.25 | `drumPattern`, `frontend/src/audio/schedule.ts` |
+| Swing | 0.6 on eighth notes | `SWING`, `frontend/src/audio/engine.ts` |
+
+### Reverb settings
+
+`ROOM_REVERB` holds the room reverb settings, for the bass and the drums alike.
+
+The reverb in the approved preview was a burst of noise fading by 60 dB over 1.6 s (a 0.232 s time constant), starting after 20 ms, and mixed 14 dB below the dry drums.
+
+`Tone.Reverb` works differently, so its settings are not the same numbers:
+
+- **Decay 2.4 s.** Tone's `decay` is the full length of the fade, and its curve has a time constant of ln(decay + 1) / ln(200). 2.4 s gives the same 0.232 s time constant as the preview.
+- **Pre-delay 0.02 s,** as in the preview.
+- **Wet 0.3.** The browser scales a reverb's level on its own (the Web Audio `ConvolverNode` normalizes it), and Tone blends dry and wet with an equal-power crossfade. Simulating both, a wet value of 0.3 puts the reverb 14 dB below the dry signal, as in the preview. It is 0.28 when the audio runs at 44.1 kHz instead of 48 kHz, which is close enough to keep 0.3. The dry signal is about 1 dB quieter than without reverb.
+
+These numbers come from a simulation, not from the browser itself, so check them by ear in the app.
+
+## Drums: alternative setup ("r2-3c")
+
+The owner also liked this one. It is kept here in case we switch.
+
+- **Same four files** as the chosen setup.
+- **No ride fade:** each ride stroke rings out fully instead of being cut off by the next one. In code, that means not calling `sampler.triggerRelease(rideNotes, time)` in `loadSampledDrums`.
+- **No reverb.**
 
 ## How the drums were chosen (December 2026)
 
