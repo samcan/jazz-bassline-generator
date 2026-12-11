@@ -13,7 +13,7 @@ const presets = [
   { id: 'rhythm-bb', name: 'Rhythm Changes', default_key: 'Bb', bars_count: 32 },
 ]
 
-const SAMPLED: SoundStatus = { bass: 'samples', drums: 'samples', errors: [] }
+const SAMPLED: SoundStatus = { bass: 'samples', drums: 'samples', format: 'mp3', errors: [] }
 
 function fakeEngine(preload: () => Promise<SoundStatus> = async () => SAMPLED) {
   const engine = {
@@ -121,9 +121,24 @@ describe('sound status', () => {
     expect(engine.preload).toHaveBeenCalledTimes(1)
   })
 
+  it('shows Ogg Vorbis and logs why when MP3 was decoded late', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const engine = fakeEngine(async () => ({
+      ...SAMPLED,
+      format: 'ogg',
+      formatReason: 'this browser decodes MP3 25 ms late',
+    }))
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent('Sampled bass & drums (Ogg Vorbis)'),
+    )
+    expect(info).toHaveBeenCalledWith('Using Ogg Vorbis samples: this browser decodes MP3 25 ms late')
+    info.mockRestore()
+  })
+
   it('names the instrument that fell back to the synth', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const engine = fakeEngine(async () => ({ bass: 'samples', drums: 'synth', errors: ['Drum samples: 404'] }))
+    const engine = fakeEngine(async () => ({ ...SAMPLED, drums: 'synth', errors: ['Drum samples: 404'] }))
     render(<App engine={engine as unknown as AudioEngine} />)
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent(

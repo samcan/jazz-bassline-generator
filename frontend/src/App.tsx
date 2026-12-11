@@ -40,6 +40,7 @@ export default function App({ engine: injected }: AppProps) {
         setSounds(status)
         // Details for debugging; the status line names the instrument.
         for (const err of status.errors) console.warn(err)
+        if (status.formatReason) console.info(`Using Ogg Vorbis samples: ${status.formatReason}`)
       })
       // preload() reports sample failures in its result; this is only for
       // unexpected errors, such as Tone.js failing to create a node.

@@ -87,10 +87,10 @@ npm run format:check   # check formatting only
 
 The app plays recorded samples from two CC0 (public domain) libraries. The credits and file list are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-- **Bass:** Black and Blue Basses by Karoryfer Samples. The "darkblack" bass, one note for every semitone from E1 to G3, plus a release noise for each, in WAV format, with the same room reverb as the drums.
-- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, in FLAC format, with a room reverb. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
+- **Bass:** Black and Blue Basses by Karoryfer Samples. The "darkblack" bass, one note for every semitone from E1 to G3, plus a release noise for each, with the same room reverb as the drums.
+- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, with a room reverb. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
 
-The files are in `frontend/public/samples/` (about 16 MB), and that folder's [README](frontend/public/samples/README.md) describes them. The status line below the controls shows whether the samples loaded. If an instrument's samples fail to load, that instrument uses the synthesizer instead and the status line says so.
+Every sample is stored as MP3, and as Ogg Vorbis for browsers that decode MP3 late; the app checks at startup and picks one. The files are in `frontend/public/samples/` (about 3 MB), and that folder's [README](frontend/public/samples/README.md) describes them. The status line below the controls shows whether the samples loaded. If an instrument's samples fail to load, that instrument uses the synthesizer instead and the status line says so.
 
 `scripts/prepare_samples.py` regenerates the folder from the original libraries. Put them in `assets/` (ignored by git) and run it from the repo root:
 

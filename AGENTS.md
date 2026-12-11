@@ -71,14 +71,19 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Instrument samples (branch `samples`, PR #4)
 
 - Use real recorded samples for both the bass and the drums.
-- Bass samples are WAV files, one for every semitone (changed from every third semitone), named by written pitch: the bass sounds an octave lower than written, so `E2.wav` is the open E string.
-- Drum samples are FLAC files.
+- Bass samples are one for every semitone (changed from every third semitone), named by written pitch: the bass sounds an octave lower than written, so `E2` is the open E string.
+- Bass samples were WAV files and drum samples FLAC files; they are now MP3, see below.
 - Commit the samples to the repository.
 - Use the synthesizer only as a fallback, when samples fail to load. There is no switch between samples and synth.
 - Credit the sample libraries in a third-party license file, `THIRD_PARTY_LICENSES.md`:
   - Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds, CC0.
   - Black and Blue Basses by Karoryfer Samples, CC0.
 - The original sample libraries are kept in `assets/`, which is not committed.
+
+### Sample formats (branch `convert-samples-mp3`, built on `samples`)
+
+- `scripts/prepare_samples.py` encodes every sample the app uses as MP3 (variable bitrate, high quality), with an Ogg Vorbis copy of each as a fallback. No WAV or FLAC files are committed.
+- The app loads the MP3s, and switches to Ogg Vorbis automatically if the browser decodes MP3 late (more than 3 ms) or can't decode it.
 
 ### Third-party notices (branch `licenses-modal`, issue #13)
 

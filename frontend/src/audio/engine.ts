@@ -22,6 +22,8 @@ import {
   type DrumKit,
   type InstrumentKind,
 } from './instruments'
+import { chooseFormat } from './format'
+import type { SampleFormat } from './samples'
 
 export interface PlayOptions {
   presetId: string
@@ -42,6 +44,10 @@ export type Fetcher = (req: BasslineRequest) => Promise<Bassline>
 export interface SoundStatus {
   bass: InstrumentKind
   drums: InstrumentKind
+  /** The sample format loaded: MP3, or Ogg Vorbis if this browser decodes MP3 late. */
+  format: SampleFormat
+  /** Why Ogg Vorbis was used instead of MP3, if it was. */
+  formatReason?: string
   errors: string[]
 }
 
@@ -90,9 +96,10 @@ export class AudioEngine {
     // Each instrument (sampled or synth) -> room reverb -> its volume.
     const bassReverb = new Tone.Reverb(ROOM_REVERB).connect(bassVolume)
     const drumReverb = new Tone.Reverb(ROOM_REVERB).connect(drumVolume)
+    const { format, reason } = await chooseFormat()
     const [bassResult, drumResult] = await Promise.allSettled([
-      loadSampledBass(bassReverb),
-      loadSampledDrums(drumReverb),
+      loadSampledBass(bassReverb, format),
+      loadSampledDrums(drumReverb, format),
     ])
     const errors: string[] = []
     let bass: BassVoice
@@ -109,7 +116,7 @@ export class AudioEngine {
     }
     this.nodes = { bassVolume, drumVolume, bassReverb, drumReverb, bass, drums }
     this.applyMix()
-    return { bass: bass.kind, drums: drums.kind, errors }
+    return { bass: bass.kind, drums: drums.kind, format, ...(reason && { formatReason: reason }), errors }
   }
 
   private applyMix() {

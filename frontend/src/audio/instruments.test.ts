@@ -67,10 +67,10 @@ describe('loadSampler', () => {
 
 describe('sampled bass', () => {
   it('loads the bass url map and plays notes with a short release', async () => {
-    const bass = await loadSampledBass(output)
+    const bass = await loadSampledBass(output, 'mp3')
     const s = Sampler.instances[0]
     expect(bass.kind).toBe('samples')
-    expect(s.opts.urls).toEqual(bassSampleUrls())
+    expect(s.opts.urls).toEqual(bassSampleUrls('mp3'))
     expect(s.opts.release).toBe(BASS_RELEASE)
     expect(s.connected).toEqual([output])
     bass.play('F2', '0:1:0', 1.5, 0.9)
@@ -80,9 +80,9 @@ describe('sampled bass', () => {
   })
 
   it('plays the release noise as each note ends', async () => {
-    const bass = await loadSampledBass(output)
+    const bass = await loadSampledBass(output, 'mp3')
     const r = Sampler.instances[1]
-    expect(r.opts.urls).toEqual(bassReleaseUrls())
+    expect(r.opts.urls).toEqual(bassReleaseUrls('mp3'))
     expect(r.connected).toEqual([output])
     expect(RELEASE_NOISE_GAIN).toBe(0.3)
     bass.play('F2', '0:1:0', 1.5, 0.9) // one beat at 120 BPM = 0.5 s
@@ -93,26 +93,38 @@ describe('sampled bass', () => {
 
   it('rejects when the bass files fail', async () => {
     Sampler.outcome = () => 'error'
-    await expect(loadSampledBass(output)).rejects.toThrow()
+    await expect(loadSampledBass(output, 'mp3')).rejects.toThrow()
   })
 
   it('rejects and disposes the notes if only the release noises fail', async () => {
     Sampler.outcome = (urls) => (Object.values(urls)[0].includes('release') ? 'error' : 'load')
-    await expect(loadSampledBass(output)).rejects.toThrow('decode failed')
+    await expect(loadSampledBass(output, 'mp3')).rejects.toThrow('decode failed')
     expect(Sampler.instances[0].dispose).toHaveBeenCalled()
+  })
+})
+
+describe('sample format', () => {
+  it('loads the Ogg Vorbis files when asked to', async () => {
+    await loadSampledBass(output, 'ogg')
+    await loadSampledDrums(output, 'ogg')
+    const [notes, releases, drums] = Sampler.instances
+    expect(notes.opts.urls).toEqual(bassSampleUrls('ogg'))
+    expect(releases.opts.urls).toEqual(bassReleaseUrls('ogg'))
+    expect(drums.opts.urls).toEqual(drumSampleUrls('ogg'))
+    expect(notes.opts.urls.E1).toBe('bass/E2.ogg')
   })
 })
 
 describe('sampled drums', () => {
   async function kit() {
-    const k = await loadSampledDrums(output)
+    const k = await loadSampledDrums(output, 'mp3')
     return { k, s: Sampler.instances[0] }
   }
 
   it('loads every drum into one sampler', async () => {
     const { k, s } = await kit()
     expect(k.kind).toBe('samples')
-    expect(s.opts.urls).toEqual(drumSampleUrls())
+    expect(s.opts.urls).toEqual(drumSampleUrls('mp3'))
     expect(s.opts.release).toBe(RIDE_CHOKE_RELEASE)
     expect(s.connected).toEqual([output])
   })
@@ -145,7 +157,7 @@ describe('sampled drums', () => {
 
   it('rejects when the drum files fail', async () => {
     Sampler.outcome = () => 'error'
-    await expect(loadSampledDrums(output)).rejects.toThrow()
+    await expect(loadSampledDrums(output, 'mp3')).rejects.toThrow()
   })
 })
 
