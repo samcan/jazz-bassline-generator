@@ -14,6 +14,14 @@ export const transport = {
 
 export const getTransport = () => transport
 export const start = vi.fn(async () => {})
+/** Tone.Time for "bars:beats:sixteenths" strings or seconds, at the mock transport's tempo (4/4). */
+export const Time = (value: string | number) => ({
+  toSeconds: () => {
+    if (typeof value === 'number') return value
+    const [bars, beats, sixteenths] = value.split(':').map(Number)
+    return ((bars * 4 + beats + sixteenths / 4) * 60) / transport.bpm.value
+  },
+})
 export const gainToDb = (g: number) => 20 * Math.log10(g)
 
 class Node {
@@ -51,9 +59,76 @@ export class MonoSynth extends Synth {
     MonoSynth.instances.push(this)
   }
 }
-export class MetalSynth extends Synth {}
-export class NoiseSynth extends Synth {}
-export class MembraneSynth extends Synth {}
+export class MetalSynth extends Synth {
+  static instances: MetalSynth[] = []
+  constructor(opts?: unknown) {
+    super(opts)
+    MetalSynth.instances.push(this)
+  }
+}
+export class NoiseSynth extends Synth {
+  static instances: NoiseSynth[] = []
+  constructor(opts?: unknown) {
+    super(opts)
+    NoiseSynth.instances.push(this)
+  }
+}
+export class MembraneSynth extends Synth {
+  static instances: MembraneSynth[] = []
+  constructor(opts?: unknown) {
+    super(opts)
+    MembraneSynth.instances.push(this)
+  }
+}
+
+export type SamplerOutcome = 'load' | 'error' | 'hang'
+
+interface SamplerOpts {
+  urls: Record<string, string>
+  baseUrl?: string
+  release?: number
+  onload?: () => void
+  onerror?: (e: Error) => void
+}
+
+/** Sampler whose loading outcome tests choose via `Sampler.outcome(urls)`. */
+export class Sampler extends Node {
+  static instances: Sampler[] = []
+  static outcome: (urls: Record<string, string>) => SamplerOutcome = () => 'load'
+  readonly opts: SamplerOpts
+  triggerAttack = vi.fn()
+  triggerRelease = vi.fn()
+  triggerAttackRelease = vi.fn()
+  connected: unknown[] = []
+  constructor(opts: SamplerOpts) {
+    super()
+    this.opts = opts
+    Sampler.instances.push(this)
+    const outcome = Sampler.outcome(opts.urls)
+    // Real samplers report asynchronously once their buffers decode.
+    if (outcome === 'load') queueMicrotask(() => opts.onload?.())
+    else if (outcome === 'error') queueMicrotask(() => opts.onerror?.(new Error('decode failed')))
+  }
+  connect(target?: unknown) {
+    this.connected.push(target)
+    return this
+  }
+}
+export class Reverb extends Node {
+  static instances: Reverb[] = []
+  readonly opts: unknown
+  connected: unknown[] = []
+  constructor(opts?: unknown) {
+    super()
+    this.opts = opts
+    Reverb.instances.push(this)
+  }
+  connect(target?: unknown) {
+    this.connected.push(target)
+    return this
+  }
+}
+
 export class Filter extends Node {
   constructor(..._args: unknown[]) {
     super()
@@ -79,6 +154,12 @@ export class Part<T = unknown> {
 export function resetToneMock() {
   Volume.instances = []
   MonoSynth.instances = []
+  MetalSynth.instances = []
+  NoiseSynth.instances = []
+  MembraneSynth.instances = []
+  Sampler.instances = []
+  Reverb.instances = []
+  Sampler.outcome = () => 'load'
   Part.instances = []
   transport.bpm.value = 120
   transport.swing = 0

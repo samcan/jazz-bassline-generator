@@ -21,9 +21,10 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [HTTP API](backend-api.md) | `backend/app/main.py`, `models.py` | Endpoints, request and response schemas, errors |
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
+| [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts` | Sampled bass and drums, their synth fallbacks, and the sample file manifest |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: synths, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `components/Controls.tsx`, `App.css` | Page state, controls, footer, styling |
-| [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared, and how they were chosen |
+| [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared, the sound settings, and how they were chosen |
 | [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list built at build time and the modal that shows it |
 | [Testing](testing.md) | `backend/tests/`, `frontend/**/*.test.*` | What the test suites cover and how they're built |
 | [Frontend static analysis](frontend-static-analysis.md) | `frontend/.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig*.json` | oxlint, oxfmt and type checking: rules, commands, common fixes |

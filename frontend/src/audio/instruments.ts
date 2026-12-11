@@ -1,0 +1,177 @@
+// Bass and drum voices: sampled (Tone.Sampler) with synthesized fallbacks.
+import * as Tone from 'tone'
+import { DRUM_NOTES, SAMPLE_BASE_URL, bassReleaseUrls, bassSampleUrls, drumSampleUrls } from './samples'
+import type { Drum } from './schedule'
+
+export type InstrumentKind = 'samples' | 'synth'
+
+export interface BassVoice {
+  readonly kind: InstrumentKind
+  play(note: string, duration: Tone.Unit.Time, time: number, velocity: number): void
+  dispose(): void
+}
+
+export interface DrumKit {
+  readonly kind: InstrumentKind
+  /** `skip` marks the ride's swung "da" note (played softer / with its own sample). */
+  hit(drum: Drum, time: number, velocity: number, skip?: boolean): void
+  dispose(): void
+}
+
+export const LOAD_TIMEOUT_MS = 15_000
+/** Release for each walking-bass note, so notes end cleanly. */
+export const BASS_RELEASE = 0.08
+/** Level of the release noise (finger off the string) played as each bass note ends. */
+export const RELEASE_NOISE_GAIN = 0.3
+/** Fade applied to a ringing ride when the next ride stroke starts. */
+export const RIDE_CHOKE_RELEASE = 1.0
+/**
+ * Room reverb, the same on the bass and drum channels so they sound like one
+ * room (see docs/instrument-samples.md). These Tone.Reverb settings match the
+ * reverb in the approved preview.
+ */
+export const ROOM_REVERB = { decay: 2.4, preDelay: 0.02, wet: 0.3 } as const
+
+/** Create a Tone.Sampler and resolve once all its files have loaded. */
+export function loadSampler(
+  urls: Record<string, string>,
+  options: { release?: number; timeoutMs?: number } = {},
+): Promise<Tone.Sampler> {
+  const timeoutMs = options.timeoutMs ?? LOAD_TIMEOUT_MS
+  return new Promise((resolve, reject) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout>
+    const sampler = new Tone.Sampler({
+      urls,
+      baseUrl: SAMPLE_BASE_URL,
+      release: options.release ?? 1,
+      onload: () => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve(sampler)
+      },
+      onerror: (err: Error) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        sampler.dispose()
+        reject(err)
+      },
+    })
+    timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      sampler.dispose()
+      reject(new Error(`Timed out loading samples after ${timeoutMs / 1000} s`))
+    }, timeoutMs)
+  })
+}
+
+/**
+ * The sampled bass: one sampler for the notes and one for their release
+ * noises. If either fails to load, both are disposed and the promise rejects.
+ */
+export async function loadSampledBass(output: Tone.InputNode, timeoutMs?: number): Promise<BassVoice> {
+  const results = await Promise.allSettled([
+    loadSampler(bassSampleUrls(), { release: BASS_RELEASE, timeoutMs }),
+    loadSampler(bassReleaseUrls(), { timeoutMs }),
+  ])
+  const failed = results.find((r) => r.status === 'rejected')
+  if (failed) {
+    for (const r of results) if (r.status === 'fulfilled') r.value.dispose()
+    throw failed.reason
+  }
+  const [notes, releases] = results.map((r) => (r as PromiseFulfilledResult<Tone.Sampler>).value)
+  notes.connect(output)
+  releases.connect(output)
+  return {
+    kind: 'samples',
+    play: (note, duration, time, velocity) => {
+      notes.triggerAttackRelease(note, duration, time, velocity)
+      // The finger lifts off the string as the note ends.
+      releases.triggerAttack(note, time + Tone.Time(duration).toSeconds(), RELEASE_NOISE_GAIN)
+    },
+    dispose: () => {
+      notes.dispose()
+      releases.dispose()
+    },
+  }
+}
+
+export async function loadSampledDrums(output: Tone.InputNode, timeoutMs?: number): Promise<DrumKit> {
+  const sampler = await loadSampler(drumSampleUrls(), { release: RIDE_CHOKE_RELEASE, timeoutMs })
+  sampler.connect(output)
+  const rideNotes = [DRUM_NOTES.ride, DRUM_NOTES.rideSkip]
+  return {
+    kind: 'samples',
+    hit: (drum, time, velocity, skip = false) => {
+      if (drum === 'ride') {
+        // A real ride is one cymbal: a new stroke damps the previous ring
+        // instead of stacking 8-second tails into a wash.
+        sampler.triggerRelease(rideNotes, time)
+        sampler.triggerAttack(skip ? DRUM_NOTES.rideSkip : DRUM_NOTES.ride, time, velocity)
+      } else if (drum === 'hat') {
+        sampler.triggerAttack(DRUM_NOTES.hat, time, velocity)
+      } else {
+        sampler.triggerAttack(DRUM_NOTES.kick, time, velocity)
+      }
+    },
+    dispose: () => sampler.dispose(),
+  }
+}
+
+export function createSynthBass(output: Tone.InputNode): BassVoice {
+  const bass = new Tone.MonoSynth({
+    oscillator: { type: 'triangle' },
+    filter: { type: 'lowpass', Q: 1, rolloff: -24 },
+    envelope: { attack: 0.005, decay: 0.35, sustain: 0.35, release: 0.12 },
+    filterEnvelope: { attack: 0.005, decay: 0.2, sustain: 0.3, release: 0.2, baseFrequency: 180, octaves: 2.2 },
+  }).connect(output)
+  return {
+    kind: 'synth',
+    play: (note, duration, time, velocity) => bass.triggerAttackRelease(note, duration, time, velocity),
+    dispose: () => bass.dispose(),
+  }
+}
+
+export function createSynthDrums(output: Tone.InputNode): DrumKit {
+  const ride = new Tone.MetalSynth({
+    envelope: { attack: 0.001, decay: 0.6, release: 0.2 },
+    harmonicity: 5.1,
+    modulationIndex: 20,
+    resonance: 5000,
+    octaves: 1.2,
+  }).connect(output)
+  ride.frequency.value = 330
+  ride.volume.value = -22
+
+  const hatFilter = new Tone.Filter(7000, 'highpass').connect(output)
+  const hat = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 0.04, sustain: 0 },
+  }).connect(hatFilter)
+  hat.volume.value = -18
+
+  const kick = new Tone.MembraneSynth({
+    pitchDecay: 0.03,
+    octaves: 4,
+    envelope: { attack: 0.001, decay: 0.25, sustain: 0 },
+  }).connect(output)
+  kick.volume.value = -14
+
+  return {
+    kind: 'synth',
+    hit: (drum, time, velocity) => {
+      if (drum === 'ride') ride.triggerAttackRelease(330, '8n', time, velocity)
+      else if (drum === 'hat') hat.triggerAttackRelease('32n', time, velocity)
+      else kick.triggerAttackRelease('C1', '8n', time, velocity)
+    },
+    dispose: () => {
+      ride.dispose()
+      hat.dispose()
+      hatFilter.dispose()
+      kick.dispose()
+    },
+  }
+}

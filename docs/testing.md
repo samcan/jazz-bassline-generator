@@ -41,6 +41,8 @@ Vitest finds test files anywhere in `frontend/` outside `node_modules/`: the app
 |---|---|
 | `src/api.test.ts` | Request URLs, methods and snake_case bodies; seed omitted when not given; `ApiError` with the server's detail, or the status text for non-JSON bodies; fetching the notices file from the base URL, and `ApiError` when it's missing. `fetch` is stubbed. |
 | `src/audio/schedule.test.ts` | MIDI to note names, transport times, chorus start bars, note scheduling with the count-in and chorus offsets, the drum and count-in patterns, prefetch and end times, the key list |
+| `src/audio/samples.test.ts` | The sample manifest: a bass sample for every semitone E1–G3, note names with flats, written-pitch file names an octave up, a release noise per note, the drum notes, and that every file it names exists in `public/samples/` |
+| `src/audio/instruments.test.ts` | `loadSampler` resolving, failing and timing out; the sampled bass (notes, release noise at the note's end, both samplers disposed if one fails); the sampled drums (one sampler, the ride damping the previous stroke, the skip sample); the synth fallbacks; the ride fade and reverb settings |
 | `src/audio/engine.test.ts` | Playback setup (fetch, tempo, swing, parts and their times); ending and `onEnd`; bass notes reaching the synth; loop mode fetching and scheduling each next chorus and reporting fetch errors; live tempo; volume and mute; stop; stopping while loading; nodes created once; the default tempo |
 | `src/components/Controls.test.tsx` | Every control: presets and keys listed, choosing a tune resets the key, tempo, chorus clamping, loop disabling choruses, volumes, mutes, Play/Stop/Loading states |
 | `src/components/ThirdPartyNotices.test.tsx` | Opening the modal, the package list, closing with × and with Esc, focus, the loading and error messages, downloading the file only once |
@@ -53,7 +55,9 @@ Vitest finds test files anywhere in `frontend/` outside `node_modules/`: the app
 Tests that touch audio replace Tone.js with this module (`vi.mock('tone', () => import('../test/toneMock'))`). It provides just the parts the engine uses:
 
 - a fake transport that records `start`, `stop`, `cancel` and `scheduleOnce` calls;
-- `Volume` nodes and synths whose trigger methods are spies;
+- `Volume` and `Reverb` nodes (the `Reverb` records its options and what it's connected to), and synths whose trigger methods are spies;
+- `Sampler`, which records its options, connections and trigger calls, and loads, fails or hangs as a test chooses with `Sampler.outcome`;
+- `Time`, which converts `bars:beats:sixteenths` to seconds at the mock transport's tempo;
 - `Part`, which records its callback, events, loop settings and start/stop times.
 
 Classes keep a list of their instances, so a test can find the bass part or a Volume node and call a part's callback directly to simulate the audio clock reaching an event. `resetToneMock()` clears everything between tests. No real audio is produced, and the tests can't judge how the result sounds.
