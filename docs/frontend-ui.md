@@ -1,4 +1,4 @@
-# User interface (`frontend/src/App.tsx`, `components/Controls.tsx`, `App.css`)
+# User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css`)
 
 A single page: a title, one panel of controls, an error message area, and a footer with a "Third-party notices" link. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
 
@@ -23,6 +23,8 @@ It also tracks whether the engine is `playing`, whether a play request is `loadi
 **Behavior:**
 
 - **On load**, it fetches the presets and selects the first, with its default key. If that fails, it shows "Couldn't load tunes. Is the backend running?" with the reason.
+- **On load**, it also calls `engine.preload()` so the instrument samples start downloading. Until they're ready, the Play button shows its loading state and the status line below the controls says "Loading sounds…".
+- **The status line** (`role="status"`, labelled "Sounds") then says "Sampled bass & drums", or names the instrument that fell back to the synth, e.g. "Couldn't load drum samples — using synth drums", and turns to the warning style. The text comes from `soundStatusText()` in `src/soundStatus.ts`. The errors behind a fallback are logged to the console with `console.warn`. If `preload()` itself fails unexpectedly, the error is logged with `console.error`.
 - **Tempo, volume and mute** changes go straight to the engine, so they're heard immediately, even while playing.
 - **Changing the tune or key while playing** stops playback, because the current line no longer fits.
 - **Play** clears any error, shows the loading state, and calls `engine.play()` with the current settings. Errors from the first fetch, or from a later chorus in loop mode, stop playback and are shown.

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as api from './api'
-import type { AudioEngine } from './audio/engine'
+import type { AudioEngine, SoundStatus } from './audio/engine'
 
 vi.mock('tone', () => import('./test/toneMock'))
 vi.mock('./api', async (orig) => ({ ...(await orig<typeof import('./api')>()), fetchPresets: vi.fn() }))
@@ -13,9 +13,12 @@ const presets = [
   { id: 'rhythm-bb', name: 'Rhythm Changes', default_key: 'Bb', bars_count: 32 },
 ]
 
-function fakeEngine() {
+const SAMPLED: SoundStatus = { bass: 'samples', drums: 'samples', errors: [] }
+
+function fakeEngine(preload: () => Promise<SoundStatus> = async () => SAMPLED) {
   const engine = {
     playing: false,
+    preload: vi.fn(preload),
     play: vi.fn(async () => {
       engine.playing = true
     }),
@@ -102,5 +105,55 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByLabelText('Tune')).toHaveValue('blues-f'))
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('API error 500')
+  })
+})
+
+describe('sound status', () => {
+  it('shows loading, then the sampled instruments', async () => {
+    let resolve!: (s: SoundStatus) => void
+    const engine = fakeEngine(() => new Promise((r) => (resolve = r)))
+    render(<App engine={engine as unknown as AudioEngine} />)
+    expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent('Loading sounds…')
+    resolve(SAMPLED)
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent('Sampled bass & drums'),
+    )
+    expect(engine.preload).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the instrument that fell back to the synth', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const engine = fakeEngine(async () => ({ bass: 'samples', drums: 'synth', errors: ['Drum samples: 404'] }))
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent(
+        "Couldn't load drum samples — using synth drums",
+      ),
+    )
+    expect(screen.getByRole('status', { name: 'Sounds' })).toHaveClass('fallback')
+    expect(warn).toHaveBeenCalledWith('Drum samples: 404')
+    warn.mockRestore()
+  })
+
+  it('keeps Play in "Loading…" until the sounds are ready', async () => {
+    let resolve!: (s: SoundStatus) => void
+    const engine = fakeEngine(() => new Promise((r) => (resolve = r)))
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() => expect(api.fetchPresets).toHaveBeenCalled())
+    const play = await screen.findByRole('button', { name: 'Loading…' })
+    expect(play).toBeDisabled()
+    resolve(SAMPLED)
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled()
+  })
+
+  it('logs an unexpected error while loading sounds', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const engine = fakeEngine(async () => {
+      throw new Error('no audio')
+    })
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Loading sounds failed:', new Error('no audio')))
+    expect(screen.getByRole('status', { name: 'Sounds' })).toHaveTextContent('Loading sounds…')
+    error.mockRestore()
   })
 })

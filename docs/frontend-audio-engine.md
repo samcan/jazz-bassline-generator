@@ -14,7 +14,7 @@ The fetcher can be replaced, which is how the tests supply basslines without a s
 
 ### Loading: `preload()`
 
-The first `play()` calls `preload()`. The first call builds the audio nodes and loads both instruments; later calls return the same promise, so everything is loaded once.
+`App` calls `preload()` as soon as the page loads, so the samples download while the user picks a tune. The first call builds the audio nodes and loads both instruments; later calls return the same promise, so everything is loaded once.
 
 1. Creates a `Volume` node for the bass and one for the drums, both feeding the speakers.
 2. Creates a `Tone.Reverb` for each, with the `ROOM_REVERB` settings, feeding its `Volume`. Each reverb comes before its volume, so muting an instrument mutes its reverb too.
@@ -27,7 +27,7 @@ It resolves to a `SoundStatus`, which never rejects for a sample failure:
 { bass: 'samples' | 'synth', drums: 'samples' | 'synth', errors: string[] }
 ```
 
-`play()` waits for it, so playback never starts before the instruments are ready.
+`App` shows it in the status line and disables Play until it arrives. `play()` also waits for it, so playback never starts before the instruments are ready.
 
 The chain for each instrument is: sampler (or synth) → reverb → volume and mute → speakers.
 
