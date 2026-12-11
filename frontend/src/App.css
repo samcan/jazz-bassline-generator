@@ -64,14 +64,24 @@ header {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
+/* Fields that share a line. On a narrow screen, a field that doesn't fit
+   wraps onto the next line, spaced like the other controls. */
 .row {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 1.25rem 1rem;
   align-items: flex-end;
 }
 
+/* Each field starts at its natural width, and shares out the room that's left.
+   A menu can shrink to the width of the line, so it never sticks out of the panel. */
 .row > * {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row select {
+  max-width: 100%;
 }
 
 .field {

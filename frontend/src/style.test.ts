@@ -109,6 +109,17 @@ describe('wide layout', () => {
   })
 })
 
+describe('rows of fields', () => {
+  it('wraps a field that does not fit onto the next line, like Key under Tune on a narrow phone', () => {
+    expect(css).toMatch(/\n\.row \{[^}]*display: flex;[^}]*flex-wrap: wrap;/)
+    expect(css).toMatch(/\n\.row > \* \{[^}]*flex: 1 1 auto;[^}]*min-width: 0;/)
+  })
+
+  it('lets a menu shrink to the line, so it never sticks out of the panel', () => {
+    expect(css).toMatch(/\n\.row select \{[^}]*max-width: 100%;/)
+  })
+})
+
 describe('mixer layout', () => {
   it('lines up the channels on one grid, so both mute buttons are the same width', () => {
     expect(css).toMatch(/\n\.mixer \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/)
