@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchBassline, fetchPresets } from './api'
+import { ApiError, fetchBassline, fetchPresets, fetchThirdPartyNotices } from './api'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -70,5 +70,19 @@ describe('fetchBassline', () => {
     await expect(fetchBassline({ presetId: 'blues-f', key: 'F', choruses: 1 })).rejects.toMatchObject({
       status: 502,
     })
+  })
+})
+
+describe('fetchThirdPartyNotices', () => {
+  it('GETs the notices file from the app base URL', async () => {
+    const notices = { packages: [{ name: 'react', version: '19.0.0', license: 'MIT', licenseText: 'text' }] }
+    const fn = mockFetch(200, notices)
+    await expect(fetchThirdPartyNotices()).resolves.toEqual(notices)
+    expect(fn).toHaveBeenCalledWith('/third-party-notices.json')
+  })
+
+  it('throws ApiError when the file is missing', async () => {
+    mockFetch(404, 'Not Found')
+    await expect(fetchThirdPartyNotices()).rejects.toMatchObject({ name: 'ApiError', status: 404 })
   })
 })

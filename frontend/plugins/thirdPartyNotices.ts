@@ -11,20 +11,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
-export const NOTICES_FILE = 'third-party-notices.json'
+import {
+  NOTICES_FILE,
+  type NoticesFile,
+  type PackageNotice,
+} from '../src/thirdPartyNotices.ts'
 
-export interface PackageNotice {
-  name: string
-  version: string
-  /** SPDX expression from package.json, e.g. "MIT". */
-  license: string
-  /** Full text of the package's license file, or null if it has none. */
-  licenseText: string | null
-}
-
-export interface NoticesFile {
-  packages: PackageNotice[]
-}
+export { NOTICES_FILE, type NoticesFile, type PackageNotice }
 
 const NODE_MODULES = '/node_modules/'
 

@@ -1,3 +1,5 @@
+import { NOTICES_FILE, type NoticesFile } from './thirdPartyNotices'
+
 export interface Preset {
   id: string
   name: string
@@ -71,4 +73,9 @@ export async function fetchBassline(req: BasslineRequest): Promise<Bassline> {
     body: JSON.stringify(body),
   })
   return handle<Bassline>(res)
+}
+
+/** The third-party license notices, a static file served with the app. */
+export async function fetchThirdPartyNotices(): Promise<NoticesFile> {
+  return handle<NoticesFile>(await fetch(`${import.meta.env.BASE_URL}${NOTICES_FILE}`))
 }

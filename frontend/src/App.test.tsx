@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -37,6 +37,12 @@ describe('App', () => {
   it('renders the title', () => {
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     expect(screen.getByRole('heading', { name: /jazz bassline generator/i })).toBeInTheDocument()
+  })
+
+  it('has a third-party notices link in the footer', () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByRole('button', { name: 'Third-party notices' })).toBeInTheDocument()
   })
 
   it('starts at 120 BPM', () => {
