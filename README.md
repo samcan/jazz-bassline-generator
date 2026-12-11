@@ -112,6 +112,7 @@ npm run format:check   # check formatting only
 ## API
 
 - `GET /api/presets` returns the available forms.
+- `GET /api/chart?preset_id=rhythm-bb&key=D` returns the chord chart for a key: `{preset_id, key, sections: [{label, start_bar}], bars: [[{symbol, beats}]]}`.
 - `POST /api/bassline` takes `{"preset_id": "blues-f", "key": "F", "choruses": 2, "seed": 123}` and returns quarter-note events `{chorus, bar, beat, midi, duration_beats}`. `seed` is optional. The response includes the seed it used, so a line can be reproduced.
 
 ## Instrument samples

@@ -73,3 +73,60 @@ def test_validation_errors(body):
 
 def test_missing_fields():
     assert client.post("/api/bassline", json={}).status_code == 422
+
+
+# --- chord chart ---------------------------------------------------------------
+
+
+def get_chart(**params):
+    query = {"preset_id": "blues-f", "key": "F"}
+    query.update(params)
+    return client.get("/api/chart", params=query)
+
+
+def test_chart_shape():
+    r = get_chart()
+    assert r.status_code == 200
+    data = r.json()
+    assert set(data) == {"preset_id", "key", "sections", "bars"}
+    assert data["preset_id"] == "blues-f"
+    assert data["key"] == "F"
+    assert data["sections"] == [{"label": "", "start_bar": 0}]
+    assert len(data["bars"]) == 12
+    assert data["bars"][0] == [{"symbol": "F7", "beats": 4}]
+    assert data["bars"][3] == [
+        {"symbol": "Cm7", "beats": 2},
+        {"symbol": "F7", "beats": 2},
+    ]
+    for bar in data["bars"]:
+        assert sum(c["beats"] for c in bar) == 4
+
+
+def test_chart_blues_in_d_spelling():
+    bars = get_chart(key="D").json()["bars"]
+    assert bars[0][0]["symbol"] == "D7"
+    assert bars[1][0]["symbol"] == "G7"
+    assert bars[5][0]["symbol"] == "G#dim7"
+
+
+def test_chart_rhythm_changes_in_d():
+    data = get_chart(preset_id="rhythm-bb", key="D").json()
+    assert len(data["bars"]) == 32
+    assert [s["label"] for s in data["sections"]] == ["A", "A", "B", "A"]
+    assert [s["start_bar"] for s in data["sections"]] == [0, 8, 16, 24]
+    assert [c["symbol"] for c in data["bars"][0]] == ["D6", "B7"]
+    assert data["bars"][16] == [{"symbol": "F#7", "beats": 4}]
+
+
+def test_chart_unknown_preset():
+    assert get_chart(preset_id="nope").status_code == 404
+
+
+@pytest.mark.parametrize("key", ["H", "", "C##"])
+def test_chart_bad_key(key):
+    assert get_chart(key=key).status_code == 422
+
+
+def test_chart_missing_params():
+    assert client.get("/api/chart").status_code == 422
+    assert client.get("/api/chart", params={"preset_id": "blues-f"}).status_code == 422

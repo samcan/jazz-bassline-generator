@@ -23,6 +23,29 @@ Lists the available chord forms.
 ]
 ```
 
+## `GET /api/chart`
+
+Returns a preset's chord chart in a key, with the chords spelled for that key. It takes two query parameters: `preset_id`, which must name a preset, and `key`, a note name as for the bassline. For example, `GET /api/chart?preset_id=rhythm-bb&key=D` returns (`ChartResponse`, shortened):
+
+```json
+{
+  "preset_id": "rhythm-bb",
+  "key": "D",
+  "sections": [
+    { "label": "A", "start_bar": 0 },
+    { "label": "A", "start_bar": 8 },
+    { "label": "B", "start_bar": 16 },
+    { "label": "A", "start_bar": 24 }
+  ],
+  "bars": [
+    [{ "symbol": "D6", "beats": 2 }, { "symbol": "B7", "beats": 2 }]
+  ]
+}
+```
+
+- `bars` has one entry per bar: the chords in it, each with the beats it lasts (`ChartChord`). The symbols come from [`chart_in_key`](backend-presets.md#functions).
+- `sections` lists the rehearsal sections (`ChartSection`). The blues has one, with an empty label.
+
 ## `POST /api/bassline`
 
 Generates a walking bassline.
@@ -60,6 +83,6 @@ Generates a walking bassline.
 | Status | When |
 |---|---|
 | 404 | Unknown `preset_id`. The body is `{"detail": "Unknown preset: <id>"}`. |
-| 422 | Validation failed: a missing field, an invalid key (e.g. `H` or an empty string), or `choruses` outside 1–16 or not a number. FastAPI's standard validation body lists the problems. |
+| 422 | Validation failed: a missing field or query parameter, an invalid key (e.g. `H` or an empty string), or `choruses` outside 1–16 or not a number. FastAPI's standard validation body lists the problems. |
 
 The key is validated with the theory module's `note_to_pc`, so the API accepts exactly the note names the generator can use.
