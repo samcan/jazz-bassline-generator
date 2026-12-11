@@ -64,6 +64,15 @@ venv/bin/ruff format .           # format
 venv/bin/ruff format --check .   # check formatting only
 ```
 
+TypeScript and React code is linted with [oxlint](https://oxc.rs/docs/guide/usage/linter) and formatted with [oxfmt](https://oxc.rs/docs/guide/usage/formatter). Lint runs type-aware rules and fails on warnings too. CI fails on any lint problem or unformatted file. See [docs/frontend-static-analysis.md](docs/frontend-static-analysis.md).
+
+```bash
+cd frontend
+npm run lint           # lint (type-aware, warnings fail)
+npm run format         # format
+npm run format:check   # check formatting only
+```
+
 ## API
 
 - `GET /api/presets` returns the available forms.
