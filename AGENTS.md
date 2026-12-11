@@ -1,0 +1,87 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on this repository. They come from the project owner. Follow them unless the owner says otherwise in the conversation.
+
+## What the app is
+
+A web app that plays walking jazz basslines with drums, so the user can improvise jazz solos over them.
+
+- **Languages:** Python and React.
+  - Backend: Python with FastAPI. It generates the basslines.
+  - Frontend: React with TypeScript, built with Vite, run locally.
+- **Audio:** played in the web browser with the Web Audio API, through Tone.js.
+- **Instruments:** bass and drums.
+- **Style:** walking bass in 4/4 swing.
+- **Tunes:** preset jazz standards: a 12-bar jazz blues and Rhythm Changes.
+- **Controls:** tempo, key, number of choruses or loop forever, and a mixer (bass and drum volume and mute).
+- **Default tempo** when the page loads: 120 BPM.
+
+## Graphics
+
+- Do not generate graphics: no image files of any kind (PNG, JPG, SVG assets, icons, logos, illustrations).
+- Stylized CSS is fine.
+- Music notation is allowed, but only when it is generated with VexFlow.
+
+## Planning a feature
+
+- When asked to plan a new feature, ask questions first, and do not do anything until the owner says OK.
+- Organize every plan into phases. Each phase has its own unit tests.
+
+## Implementing
+
+- At the end of each phase, run all of the tests. They must all pass before moving on to the next phase.
+- Make a git commit at the end of each phase.
+- Do each feature on its own branch, created from `main`, with the branch name the owner gives.
+- Put a small change in its own branch and pull request, created from `main`.
+- Push, open a pull request or merge only when the owner asks.
+
+## Tests and code quality
+
+- Backend tests use pytest, starting with the bassline generator.
+- Python code is linted with `ruff check` and formatted with `ruff format`.
+- GitHub Actions runs all tests on every pull request, so they can be confirmed to pass before merging.
+
+The full check, which must pass at the end of each phase and before opening a pull request:
+
+```bash
+venv/bin/pytest
+venv/bin/ruff check .
+venv/bin/ruff format --check .
+cd frontend && npm test && npm run build   # Vitest, then tsc -b and the Vite build
+```
+
+## Documentation
+
+- Describe each component of the app in its own Markdown document in `docs/`.
+
+## Feature decisions
+
+Decisions the owner made while planning features. Some are on branches that have not been merged into `main` yet.
+
+### Sheet music (branch `sheet-music`, PR #3)
+
+- Use VexFlow, a JavaScript notation library.
+- Show a chord chart with slash notation, not written-out bass notes.
+- Use treble clef with the key signature, four bars per line, and chord names spelled for the key.
+- Highlight the beat being played and scroll to it automatically. The highlight is a filled rectangle around the current beat, spanning the top to the bottom of the staff.
+- The chart is always visible.
+
+### Instrument samples (branch `samples`, PR #4)
+
+- Use real recorded samples for both the bass and the drums.
+- Bass samples are WAV files, one every third semitone, named by written pitch: the bass sounds an octave lower than written, so `E2.wav` is the open E string.
+- Drum samples are FLAC files.
+- Commit the samples to the repository.
+- Use the synthesizer only as a fallback, when samples fail to load. There is no switch between samples and synth.
+- Credit the sample libraries in a third-party license file, `THIRD_PARTY_LICENSES.md`:
+  - Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds, CC0.
+  - Black and Blue Basses by Karoryfer Samples, CC0.
+- The original sample libraries are kept in `assets/`, which is not committed.
+
+## Conventions in use
+
+These weren't given as instructions, but the project has followed them so far. Keep to them unless the owner says otherwise.
+
+- Pull requests have been merged with the rebase method.
+- Commit messages for a phase start with the feature name and phase number, e.g. `Samples phase 2: …`.
+- The repository uses SHA-256 object IDs, so GitHub Actions needs `actions/checkout@v7` or newer.
