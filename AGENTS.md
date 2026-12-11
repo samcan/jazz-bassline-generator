@@ -90,7 +90,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - List the npm packages bundled into the app, including indirect ones, with their license notices. Build tools and test libraries are not listed.
 - Build the list automatically at build time, not by hand.
 - Show it in a modal that opens from a small "Third-party notices" link at the bottom of the page. The modal scrolls and closes with an X.
-- Credits for the bass and drum samples go in the modal later, in issue #14, after the samples branch is merged.
+- Credit the instrument sample libraries in the modal too (branch `sample-credits`, issue #14): a separate "Instrument samples" section after the packages, with each library's name, authors, license and license text. Build it automatically from `THIRD_PARTY_LICENSES.md` and the `LICENSE` file in each samples folder, not by hand.
 
 ## Conventions in use
 

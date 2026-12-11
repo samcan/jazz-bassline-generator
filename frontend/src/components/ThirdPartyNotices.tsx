@@ -14,7 +14,8 @@ export interface ThirdPartyNoticesProps {
 
 /**
  * A small "Third-party notices" link that opens a modal listing the
- * open-source packages bundled into the app, with their license texts.
+ * open-source packages bundled into the app, and the sample libraries the
+ * instrument sounds come from, with their license texts.
  * The notices are downloaded the first time the modal opens.
  */
 export default function ThirdPartyNotices({ load = fetchThirdPartyNotices }: ThirdPartyNoticesProps) {
@@ -65,6 +66,20 @@ export default function ThirdPartyNotices({ load = fetchThirdPartyNotices }: Thi
                 )}
               </section>
             ))}
+          {state.status === 'ready' && state.notices.samples.length > 0 && (
+            <section className="notices-group" aria-labelledby="notices-samples-title">
+              <h3 id="notices-samples-title">Instrument samples</h3>
+              <p>The bass and drum sounds are recordings from these sample libraries.</p>
+              {state.notices.samples.map((lib) => (
+                <section key={lib.folder} className="notice">
+                  <h4>{lib.library}</h4>
+                  <p className="notice-authors">By {lib.authors}</p>
+                  <p className="notice-license">License: {lib.license}</p>
+                  <pre>{lib.licenseText}</pre>
+                </section>
+              ))}
+            </section>
+          )}
         </div>
       </dialog>
     </>

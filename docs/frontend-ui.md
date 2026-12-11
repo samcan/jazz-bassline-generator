@@ -51,7 +51,7 @@ Every input has an accessible label (`aria-label` or a `<label>`), which the tes
 
 ## Footer: third-party notices
 
-The footer holds a small "Third-party notices" link (`components/ThirdPartyNotices.tsx`). It opens a modal that lists the open-source npm packages bundled into the app, with their license texts. How the list is built and how the modal behaves are described in [Third-party notices](third-party-notices.md).
+The footer holds a small "Third-party notices" link (`components/ThirdPartyNotices.tsx`). It opens a modal that lists the open-source npm packages bundled into the app, and then the instrument sample libraries, with their license texts. How the list is built and how the modal behaves are described in [Third-party notices](third-party-notices.md).
 
 ## Styling (`App.css`)
 
@@ -61,4 +61,4 @@ The page is styled with CSS only; it uses no images or icon files.
 - **Type:** the title and tagline use a serif font stack (Iowan Old Style, Palatino, Georgia). The controls use the system UI font.
 - **Layout:** a centered column at most 34 rem wide. The controls sit in one rounded panel with a soft shadow, in a vertical flex layout. Tune and Key, and Choruses and Loop, share rows.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. The mute button turns red when on. The Play button is gold and darkens on hover, Stop is red, and both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
-- **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a dimmed backdrop and the serif font for its heading. Its body scrolls under a fixed header with the × close button, which is a text character.
+- **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a dimmed backdrop and the serif font for its heading, and for the gold "Instrument samples" heading. Its body scrolls under a fixed header with the × close button, which is a text character.
