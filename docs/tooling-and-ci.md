@@ -2,7 +2,7 @@
 
 ## Python
 
-- **Dependencies:** `requirements.txt` lists FastAPI, Uvicorn, Pydantic, pytest, HTTPX (needed by FastAPI's test client), Ruff, and soundfile (which brings NumPy). soundfile reads and writes audio for `scripts/prepare_samples.py` and the sample tests. Install them into a local `venv/` as the main README describes. Python 3.11 or newer is required.
+- **Dependencies:** `requirements.txt` lists FastAPI, Uvicorn, Pydantic, pytest, HTTPX (needed by FastAPI's test client), Ruff, and soundfile (which brings NumPy). soundfile reads the source recordings and encodes the MP3 and Ogg Vorbis samples for `scripts/prepare_samples.py`, and decodes them for the sample tests. Install them into a local `venv/` as the main README describes. Python 3.11 or newer is required.
 - **Ruff** lints and formats the Python code. It's configured in `pyproject.toml`:
   - targets Python 3.11, with an 88-character line length;
   - lints with Ruff's default rules plus bugbear (`B`, likely bugs) and pyupgrade (`UP`, modern syntax);
