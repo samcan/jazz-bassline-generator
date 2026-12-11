@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart } from '../api'
-import { beatCells, chordsOnBeats, layoutChart, lineOfBar, slashId, splitChordSymbol } from './chartLayout'
+import {
+  FOUR_BAR_MIN_WIDTH,
+  barsPerLineFor,
+  beatCells,
+  chordsOnBeats,
+  layoutChart,
+  lineOfBar,
+  shareWidths,
+  slashId,
+  splitChordSymbol,
+} from './chartLayout'
 
 const bar = (...chords: [string, number][]) => chords.map(([symbol, beats]) => ({ symbol, beats }))
 
@@ -59,6 +69,26 @@ describe('layoutChart', () => {
     expect(layoutChart(rhythm)).toHaveLength(8)
   })
 
+  it('splits bars into lines of 2 when asked, so every section of Rhythm Changes starts a line', () => {
+    const lines = layoutChart(blues, 2)
+    expect(lines.map((l) => l.length)).toEqual([2, 2, 2, 2, 2, 2])
+    expect(lines[2][1]).toMatchObject({ index: 5, line: 2, column: 1 })
+    expect(
+      lines
+        .flat()
+        .filter((b) => b.clef)
+        .map((b) => b.index),
+    ).toEqual([0, 2, 4, 6, 8, 10])
+    const rhythmLines = layoutChart(rhythm, 2)
+    expect(rhythmLines).toHaveLength(16)
+    expect(
+      rhythmLines
+        .flat()
+        .filter((b) => b.section)
+        .every((b) => b.column === 0),
+    ).toBe(true)
+  })
+
   it('puts clef and key signature at the start of each line, time signature only first', () => {
     const bars = layoutChart(blues).flat()
     expect(bars.filter((b) => b.clef).map((b) => b.index)).toEqual([0, 4, 8])
@@ -105,7 +135,32 @@ describe('slashId and lineOfBar', () => {
     expect(ids.size).toBe(128)
   })
   it('maps bars to lines', () => {
-    expect([0, 3, 4, 7, 8, 31].map(lineOfBar)).toEqual([0, 0, 1, 1, 2, 7])
+    expect([0, 3, 4, 7, 8, 31].map((b) => lineOfBar(b))).toEqual([0, 0, 1, 1, 2, 7])
+    expect([0, 1, 2, 3, 31].map((b) => lineOfBar(b, 2))).toEqual([0, 0, 1, 1, 15])
+  })
+})
+
+describe('shareWidths', () => {
+  it('shares the width equally when every bar fits in an equal share', () => {
+    expect(shareWidths(400, [80, 90, 100, 70])).toEqual([100, 100, 100, 100])
+  })
+
+  it('gives a bar that needs more its minimum, and shares the rest among the others', () => {
+    expect(shareWidths(400, [80, 160, 60, 70])).toEqual([80, 160, 80, 80])
+    expect(shareWidths(300, [150, 120, 20])).toEqual([150, 120, 30])
+  })
+
+  it('gives every bar its minimum when they do not fit', () => {
+    expect(shareWidths(100, [80, 60])).toEqual([80, 60])
+  })
+})
+
+describe('barsPerLineFor', () => {
+  it('uses 4 bars per line when the chart has room, and 2 when it is narrow', () => {
+    expect(barsPerLineFor(800)).toBe(4)
+    expect(barsPerLineFor(FOUR_BAR_MIN_WIDTH)).toBe(4)
+    expect(barsPerLineFor(FOUR_BAR_MIN_WIDTH - 1)).toBe(2)
+    expect(barsPerLineFor(300)).toBe(2)
   })
 })
 

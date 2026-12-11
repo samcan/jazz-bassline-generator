@@ -2,6 +2,10 @@
 import type { Chart, ChartChord } from '../api'
 
 export const BARS_PER_LINE = 4
+/** Bars per line when the chart is narrower than `FOUR_BAR_MIN_WIDTH`. */
+export const NARROW_BARS_PER_LINE = 2
+/** The narrowest chart, in pixels, that still fits four readable bars per line. */
+export const FOUR_BAR_MIN_WIDTH = 480
 export const BEATS_PER_BAR = 4
 
 export type Barline = 'single' | 'double' | 'end'
@@ -37,13 +41,45 @@ export function chordsOnBeats(bar: ChartChord[]): (string | null)[] {
   return beats
 }
 
-export function layoutChart(chart: Chart): BarLayout[][] {
+/**
+ * Bars per line for a chart this many pixels wide: four, or two on narrow
+ * screens. Two divides both forms evenly, so every section starts a line.
+ */
+export function barsPerLineFor(width: number): number {
+  return width >= FOUR_BAR_MIN_WIDTH ? BARS_PER_LINE : NARROW_BARS_PER_LINE
+}
+
+/**
+ * Share `total` pixels among bars that each need at least `mins[i]`: equal
+ * shares when every bar fits in one, otherwise each bar that needs more gets
+ * its minimum and the others share what's left equally. If the minimums
+ * don't fit, each bar gets its minimum (the line is then wider than `total`).
+ */
+export function shareWidths(total: number, mins: number[]): number[] {
+  const fixed = new Set<number>()
+  for (;;) {
+    const rest = mins.length - fixed.size
+    if (rest === 0) return [...mins]
+    const used = [...fixed].reduce((sum, i) => sum + mins[i], 0)
+    const share = (total - used) / rest
+    const grow = mins.findIndex((m, i) => !fixed.has(i) && m > share)
+    if (grow === -1) return mins.map((m, i) => (fixed.has(i) ? m : share))
+    // Fix the bar that needs the most, then share again among the others.
+    let most = grow
+    mins.forEach((m, i) => {
+      if (!fixed.has(i) && m > mins[most]) most = i
+    })
+    fixed.add(most)
+  }
+}
+
+export function layoutChart(chart: Chart, barsPerLine = BARS_PER_LINE): BarLayout[][] {
   const sectionStarts = new Map(chart.sections.map((s) => [s.start_bar, s.label]))
   const last = chart.bars.length - 1
   const lines: BarLayout[][] = []
   chart.bars.forEach((bar, index) => {
-    const line = Math.floor(index / BARS_PER_LINE)
-    const column = index % BARS_PER_LINE
+    const line = Math.floor(index / barsPerLine)
+    const column = index % barsPerLine
     const label = sectionStarts.get(index)
     let endBarline: Barline = 'single'
     if (index === last) endBarline = 'end'
@@ -69,8 +105,8 @@ export function slashId(bar: number, beat: number): string {
   return `slash-${bar}-${beat}`
 }
 
-export function lineOfBar(bar: number): number {
-  return Math.floor(bar / BARS_PER_LINE)
+export function lineOfBar(bar: number, barsPerLine = BARS_PER_LINE): number {
+  return Math.floor(bar / barsPerLine)
 }
 
 /** Split 'Bbmaj7' into { root: 'B', accidental: 'b', quality: 'maj7' }. */

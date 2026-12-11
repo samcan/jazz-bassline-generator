@@ -70,6 +70,9 @@ Decisions the owner made while planning features. Some are on branches that have
 - Use VexFlow, a JavaScript notation library.
 - Show a chord chart with slash notation, not written-out bass notes.
 - Use treble clef with the key signature, four bars per line, and chord names spelled for the key.
+- On narrow screens (a chart narrower than 480 px), reflow to two bars per line, so each section still starts a line.
+- Each bar is at least as wide as VexFlow needs for its slashes and chord symbols, so nothing runs past a barline. If a line doesn't fit, draw the chart smaller, down to 80%, then let it scroll sideways. Phones narrower than 25 rem get less side padding in the panel.
+- The chart is inside the controls panel, below the controls, on every screen size; the samples status line is below the panel.
 - Highlight the beat being played and scroll to it automatically. The highlight is a filled rectangle around the current beat, spanning the top to the bottom of the staff.
 - The chart is always visible.
 

@@ -35,6 +35,11 @@ export class MockContext {
     return g
   }
   closeGroup() {}
+  scaled: [number, number] | null = null
+  scale(x: number, y: number) {
+    this.scaled = [x, y]
+    return this
+  }
 }
 
 export class Renderer {
@@ -60,6 +65,7 @@ export class Renderer {
 
 export class Stave {
   static instances: Stave[] = []
+  static defaultPadding = 22
   clef: string | null = null
   keySignature: string | null = null
   timeSignature: string | null = null
@@ -213,6 +219,11 @@ export class Formatter {
   static instances: Formatter[] = []
   joinVoices = vi.fn(() => this)
   formatToStave = vi.fn(() => this)
+  /** 20 px per slash, plus 25 px per chord symbol. */
+  preCalculateMinTotalWidth(voices: Voice[]) {
+    const notes = voices.flatMap((v) => v.tickables)
+    return notes.length * 20 + notes.reduce((sum, n) => sum + n.modifiers.length * 25, 0)
+  }
   constructor() {
     Formatter.instances.push(this)
   }

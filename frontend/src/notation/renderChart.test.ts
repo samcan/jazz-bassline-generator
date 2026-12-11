@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chart } from '../api'
 import * as VF from '../test/vexflowMock'
-import { CELL_GAP, MIN_WIDTH, makeChordSymbol, renderChart, slashKey } from './renderChart'
+import { layoutChart } from './chartLayout'
+import { CELL_GAP, MIN_SCALE, barSpace, makeChordSymbol, renderChart, slashKey } from './renderChart'
 
 vi.mock('vexflow', () => import('../test/vexflowMock'))
 
@@ -42,6 +43,8 @@ const rhythm = chartOf(
 )
 
 const drawn = () => VF.Stave.instances.filter((s) => s.drawn)
+/** The slashes drawn on a stave (renderChart also builds unplaced ones to measure each bar). */
+const placed = () => VF.StaveNote.instances.filter((n) => n.stave)
 
 let container: HTMLDivElement
 beforeEach(() => {
@@ -53,11 +56,13 @@ describe('renderChart', () => {
   it('draws one stave per bar with four stemless slashes each', () => {
     const out = renderChart(container, blues, 800)
     expect(drawn()).toHaveLength(12)
-    expect(VF.StaveNote.instances).toHaveLength(48)
+    expect(placed()).toHaveLength(48)
     expect(VF.StaveNote.instances.every((n) => n.struct.type === 's' && n.struct.duration === 'q')).toBe(true)
     expect(VF.StaveNote.instances.every((n) => !n.stemVisible)).toBe(true)
-    expect(VF.Formatter.instances).toHaveLength(12)
-    expect(VF.Voice.instances.every((v) => v.drawn && v.tickables.length === 4)).toBe(true)
+    expect(VF.Formatter.instances.filter((f) => f.formatToStave.mock.calls.length)).toHaveLength(12)
+    const voices = VF.Voice.instances.filter((v) => v.drawn)
+    expect(voices).toHaveLength(12)
+    expect(voices.every((v) => v.tickables.length === 4)).toBe(true)
     expect(out.beats.size).toBe(48)
   })
 
@@ -66,16 +71,77 @@ describe('renderChart', () => {
     const r = VF.Renderer.instances[0]
     expect(r.width).toBe(900)
     expect(r.height).toBeGreaterThan(0)
-    renderChart(container, rhythm, 100)
-    const r2 = VF.Renderer.instances[1]
-    expect(r2.width).toBe(MIN_WIDTH)
-    expect(r2.height).toBeGreaterThan(r.height)
+    renderChart(container, rhythm, 900)
+    expect(VF.Renderer.instances[1].height).toBeGreaterThan(r.height)
   })
 
   it("leaves the container's width to CSS, so a chart wider than the page scrolls", () => {
     container.style.width = '480px' // as VexFlow sets it
     renderChart(container, blues, 300)
     expect(container.style.width).toBe('')
+  })
+
+  it('lays out 2 bars per line on a narrow chart, filling the width', () => {
+    const out = renderChart(container, blues, 440)
+    expect(out.barsPerLine).toBe(2)
+    expect(out.scale).toBe(1)
+    const staves = drawn()
+    const rows = [...new Set(staves.map((s) => s.y))]
+    expect(rows).toHaveLength(6)
+    for (const y of rows) {
+      const line = staves.filter((s) => s.y === y)
+      expect(line).toHaveLength(2)
+      expect(line[1].x + line[1].width).toBeCloseTo(440 - 10)
+    }
+    expect(renderChart(container, blues, 800).barsPerLine).toBe(4)
+  })
+
+  describe('bar widths', () => {
+    // With the mock: a bar needs its start (10 px, plus 20 per clef, key or time
+    // signature), 20 per slash and 25 per chord symbol, 22 of end padding and 10
+    // after the notes. The widest 2-bar line of the blues ("F7 D7 | Gm7 C7") needs 404.
+    const widest = 404
+
+    it("works out each bar's minimum width from its contents", () => {
+      const [first, second] = layoutChart(blues, 2)[0]
+      expect(barSpace(first, 'F')).toEqual({ start: 70, min: 70 + 105 + 22 + 10 })
+      expect(barSpace(second, 'F')).toEqual({ start: 10, min: 10 + 105 + 22 + 10 })
+      const twoChords = layoutChart(blues, 2)[1][1] // Cm7 F7
+      expect(barSpace(twoChords, 'F').min).toBe(10 + 130 + 22 + 10)
+    })
+
+    it('gives every bar at least its minimum width', () => {
+      renderChart(container, rhythm, 900)
+      const lines = layoutChart(rhythm, 4)
+      const staves = drawn()
+      lines.flat().forEach((bar, i) => {
+        expect(staves[i].width).toBeGreaterThanOrEqual(barSpace(bar, 'D').min - 1e-9)
+      })
+    })
+
+    it('draws the chart smaller when a line does not fit, keeping the layout', () => {
+      const out = renderChart(container, blues, 340)
+      expect(out.scale).toBeCloseTo(340 / widest)
+      const r = VF.Renderer.instances[0]
+      expect(r.width).toBe(340)
+      expect(r.ctx.scaled).toEqual([out.scale, out.scale])
+      const staves = drawn()
+      const lastOfLine = staves.filter((_, i) => i % 2 === 1)
+      for (const s of lastOfLine) expect(s.x + s.width).toBeCloseTo(widest - 10) // in drawing units
+    })
+
+    it(`stops shrinking at ${MIN_SCALE * 100}% and makes the chart wider than the container, so it scrolls`, () => {
+      const out = renderChart(container, blues, 300)
+      expect(out.scale).toBe(MIN_SCALE)
+      expect(VF.Renderer.instances[0].width).toBe(Math.ceil(widest * MIN_SCALE))
+      expect(VF.Renderer.instances[0].width).toBeGreaterThan(300)
+    })
+
+    it('draws at full size when the chart fits', () => {
+      const out = renderChart(container, blues, 800)
+      expect(out.scale).toBe(1)
+      expect(VF.Renderer.instances[0].ctx.scaled).toBeNull()
+    })
   })
 
   it('puts clef and key signature on the first stave of each line, 4/4 only on the first', () => {
@@ -118,7 +184,7 @@ describe('renderChart', () => {
 
   it('attaches chord symbols to the right beats', () => {
     renderChart(container, blues, 800)
-    const notes = VF.StaveNote.instances
+    const notes = placed()
     const symbols = notes.map((n) => n.modifiers.map((m) => m.text).join(''))
     expect(symbols.slice(0, 4)).toEqual(['F^7', '', '', ''])
     expect(symbols.slice(12, 16)).toEqual(['C^m7', '', 'F^7', ''])
@@ -154,7 +220,7 @@ describe('renderChart', () => {
     const staves = drawn()
     for (let bar = 0; bar < 12; bar++) {
       const cells = rects.slice(bar * 4, bar * 4 + 4)
-      const notes = VF.StaveNote.instances.slice(bar * 4, bar * 4 + 4)
+      const notes = placed().slice(bar * 4, bar * 4 + 4)
       cells.forEach((c, beat) => {
         const center = (notes[beat].getNoteHeadBeginX() + notes[beat].getNoteHeadEndX()) / 2
         expect(c.x + c.w / 2).toBeCloseTo(center)
