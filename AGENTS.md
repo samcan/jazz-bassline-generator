@@ -39,6 +39,7 @@ A web app that plays walking jazz basslines with drums, so the user can improvis
 
 - Backend tests use pytest, starting with the bassline generator.
 - Python code is linted with `ruff check` and formatted with `ruff format`.
+- TypeScript code is linted with oxlint (type-aware, warnings fail) and formatted with oxfmt.
 - GitHub Actions runs all tests on every pull request, so they can be confirmed to pass before merging.
 
 The full check, which must pass at the end of each phase and before opening a pull request:
@@ -47,7 +48,7 @@ The full check, which must pass at the end of each phase and before opening a pu
 venv/bin/pytest
 venv/bin/ruff check .
 venv/bin/ruff format --check .
-cd frontend && npm test && npm run build   # Vitest, then tsc -b and the Vite build
+cd frontend && npm run lint && npm run format:check && npm test && npm run build   # oxlint, oxfmt, Vitest, then tsc -b and the Vite build
 ```
 
 ## Documentation
