@@ -22,7 +22,8 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -70,6 +71,36 @@ DRUM_FILES = {
     "kick": "kick/mid_kick_snoff_vl1_rr1.flac",
 }
 
+
+@dataclass(frozen=True)
+class Mic:
+    """How one microphone position goes into the drum mix."""
+
+    gain_db: float  # relative to the overhead
+    polarity: int = 1  # -1 turns the waveform upside down
+
+
+# The kit is a blend of five mics that recorded every hit together, with the overhead
+# as the main sound. Keys are the library's folder names; see docs/instrument-samples.md.
+DRUM_MICS = {
+    "oh": Mic(0),
+    "mid": Mic(-6),
+    "room": Mic(-12, polarity=-1),  # otherwise it thins the kick
+    "kickmic": Mic(-12),
+    "snaremic": Mic(-12),
+}
+# Output name -> the hit's files, the same velocity layer and take from every mic.
+DRUM_HITS = {
+    "ride": "{mic}/ride/{mic}_ride_ride_vl2_rr{take}.flac",
+    "ride-skip": "{mic}/ride/{mic}_ride_ride_vl1_rr{take}.flac",
+    "hihat": "{mic}/hh/{mic}_hh_pedal_vl2_rr{take}.flac",
+    "kick": "{mic}/kick/{mic}_kick_snoff_vl1_rr{take}.flac",
+}
+DRUM_TAKES = (1, 2, 3, 4)  # round-robin recordings of each hit
+# Higher than for the bass: the pedal makes a faint noise up to 25 ms before the
+# hi-hat closes, which doesn't count as the attack.
+DRUM_ONSET_THRESHOLD = 0.2
+
 LICENSE_FILES = {
     Path("bass/LICENSE"): Path("bass-meatbass/LICENSE"),
     Path("drums/LICENSE"): Path("drums/LICENSE"),
@@ -98,6 +129,10 @@ class MissingSourceError(FileNotFoundError):
     pass
 
 
+class MixError(ValueError):
+    """The mic recordings can't be mixed, or the mix would clip."""
+
+
 def find_onset(peaks: Sequence[float], threshold: float = ONSET_THRESHOLD) -> int:
     """Index of the first frame louder than `threshold` x the overall peak."""
     peaks = np.asarray(peaks)
@@ -119,14 +154,17 @@ def read_audio(path: Path) -> tuple[np.ndarray, int]:
 
 
 def trim_start(
-    data: np.ndarray, rate: int, preroll_ms: float = PREROLL_MS
+    data: np.ndarray,
+    rate: int,
+    preroll_ms: float = PREROLL_MS,
+    threshold: float = ONSET_THRESHOLD,
 ) -> tuple[np.ndarray, float]:
     """Drop everything up to `preroll_ms` before the attack.
 
     Returns the trimmed audio and the milliseconds removed.
     """
     preroll = int(rate * preroll_ms / 1000)
-    start = max(0, find_onset(frame_peaks(data)) - preroll)
+    start = max(0, find_onset(frame_peaks(data), threshold) - preroll)
     return data[start:], start / rate * 1000
 
 
@@ -174,6 +212,79 @@ def fade_to_length(
         ramp = 1 - np.arange(1, fade + 1) / fade  # ends exactly at 0
         data[keep - fade :] *= ramp[:, None]
     return data
+
+
+def fade_in(data: np.ndarray, rate: int, ms: float) -> np.ndarray:
+    """Fade in from silence over the first `ms` milliseconds."""
+    data = data.copy()
+    fade = min(int(rate * ms / 1000), len(data))
+    if fade:
+        data[:fade] *= (np.arange(fade) / fade)[:, None]
+    return data
+
+
+def mix_mics(
+    tracks: Mapping[str, tuple[np.ndarray, int]],
+    mics: Mapping[str, Mic] = DRUM_MICS,
+) -> tuple[np.ndarray, int]:
+    """Blend one hit's recordings (mic -> audio, rate) into one stereo recording.
+
+    Mono mics go to the center. Nothing is moved in time, because the later arrival
+    at the farther mics is part of the sound of the room.
+    """
+    shapes = {(len(tracks[name][0]), tracks[name][1]) for name in mics}
+    if len(shapes) != 1:
+        raise MixError(f"Mics differ in length or sample rate: {sorted(shapes)}")
+    ((frames, rate),) = shapes
+    mix = np.zeros((frames, 2))
+    for name, mic in mics.items():
+        mix += tracks[name][0] * (mic.polarity * 10 ** (mic.gain_db / 20))
+    return mix, rate
+
+
+def level_takes(takes: Sequence[np.ndarray], rate: int) -> list[np.ndarray]:
+    """Make one drum's takes equally loud, at their average level."""
+    target = float(np.mean([level_db(t, rate) for t in takes]))
+    return [set_level(t, rate, target)[0] for t in takes]
+
+
+def drum_sources(
+    assets: Path, hit: str, take: int, mics: Mapping[str, Mic] = DRUM_MICS
+) -> dict[str, Path]:
+    """Mic -> source file of one take of one hit."""
+    return {
+        mic: _require(
+            assets / DRUM_SOURCE_DIR / DRUM_HITS[hit].format(mic=mic, take=take)
+        )
+        for mic in mics
+    }
+
+
+def blend_drums(
+    assets: Path, mics: Mapping[str, Mic] = DRUM_MICS, gain_db: float = 0
+) -> dict[str, tuple[np.ndarray, int]]:
+    """Every take of every hit, mixed, trimmed and evened out: "rr1/ride" -> audio, rate.
+
+    `gain_db` is the same for every drum, so it doesn't change their balance.
+    """
+    sources = {
+        hit: [drum_sources(assets, hit, take, mics) for take in DRUM_TAKES]
+        for hit in DRUM_HITS
+    }
+    blended = {}
+    for hit, takes in sources.items():
+        trimmed = []
+        for files in takes:
+            mix, rate = mix_mics({m: read_audio(p) for m, p in files.items()}, mics)
+            mix, _ = trim_start(mix, rate, threshold=DRUM_ONSET_THRESHOLD)
+            trimmed.append(fade_in(mix, rate, PREROLL_MS))
+        for take, data in zip(DRUM_TAKES, level_takes(trimmed, rate), strict=True):
+            name = f"rr{take}/{hit}"
+            data = data * 10 ** (gain_db / 20)
+            if frame_peaks(data).max(initial=0) >= 1:
+                raise MixError(f"{name} clips: lower the drums' gain")
+            blended[name] = (data, rate)
+    return blended
 
 
 OGG_SERIAL = 0x4A42_4730  # fixed stream serial number, so reruns give identical files
