@@ -99,7 +99,7 @@ describe('renderChart', () => {
   describe('bar widths', () => {
     // With the mock: a bar needs its start (10 px, plus 20 per clef, key or time
     // signature), 20 per slash and 25 per chord symbol, 22 of end padding and 10
-    // after the notes. The widest 2-bar line of the blues ("F7 D7 | Gm7 C7") needs 404.
+    // after the notes. The widest 2-bar line of the test chart ("F7 D7 | Gm7 C7") needs 404.
     const widest = 404
 
     it("works out each bar's minimum width from its contents", () => {

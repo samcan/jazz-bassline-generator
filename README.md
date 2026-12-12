@@ -7,7 +7,7 @@ A local web app that plays a walking bassline with swing drums, for practicing j
 
 ## Features
 
-- Preset forms: Jazz Blues (12 bars) and Rhythm Changes (32 bars AABA)
+- Preset forms: Blues (12 bars) and Rhythm Changes (32 bars AABA)
 - Any of the 12 keys
 - Tempo from 60 to 300 BPM, adjustable while playing
 - A fixed number of choruses (1–16), or loop forever with a new line every chorus

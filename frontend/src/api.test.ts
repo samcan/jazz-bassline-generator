@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('fetchPresets', () => {
   it('GETs /api/presets and returns the list', async () => {
-    const presets = [{ id: 'blues-f', name: 'Jazz Blues', default_key: 'F', bars_count: 12 }]
+    const presets = [{ id: 'blues-f', name: 'Blues', default_key: 'F', bars_count: 12 }]
     const fn = mockFetch(200, presets)
     await expect(fetchPresets()).resolves.toEqual(presets)
     expect(fn).toHaveBeenCalledWith('/api/presets')

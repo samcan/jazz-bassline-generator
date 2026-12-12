@@ -12,7 +12,7 @@ A web app that plays walking jazz basslines with drums, so the user can improvis
 - **Audio:** played in the web browser with the Web Audio API, through Tone.js.
 - **Instruments:** bass and drums.
 - **Style:** walking bass in 4/4 swing.
-- **Tunes:** preset jazz standards: a 12-bar jazz blues and Rhythm Changes.
+- **Tunes:** preset jazz standards: a 12-bar blues and Rhythm Changes.
 - **Controls:** tempo, key, number of choruses or loop forever, and a mixer (bass and drum volume and mute).
 - **Default tempo** when the page loads: 120 BPM.
 

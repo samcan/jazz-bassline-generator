@@ -30,14 +30,27 @@ def test_ids_unique_and_lookup():
         get_preset("nope")
 
 
+def test_blues_chart():
+    blues = get_preset("blues-f")
+    assert blues.name == "Blues"
+    # fmt: off
+    expected = [
+        "F7", "F7", "F7", "F7",
+        "Bb7", "Bb7", "F7", "F7",
+        "C7", "Bb7", "F7", "F7",
+    ]
+    # fmt: on
+    assert blues.bars == tuple(((symbol, 4),) for symbol in expected)
+
+
 @pytest.mark.parametrize("key", ALL_KEYS)
 def test_blues_transposes_to_every_key(key):
     bars = chords_in_key(get_preset("blues-f"), key)
     first, _ = bars[0][0]
     assert first.root == note_to_pc(key)
     assert first.quality == "7"
-    # IV7 in bar 2
-    assert bars[1][0][0].root == (note_to_pc(key) + 5) % 12
+    # IV7 in bar 5
+    assert bars[4][0][0].root == (note_to_pc(key) + 5) % 12
 
 
 @pytest.mark.parametrize("key", ALL_KEYS)
@@ -105,8 +118,8 @@ def test_chart_matches_transposed_chords(preset, key):
 def test_chart_spelling_examples():
     blues_d = chart_in_key(get_preset("blues-f"), "D")
     assert blues_d[0] == [("D7", 4)]
-    assert blues_d[1] == [("G7", 4)]
-    assert blues_d[5] == [("G#dim7", 4)]
+    assert blues_d[4] == [("G7", 4)]
+    assert blues_d[8] == [("A7", 4)]
     rhythm_d = chart_in_key(get_preset("rhythm-bb"), "D")
     assert rhythm_d[0] == [("D6", 2), ("B7", 2)]
     assert rhythm_d[16] == [("F#7", 4)]

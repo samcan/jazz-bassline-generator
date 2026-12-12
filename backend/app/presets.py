@@ -39,12 +39,12 @@ def _bars(*bars: str) -> tuple[Bar, ...]:
 # fmt: off
 JAZZ_BLUES = Preset(
     id="blues-f",
-    name="Jazz Blues",
+    name="Blues",
     default_key="F",
     bars=_bars(
-        "F7", "Bb7", "F7", "Cm7 F7",
-        "Bb7", "Bdim7", "F7", "Am7 D7",
-        "Gm7", "C7", "F7 D7", "Gm7 C7",
+        "F7", "F7", "F7", "F7",
+        "Bb7", "Bb7", "F7", "F7",
+        "C7", "Bb7", "F7", "F7",
     ),
 )
 
