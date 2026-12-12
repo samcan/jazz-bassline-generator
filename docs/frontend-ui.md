@@ -1,6 +1,6 @@
 # User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css`)
 
-A single page: a title, one panel of controls, an error message area, the chord chart, and a footer with a "Third-party notices" link. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
+A single page: a title, one panel of controls, an error message area, the chord chart, and a footer with "Third-party notices" and "Source" links. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
 
 ## `App`: page state and wiring
 
@@ -51,9 +51,11 @@ A controlled component. It shows the state it's given and reports every change t
 
 Every input has an accessible label (`aria-label` or a `<label>`), which the tests also use to find the controls.
 
-## Footer: third-party notices
+## Footer: third-party notices and source
 
 The footer holds a small "Third-party notices" link (`components/ThirdPartyNotices.tsx`). It opens a modal that lists the open-source npm packages bundled into the app, and then the instrument sample libraries, with their license texts. How the list is built and how the modal behaves are described in [Third-party notices](third-party-notices.md).
+
+Next to it, after a small music note character, ♪ (hidden from screen readers), a "Source" link opens the app's GitHub repository in a new tab. Its accessible name says that it opens a new tab.
 
 ## Styling (`App.css`)
 
@@ -65,7 +67,7 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   |---|---|---|
   | `--bg`, `--bg-glow` | ivory `#f4ecd8`, `#fffaf0` | Page background, with a lighter glow at the top; form fields |
   | `--panel`, `--edge` | `#ebe0c6`, `#8c7a55` | The panel (controls and chord chart) and modal; borders of inputs and buttons |
-  | `--text`, `--muted` | ink `#1a1a1a`, `#6b5e48` | Text and form values; tagline, status line, footer link |
+  | `--text`, `--muted` | ink `#1a1a1a`, `#6b5e48` | Text and form values; tagline, status line, footer links |
   | `--accent`, `--accent-light`, `--accent-dark` | antique gold `#7a5719`, `#84601e`, `#5a4012` | Labels, sliders, focus outlines, rules and diamonds; the metallic gradient (`--metal`) of the title and Play |
   | `--on-accent` | ivory | Text on Play and on a mute button that is on |
   | `--stop`, `--stop-light`, `--on-stop` | lacquer red `#9e2a2b`, `#a8393a`, ivory | Stop and mute-on buttons and their text; error borders |
@@ -85,4 +87,4 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
 - **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
 - **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It has four bars per line, or two when the panel is narrower than 480 px. Each bar is at least as wide as its slashes and chord symbols need; on a phone, if a line still doesn't fit, the chart is drawn smaller, down to 80%, and then scrolls sideways. The beat being played is filled light gold (`--beat-highlight`) behind its slash; the black slash and chord symbol stay readable on it.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
-- **Footer and modal:** the notices link is small, muted and underlined, and turns gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character; the body can be focused with the keyboard and shows a gold outline when it is.
+- **Footer and modal:** the notices and source links are small, muted and underlined, and turn gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character; the body can be focused with the keyboard and shows a gold outline when it is.
