@@ -3,12 +3,18 @@ import random
 
 import pytest
 from app.generator import (
+    COMFORTABLE_HIGH,
     HIGH,
     LOW,
     MAX_LEAP,
+    OPENING,
     PATTERNS,
+    PHRASE_HIGH,
+    PHRASE_LOW,
+    _contour,
     _octaves,
     _pattern_lines,
+    _phrase_points,
     _position_offset,
     _spans,
     _walk_bar,
@@ -296,12 +302,85 @@ def test_every_start_can_reach_every_target(quality):
         chord = Chord(root, quality)
         for pc in (chord.root, chord.third, chord.fifth):
             for start in _octaves(pc):
-                line, target, _ = _walk_bar(chord, start, next_pc, None, None, rng)
+                line, target, _ = _walk_bar(
+                    chord, start, _octaves(next_pc), 40, None, None, rng
+                )
                 assert line[0] == start
                 assert len(line) == 4
                 assert target % 12 == next_pc
                 assert all(LOW <= m <= HIGH for m in [*line, target])
-                half, target = _walk_half_bar(chord, start, next_pc, None, rng)
+                half, target = _walk_half_bar(
+                    chord, start, _octaves(next_pc), 40, None, rng
+                )
                 assert half[0] == start
                 assert len(half) == 2
                 assert leads_into(chord, half[1], target)
+
+
+# --- Phrases and looping ---
+
+
+@pytest.mark.parametrize("preset_id,key,seed", CASES)
+def test_line_leads_back_to_its_opening_note(preset_id, key, seed):
+    """Loop mode plays single choruses back to back, so the seam must be smooth."""
+    _, notes = lines(preset_id, key, seed, choruses=1)
+    first, last = notes[0].midi, notes[-1].midi
+    assert is_approach(last, first)
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+@pytest.mark.parametrize("key", FLAT_NAMES)
+def test_every_seed_opens_on_the_same_note(preset_id, key):
+    assert len({lines(preset_id, key, seed, 1)[1][0].midi for seed in SEEDS}) == 1
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_every_start_can_reach_any_single_target(quality):
+    """The last span has only one possible target."""
+    rng = random.Random(0)
+    for root in range(12):
+        chord = Chord(root, quality)
+        openings = range(OPENING - 6, OPENING + 7)
+        for pc in (chord.root, chord.third, chord.fifth):
+            for start, opening in itertools.product(_octaves(pc), openings):
+                _, target, _ = _walk_bar(chord, start, [opening], 40, None, None, rng)
+                assert target % 12 == opening % 12
+                if abs(start - opening) <= 20:  # further may need another octave
+                    assert target == opening
+                _, target = _walk_half_bar(chord, start, [opening], 40, None, rng)
+                assert target == opening
+
+
+def test_contour_alternates_and_returns():
+    points = _phrase_points(12, 41, random.Random(0))
+    assert len(points) == 4
+    assert points[0] == points[-1] == 41
+    assert abs(points[1] - PHRASE_HIGH) <= 2
+    assert abs(points[2] - PHRASE_LOW) <= 2
+    assert _contour(points, 0) == 41
+    assert _contour(points, 2) == pytest.approx((41 + points[1]) / 2)
+    assert _contour(points, 4) == points[1]
+    assert _contour(points, 12) == 41
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_choruses_use_the_range(preset_id):
+    high = []
+    for seed in range(120):
+        _, notes = lines(preset_id, FLAT_NAMES[seed % 12], seed)
+        for chorus in (0, 1):
+            midis = [n.midi for n in notes if n.chorus == chorus]
+            assert max(midis) - min(midis) >= 12
+        high += [n.midi > COMFORTABLE_HIGH for n in notes]
+    assert rate(high) <= 0.05
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_phrases_rise_then_fall(preset_id):
+    """Bars 4-5 sit higher than bars 8-9, where the phrases peak and bottom out."""
+    peak, trough = [], []
+    for seed in range(60):
+        _, notes = lines(preset_id, FLAT_NAMES[seed % 12], seed, choruses=1)
+        peak += [n.midi for n in notes if n.bar in (3, 4)]
+        trough += [n.midi for n in notes if n.bar in (7, 8)]
+    assert sum(peak) / len(peak) - sum(trough) / len(trough) >= 4

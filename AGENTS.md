@@ -103,6 +103,11 @@ Decisions the owner made while planning features. Some are on branches that have
 - Show it in a modal that opens from a small "Third-party notices" link at the bottom of the page. The modal scrolls and closes with an X.
 - Credit the instrument sample libraries in the modal too (branch `sample-credits`, issue #14): a separate "Instrument samples" section after the packages, with each library's name, authors, license and license text. Build it automatically from `THIRD_PARTY_LICENSES.md` and the `LICENSE` file in each samples folder, not by hand.
 
+### Walking bassline (branch `walking-bass`)
+
+- Aim for a classic, supportive style (Ray Brown, Paul Chambers): clear roots, strong chord tones, and smooth scale and chromatic runs.
+- Quarter notes only. Rhythmic embellishments (skip notes, ghost notes) could be a later feature.
+
 ### Visual style (branch `font-trial`)
 
 - Art Deco style. The title is in Fascinate Inline; labels and buttons are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).

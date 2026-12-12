@@ -23,8 +23,15 @@ T = TypeVar("T")
 
 LOW = 28  # E1, open E string
 HIGH = 55  # G3
-CENTER = 40
+OPENING = 38  # the line starts on the root nearest D2
 MAX_LEAP = 12
+BEATS_PER_BAR = 4
+
+# Phrases: the line heads for a high point, then a low one, and so on.
+PHRASE_BARS = 4
+PHRASE_LOW = 34  # Bb1
+PHRASE_HIGH = 47  # B2
+PHRASE_VARIATION = 2.0  # each point moves up or down by at most this much
 
 # Walking patterns: beats 1-3 of a four-beat span, as scale positions above the root.
 # 0 is the root, 2 the 3rd, 4 the 5th, 6 the 7th, 7 the octave; negative is below the
@@ -80,7 +87,9 @@ WEAK_BEAT_3_COST = 1.3  # a non-chord tone on beat 3
 CHORD_TONE_LEAP_COST = 0.8  # a chord tone that isn't a step from the next target
 SCALE_NOTE_COST = 0.8  # a step from the next target, in the scale but not the chord
 OUTSIDE_NOTE_COST = 2.5  # a half step from the next target, outside the scale
-REGISTER_COST = 0.1  # per semitone between the next target and CENTER
+REGISTER_COST = 0.15  # per semitone between the next target and the phrase contour
+COMFORTABLE_HIGH = 50  # D3
+HIGH_NOTE_COST = 0.5  # per semitone above COMFORTABLE_HIGH, for each note
 TEMPERATURE = 0.7  # higher picks less likely lines more often
 
 
@@ -117,6 +126,33 @@ def _spans(preset: Preset, key: str, choruses: int) -> list[Span]:
 def _octaves(pc: int) -> list[int]:
     """All MIDI notes in range with pitch class `pc`."""
     return [m for m in range(LOW, HIGH + 1) if m % 12 == pc]
+
+
+def _phrase_points(bars: int, opening: int, rng: random.Random) -> list[float]:
+    """Register to aim for at the start of each phrase, and at the end of the line.
+
+    The line starts on `opening`, and returns to it so it can loop.
+    """
+    points: list[float] = [opening]
+    for phrase in range(1, math.ceil(bars / PHRASE_BARS)):
+        goal = PHRASE_HIGH if phrase % 2 else PHRASE_LOW
+        points.append(goal + rng.uniform(-PHRASE_VARIATION, PHRASE_VARIATION))
+    return [*points, opening]
+
+
+def _contour(points: list[float], bar: float) -> float:
+    """Register to aim for at `bar`, counted from the start of the line."""
+    phrase, progress = divmod(bar / PHRASE_BARS, 1)
+    index = min(int(phrase), len(points) - 2)
+    if index < phrase:
+        return points[-1]
+    return points[index] + (points[index + 1] - points[index]) * progress
+
+
+def _register_cost(line: list[int], target: int, register: float) -> float:
+    """Cost of straying from the phrase contour, and of playing very high."""
+    too_high = sum(max(0, m - COMFORTABLE_HIGH) for m in line)
+    return REGISTER_COST * abs(target - register) + HIGH_NOTE_COST * too_high
 
 
 def _choose_target_pc(
@@ -219,14 +255,15 @@ def _pick(choices: list[T], costs: list[float], rng: random.Random) -> T:
 def _walk_bar(
     chord: Chord,
     start: int,
-    next_pc: int,
+    targets: list[int],
+    register: float,
     prev: int | None,
     prev_pattern: tuple[float, ...] | None,
     rng: random.Random,
 ) -> tuple[list[int], int, tuple[float, ...]]:
-    """Choose a four-beat bar from `start` and the octave of the next target.
+    """Choose a four-beat bar from `start`, and the next target from `targets`.
 
-    `prev` is the note before `start`. Returns the notes, the next target and the
+    `register` is the pitch the phrase is heading for, and `prev` is the note before `start`. Returns the notes, the next target and the
     pattern used.
     """
     lead_in = [] if prev is None else [prev]
@@ -237,7 +274,7 @@ def _walk_bar(
         pattern_cost = SAME_PATTERN_COST if pattern == prev_pattern else 0.0
         if opening[2] % 12 not in chord.chord_tones:
             pattern_cost += WEAK_BEAT_3_COST
-        for target in _octaves(next_pc):
+        for target in targets:
             for approach, approach_cost in _approaches(target, chord).items():
                 line = [*opening, approach]
                 if chromatic and approach != opening[2] + 1:
@@ -247,20 +284,28 @@ def _walk_bar(
                     continue
                 cost = pattern_cost + approach_cost + _line_cost(lead_in + path)
                 cost += REPEAT_COST * (len(line) - len(set(line)))
-                cost += REGISTER_COST * abs(target - CENTER)
+                cost += _register_cost(line, target, register)
                 choices.append((line, target, pattern))
                 costs.append(cost)
+    if not choices:  # a single target too far away: use its other octaves
+        targets = _octaves(targets[0] % 12)
+        return _walk_bar(chord, start, targets, register, prev, prev_pattern, rng)
     return _pick(choices, costs, rng)
 
 
 def _walk_half_bar(
-    chord: Chord, start: int, next_pc: int, prev: int | None, rng: random.Random
+    chord: Chord,
+    start: int,
+    targets: list[int],
+    register: float,
+    prev: int | None,
+    rng: random.Random,
 ) -> tuple[list[int], int]:
-    """Choose a two-beat span from `start` and the octave of the next target."""
+    """Choose a two-beat span from `start`, and the next target from `targets`."""
     lead_in = [] if prev is None else [prev]
     choices = []
     costs = []
-    for target in _octaves(next_pc):
+    for target in targets:
         for note in range(LOW, HIGH + 1):
             path = [start, note, target]
             if _contradicts(chord, note) or not _playable(path):
@@ -276,7 +321,7 @@ def _walk_half_bar(
             else:
                 continue
             cost += _line_cost(lead_in + path)
-            cost += REGISTER_COST * abs(target - CENTER)
+            cost += _register_cost([start, note], target, register)
             choices.append(([start, note], target))
             costs.append(cost)
     return _pick(choices, costs, rng)
@@ -292,8 +337,9 @@ def generate(
     spans = _spans(preset, key, choruses)
     first_chord = spans[0].chord
 
-    # Target for the very first span: root near the low-middle of the range.
-    current_target = min(_octaves(first_chord.root), key=lambda m: abs(m - 38))
+    opening = min(_octaves(first_chord.root), key=lambda m: abs(m - OPENING))
+    points = _phrase_points(choruses * preset.bars_count, opening, rng)
+    current_target = opening
     events: list[NoteEvent] = []
     pattern: tuple[float, ...] | None = None
 
@@ -302,23 +348,31 @@ def generate(
             nxt = spans[i + 1]
             force_root = nxt.bar == 0 and nxt.start_beat == 0
             next_pc = _choose_target_pc(span.chord, nxt.chord, rng, force_root)
+            targets = _octaves(next_pc)
         else:
-            # End of the last chorus: lead back to the top of the form.
-            next_pc = first_chord.root
+            # End of the last chorus: lead back to the note the line started on. In
+            # loop mode every chorus is a new line, and they all start there.
+            targets = [opening]
+        end_bar = (
+            span.chorus * preset.bars_count
+            + span.bar
+            + (span.start_beat + span.beats) / BEATS_PER_BAR
+        )
+        register = _contour(points, end_bar)
 
         prev = events[-1].midi if events else None
         if span.beats == 4:
             line, next_target, pattern = _walk_bar(
-                span.chord, current_target, next_pc, prev, pattern, rng
+                span.chord, current_target, targets, register, prev, pattern, rng
             )
         elif span.beats == 2:
             line, next_target = _walk_half_bar(
-                span.chord, current_target, next_pc, prev, rng
+                span.chord, current_target, targets, register, prev, rng
             )
         else:
             line = [current_target]
             next_target = min(
-                _octaves(next_pc), key=lambda m: abs(m - line[0]) or MAX_LEAP
+                targets, key=lambda m: abs(m - current_target) or MAX_LEAP
             )
 
         for offset, midi in enumerate(line):

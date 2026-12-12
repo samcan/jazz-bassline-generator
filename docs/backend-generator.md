@@ -18,7 +18,7 @@ generate(preset, key, choruses=1, seed=None) -> list[NoteEvent]
 |---|---|---|
 | `LOW` | 28 (E1) | Lowest note: the open E string of a double bass |
 | `HIGH` | 55 (G3) | Highest note |
-| `CENTER` | 40 (E2) | Where the line is gently pulled back toward |
+| `COMFORTABLE_HIGH` | 50 (D3) | Notes above this are allowed but discouraged |
 | `MAX_LEAP` | 12 | No interval between consecutive notes is larger than an octave |
 
 ## How a line is built
@@ -53,7 +53,8 @@ Every pattern that fits is combined with every octave of the next target and eve
 | `REPEAT_COST` | Discourages hearing a pitch twice in a bar |
 | `SAME_PATTERN_COST` | Discourages using the same pattern as the previous four-beat bar |
 | `WEAK_BEAT_3_COST` | Favors a chord tone on beat 3 |
-| `REGISTER_COST` | Pulls the next target toward `CENTER` |
+| `REGISTER_COST` | Pulls the next target toward the [phrase contour](#phrases) |
+| `HIGH_NOTE_COST` | Discourages notes above `COMFORTABLE_HIGH` |
 
 One combination is then picked at random, favoring low costs. `TEMPERATURE` sets how strongly: lower is more predictable, higher is more varied. All of these are constants at the top of the file, so they can be tuned by ear.
 
@@ -72,7 +73,15 @@ Beat 2 is either a chord tone or a step from the next target. Every choice is co
 
 Just the target. The next target goes in the nearest octave.
 
-The very first target is the first chord's root in the octave closest to MIDI 38 (D2).
+## Phrases
+
+The line has a shape longer than one bar. Every four bars (`PHRASE_BARS`) it heads for a new point: a high one around B2 (`PHRASE_HIGH`), then a low one around Bb1 (`PHRASE_LOW`), and so on, each moved up or down a little at random (`_phrase_points`). `_contour` draws a straight line between the points, and `REGISTER_COST` pulls each new target toward it.
+
+### Opening note and looping
+
+The very first target, the **opening note**, is the first chord's root in the octave closest to MIDI 38 (D2). It depends only on the preset and key, not on the seed.
+
+The last bar leads back to that exact note. In loop mode the app fetches one chorus at a time, each a new line, so this makes every chorus join smoothly to the next. If the opening note is too far away to reach in the last bar, the line leads to the same note in another octave; this needs a drop of more than 20 semitones over a minor or diminished chord, which the current presets never have.
 
 ## Rules the output follows
 
@@ -84,7 +93,8 @@ The generator tests check these on every preset, in several keys and seeds:
 - At least 35% of four-beat bars go steadily up or down, at most 10% repeat a pitch, and at least 85% have a chord tone on beat 3.
 - The line changes direction on at most 45% of its moves.
 - A note outside the chord's scale on beat 3 is always a passing note in a rising half-step run.
-- Every chorus starts on the root of the first chord.
+- Every chorus starts on the root of the first chord, and the last note of the line approaches the opening note.
+- Every chorus spans at least an octave, the line rises and falls with the phrase contour, and at most 5% of notes are above D3.
 - Beat 4 of a four-beat span approaches the next note: chromatically, by a scale step, or from its 5th.
 - Beat 2 of a two-beat span is a chord tone or a step from the next note.
 - There is never a major 3rd over a minor or diminished chord.

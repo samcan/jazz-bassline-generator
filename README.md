@@ -139,6 +139,7 @@ venv/bin/python scripts/prepare_samples.py
 
 - Each chord in a bar is a span.
 - Beat 1 of a span is a chord tone, usually the root.
-- The last beat approaches the next chord's target note: chromatically, by a scale step, or from its 5th.
-- Beats in between walk through chord and scale tones.
+- A four-beat chord follows a walking pattern such as 1–2–3 or 8–7–5, and its last beat approaches the next chord's target note: chromatically, by a scale step, or from its 5th.
+- With two chords in a bar, the second beat of each is a chord tone or a step into the next chord.
+- The line rises and falls over four-bar phrases, and the last bar leads back to the opening note so it loops smoothly.
 - Notes stay between E1 and G3, and the line never repeats a note across a bar line.
