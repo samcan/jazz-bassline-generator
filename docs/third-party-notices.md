@@ -24,8 +24,8 @@ The list is built automatically, so it stays correct when dependencies are added
   ],
   "samples": [
     {
-      "library": "Black and Blue Basses",
-      "authors": "Karoryfer Samples",
+      "library": "Meatbass",
+      "authors": "Karoryfer Lecolds",
       "license": "CC0 1.0 Universal",
       "folder": "bass",
       "licenseText": "Creative Commons Legal Code\n\nCC0 1.0 Universal …"

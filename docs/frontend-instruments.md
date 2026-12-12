@@ -11,16 +11,16 @@ Pure data and helpers, with no Tone.js, describing the files in `frontend/public
 | `SAMPLE_BASE_URL` | `/samples/`, the `baseUrl` of every sampler |
 | `noteName(midi)` | MIDI number to a note name with flats, e.g. 34 → `Bb1` |
 | `BASS_LOW_MIDI`, `BASS_HIGH_MIDI` | 28 and 55: E1 to G3, the range the bassline generator uses |
-| `BASS_SAMPLE_NOTES` | Every sounding note in that range, 28 notes |
+| `BASS_SAMPLE_NOTES` | The sounding notes that were recorded: 10, every third semitone from Eb1 to Gb3 |
+| `BASS_TAKES` | `[1, 2, 3, 4]`: the recordings of each note |
 | `BASS_FILE_OCTAVE_OFFSET` | 1: the files are named by written pitch, an octave above how the bass sounds |
 | `SampleFormat`, `SAMPLE_FORMATS` | `'mp3' \| 'ogg'`: every sample exists in both encodings |
-| `bassSampleUrls(format)` | `Tone.Sampler` url map for the notes: sounding note → file, e.g. `E1` → `bass/E2.mp3` |
-| `bassReleaseUrls(format)` | The same for the release noises, e.g. `E1` → `bass/release/E2.mp3` |
+| `bassSampleUrls(format, take)` | `Tone.Sampler` url map for one take: sounding note → file, e.g. `Eb1` → `bass/rr1/Eb2.mp3` |
 | `DRUM_SAMPLES`, `DRUM_NOTES` | Each drum's file without the extension, and the sampler note it's mapped to (ride `C4`, ride skip `D4`, hi-hat `E4`, kick `F4`) |
 | `drumSampleUrls(format)` | `Tone.Sampler` url map for the whole kit |
 | `FORMAT_PROBE`, `PROBE_ONSET_MS` | The file decoded to check MP3 timing (`drums/hihat`), and where its attack should be (2 ms) |
 
-The bass has a sample for every semitone, so Tone.js never pitch-shifts a note.
+Every note in the range is at most a semitone from a recorded one, and Tone.js shifts the nearest recording to play it.
 
 ## Sample format (`format.ts`)
 
@@ -46,12 +46,9 @@ interface DrumKit   { kind: 'samples' | 'synth'; hit(drum, time, velocity, skip?
 
 ### Sampled bass
 
-`loadSampledBass(output, format)` loads two samplers at once:
+`loadSampledBass(output, format)` loads four samplers at once, one for each take of the notes. Each call to `play` uses the next one in turn, so a repeated note doesn't sound identical. A note is played with `triggerAttackRelease` for its duration, then fades over `BASS_RELEASE` (0.08 s) so notes end cleanly.
 
-- **Notes:** each note is played with `triggerAttackRelease` for its duration, then fades over `BASS_RELEASE` (0.08 s) so notes end cleanly.
-- **Release noises:** the sound of the finger lifting off the string. When a note ends, its release noise starts, at gain `RELEASE_NOISE_GAIN` (0.3) whatever the note's velocity. The note's end time comes from `Tone.Time(duration).toSeconds()`.
-
-If either sampler fails, the other is disposed and the promise rejects, so the engine falls back to the synth bass.
+If any of the samplers fails, the others are disposed and the promise rejects, so the engine falls back to the synth bass.
 
 ### Sampled drums
 

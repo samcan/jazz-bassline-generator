@@ -20,10 +20,14 @@ export function noteName(midi: number): string {
 export const BASS_LOW_MIDI = 28
 export const BASS_HIGH_MIDI = 55
 
-/** Sounding notes we have bass samples for: every semitone of the range, so none are pitch-shifted. */
-export const BASS_SAMPLE_NOTES: readonly string[] = Array.from({ length: BASS_HIGH_MIDI - BASS_LOW_MIDI + 1 }, (_, i) =>
-  noteName(BASS_LOW_MIDI + i),
-)
+/**
+ * Sounding notes we have bass samples for: every third semitone, Eb1 to Gb3.
+ * Tone.Sampler plays the notes in between by shifting the nearest one a semitone.
+ */
+export const BASS_SAMPLE_NOTES: readonly string[] = Array.from({ length: 10 }, (_, i) => noteName(27 + 3 * i))
+
+/** Recordings of every note, played in turn so that a repeated note doesn't sound identical. */
+export const BASS_TAKES: readonly number[] = [1, 2, 3, 4]
 
 /** The bass files are named by written pitch, an octave above how they sound. */
 export const BASS_FILE_OCTAVE_OFFSET = 1
@@ -36,20 +40,10 @@ function shiftOctave(note: string, octaves: number): string {
   return `${m[1]}${Number(m[2]) + octaves}`
 }
 
-/** Tone.Sampler url map: sounding note -> file, e.g. { E1: 'bass/E2.mp3', ... }. */
-export function bassSampleUrls(format: SampleFormat): Record<string, string> {
+/** Tone.Sampler url map for one take: sounding note -> file, e.g. { Eb1: 'bass/rr1/Eb2.mp3', ... }. */
+export function bassSampleUrls(format: SampleFormat, take: number): Record<string, string> {
   return Object.fromEntries(
-    BASS_SAMPLE_NOTES.map((n) => [n, `bass/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}.${format}`]),
-  )
-}
-
-/**
- * Tone.Sampler url map for the release noises (the finger lifting off the
- * string), one per note: sounding note -> file, e.g. { E1: 'bass/release/E2.mp3', ... }.
- */
-export function bassReleaseUrls(format: SampleFormat): Record<string, string> {
-  return Object.fromEntries(
-    BASS_SAMPLE_NOTES.map((n) => [n, `bass/release/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}.${format}`]),
+    BASS_SAMPLE_NOTES.map((n) => [n, `bass/rr${take}/${shiftOctave(n, BASS_FILE_OCTAVE_OFFSET)}.${format}`]),
   )
 }
 

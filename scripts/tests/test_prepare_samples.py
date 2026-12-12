@@ -7,10 +7,9 @@ from prepare_samples import (
     BASS_FADE_SECONDS,
     BASS_FILES,
     BASS_MAX_SECONDS,
-    BASS_RELEASE_FILES,
-    BASS_RELEASE_SOURCE_DIR,
+    BASS_SOUNDING_MIDI,
     BASS_SOURCE_DIR,
-    BASS_WRITTEN_NOTES,
+    BASS_TAKES,
     DRUM_FILES,
     DRUM_SOURCE_DIR,
     ENCODINGS,
@@ -185,9 +184,6 @@ def make_assets(root: Path):
         write_source(
             root / BASS_SOURCE_DIR / src, hit(BASS_RATE, 15, seconds=3), BASS_RATE
         )
-    for src in BASS_RELEASE_FILES.values():
-        noise = np.random.default_rng(1).uniform(-0.1, 0.1, (BASS_RATE // 4, 1))
-        write_source(root / BASS_RELEASE_SOURCE_DIR / src, noise, BASS_RATE)
     for src in DRUM_FILES.values():
         write_source(
             root / DRUM_SOURCE_DIR / src,
@@ -203,19 +199,19 @@ def prepared(tmp_path_factory):
     root = tmp_path_factory.mktemp("prep")
     assets, out = root / "assets", root / "out"
     make_assets(assets)
-    (out / "bass").mkdir(parents=True)
-    (out / "bass" / "E2.wav").write_bytes(b"old")  # left from an earlier run
+    (out / "bass" / "release").mkdir(parents=True)
+    for old in ("E2.wav", "release/E2.wav"):  # left from an earlier run
+        (out / "bass" / old).write_bytes(b"old")
     return assets, out, prepare(assets, out)
 
 
 def test_prepare_writes_mp3_and_ogg_for_every_sample(prepared):
     _, out, summary = prepared
-    assert len(summary) == 28 + 28 + 4 + 2
-    stems = (
-        [out / "bass" / n for n in BASS_FILES]
-        + [out / "bass" / "release" / n for n in BASS_RELEASE_FILES]
-        + [out / "drums" / n for n in DRUM_FILES]
-    )
+    assert len(summary) == 40 + 4 + 2
+    stems = [
+        *(out / "bass" / n for n in BASS_FILES),
+        *(out / "drums" / n for n in DRUM_FILES),
+    ]
     for stem in stems:
         for ext in ENCODINGS:
             assert stem.with_name(f"{stem.name}.{ext}").is_file()
@@ -230,7 +226,7 @@ def test_prepare_removes_old_audio_files(prepared):
 def test_prepare_trims_and_shortens_bass_notes(prepared):
     _, out, _ = prepared
     for ext in ENCODINGS:
-        data, rate = read_audio(out / "bass" / f"E2.{ext}")
+        data, rate = read_audio(out / "bass" / "rr1" / f"Eb2.{ext}")
         assert len(data) == int(rate * BASS_MAX_SECONDS)
         assert abs(onset_ms(data, rate) - 2.0) <= 1.0
         assert np.abs(data[-50:]).max() < 0.01  # faded out
@@ -243,13 +239,6 @@ def test_prepare_trims_drums(prepared):
             data, rate = read_audio(out / "drums" / f"{name}.{ext}")
             assert (rate, data.shape[1]) == (DRUM_RATE, 2)
             assert abs(onset_ms(data, rate) - 2.0) <= 1.0
-
-
-def test_prepare_keeps_release_noises_whole(prepared):
-    _, out, _ = prepared
-    for ext in ENCODINGS:
-        data, rate = read_audio(out / "bass" / "release" / f"E2.{ext}")
-        assert (rate, len(data)) == (BASS_RATE, BASS_RATE // 4)
 
 
 def test_prepare_copies_licenses(prepared):
@@ -287,7 +276,7 @@ def test_main_success(tmp_path, capsys):
     assets = tmp_path / "assets"
     make_assets(assets)
     assert main(["--assets", str(assets), "--out", str(tmp_path / "o")]) == 0
-    assert "Wrote 60 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
+    assert "Wrote 44 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
 
 
 # --- what the app uses -------------------------------------------------------
@@ -300,21 +289,19 @@ def test_written_note_names_use_flats():
     assert written_note(67) == "G4"
 
 
-def test_bass_is_darkblack_mf_every_semitone_e2_to_g4():
+def test_bass_is_meatbass_medium_with_four_takes():
     # docs/instrument-samples.md, "Bass"
-    assert len(BASS_WRITTEN_NOTES) == 28
-    assert (BASS_WRITTEN_NOTES[0], BASS_WRITTEN_NOTES[-1]) == ("E2", "G4")
-    assert BASS_FILES["E2"] == "darkblack_e2_mf_rr1.wav"
-    assert BASS_FILES["Bb2"] == "darkblack_bb2_mf_rr1.wav"
+    assert BASS_TAKES == (1, 2, 3, 4)
+    assert len(BASS_FILES) == 40
+    assert BASS_FILES["rr1/Eb2"] == "eb1_vl3_rr1.wav"
+    assert BASS_FILES["rr4/Gb4"] == "gb3_vl3_rr4.wav"
     assert all("#" not in n for n in BASS_FILES)
-    assert len(BASS_FILES) == 28
     assert (BASS_MAX_SECONDS, BASS_FADE_SECONDS) == (2.5, 0.2)
 
 
-def test_bass_release_noises_match_the_notes():
-    assert list(BASS_RELEASE_FILES) == list(BASS_FILES)
-    assert BASS_RELEASE_FILES["E2"] == "darkblack_e2_rel_rr1.wav"
-    assert BASS_RELEASE_FILES["Bb2"] == "darkblack_bb2_rel_rr1.wav"
+def test_every_walking_note_is_within_a_semitone_of_a_sample():
+    for midi in range(28, 56):
+        assert min(abs(midi - s) for s in BASS_SOUNDING_MIDI) <= 1
 
 
 def test_drum_files_are_the_chosen_setup():

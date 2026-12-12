@@ -6,7 +6,6 @@ import pytest
 import soundfile
 from prepare_samples import (
     BASS_FILES,
-    BASS_RELEASE_FILES,
     DRUM_FILES,
     ENCODINGS,
     find_onset,
@@ -42,23 +41,12 @@ def test_bass_sample_format_and_trim(name, ext):
 
 
 @pytest.mark.parametrize("ext", EXTS)
-@pytest.mark.parametrize("name", sorted(BASS_RELEASE_FILES))
-def test_bass_release_noise_format(name, ext):
-    info = soundfile.info(str(SAMPLES / "bass" / "release" / f"{name}{ext}"))
-    assert (info.channels, info.samplerate) == (1, 44100)
-    assert 0.5 < info.duration < 2.0
-
-
-@pytest.mark.parametrize("ext", EXTS)
-def test_bass_release_noises_match_the_notes(ext):
-    found = (SAMPLES / "bass" / "release").glob(f"*{ext}")
-    assert sorted(f.stem for f in found) == sorted(BASS_FILES)
-
-
-@pytest.mark.parametrize("ext", EXTS)
-def test_bass_has_28_written_pitch_notes(ext):
-    found = (SAMPLES / "bass").glob(f"*{ext}")
-    assert sorted(f.stem for f in found) == sorted(BASS_FILES)
+def test_bass_has_four_takes_of_ten_notes_and_nothing_else(ext):
+    bass = SAMPLES / "bass"
+    found = sorted(
+        f.relative_to(bass).with_suffix("").as_posix() for f in bass.rglob(f"*{ext}")
+    )
+    assert found == sorted(BASS_FILES)
 
 
 @pytest.mark.parametrize("ext", EXTS)
@@ -83,8 +71,7 @@ def test_third_party_licenses_credits_both_libraries():
         "Virtuosity Drums v0.925",
         "Versilian Studios LLC",
         "Karoryfer Lecolds",
-        "Black and Blue Basses",
-        "Karoryfer Samples",
+        "Meatbass",
         "CC0 1.0",
     ):
         assert needle in text
