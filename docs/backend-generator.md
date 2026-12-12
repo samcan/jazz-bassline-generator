@@ -43,11 +43,15 @@ Beat 4 is an **approach note** into the next target: a half step below or above 
 
 No approach note, in spans of any length, is the major 3rd of a minor or diminished chord (E natural over Cm7), because it contradicts the chord.
 
+On a blues (a preset with `blues=True`), the patterns in `BLUE_PATTERNS` are available too. Beat 2 is a **blue note**, the chord's b3 or #4, and beat 3 always resolves it by a half step: `F Ab A`, `F B C`, `C B Bb`. Blue notes on beat 2 come only from these patterns. They are relative to each chord, so the b3 always leans on that chord's own 3rd or 2nd; over C7 it's Eb. `BLUE_NOTE_COST` sets how often they appear: about one four-beat bar in five at 0, less often if it's higher.
+
 Every pattern that fits is combined with every octave of the next target and every approach note. Combinations that leave the range, leap more than an octave or repeat a note back to back are dropped. The rest are scored as a whole, and a lower cost is better:
 
 | Cost | Why |
 |---|---|
-| `LEAP_COST` | Steps are free, and larger intervals cost more; an octave costs less than a 6th or 7th |
+| `LEAP_COST` | Steps are free. 3rds and 4ths cost little, 5ths and octaves a bit more, and tritones, 6ths and 7ths the most |
+| `LEAP_RECOVERY` | Takes some cost off when a leap of a 4th or more is followed by a step back the other way |
+| `BLUE_NOTE_COST` | Sets how often blue-note patterns are used |
 | `REVERSAL_COST` | Keeps the line going in one direction, including across the bar line |
 | `UNRECOVERED_COST` | Discourages two large moves in a row in the same direction |
 | `REPEAT_COST` | Discourages hearing a pitch twice in a bar |
@@ -88,11 +92,12 @@ The last bar leads back to that exact note. In loop mode the app fetches one cho
 The generator tests check these on every preset, in several keys and seeds:
 
 - Every note is within E1–G3.
-- No interval is larger than an octave, and at least 75% of the motion is 5 semitones or less. Moves of a 5th or more are at most 5% on the blues and 8% on Rhythm Changes.
+- No interval is larger than an octave, and at least 75% of the motion is 5 semitones or less. At least 10% of moves are a 4th or more, and 3–10% are a 5th or more.
 - Beat 1 of every span is a chord tone: the root on at least 85% of new chords, and on 35–65% of repeated chords.
 - At least 35% of four-beat bars go steadily up or down, at most 10% repeat a pitch, and at least 85% have a chord tone on beat 3.
 - The line changes direction on at most 45% of its moves.
 - A note outside the chord's scale on beat 3 is always a passing note in a rising half-step run.
+- On the blues, 10–30% of four-beat bars have a blue note on beat 2, always from a blue-note pattern and resolved by a half step. Rhythm Changes has none.
 - Every chorus starts on the root of the first chord, and the last note of the line approaches the opening note.
 - Every chorus spans at least an octave, the line rises and falls with the phrase contour, and at most 5% of notes are above D3.
 - Beat 4 of a four-beat span approaches the next note: chromatically, by a scale step, or from its 5th.

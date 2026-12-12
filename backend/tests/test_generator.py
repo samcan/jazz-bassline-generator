@@ -3,6 +3,7 @@ import random
 
 import pytest
 from app.generator import (
+    BLUE_PATTERNS,
     COMFORTABLE_HIGH,
     HIGH,
     LOW,
@@ -148,14 +149,15 @@ def test_no_major_third_over_minor_chords():
             idx += span.beats
 
 
-@pytest.mark.parametrize("preset_id,limit", [("blues-f", 0.05), ("rhythm-bb", 0.08)])
-def test_few_large_leaps(preset_id, limit):
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_some_leaps_but_not_too_many(preset_id):
     preset = get_preset(preset_id)
-    leaps = []
+    moves = []
     for seed in range(100):
         notes = generate(preset, preset.default_key, choruses=2, seed=seed)
-        leaps += [abs(b.midi - a.midi) >= 7 for a, b in itertools.pairwise(notes)]
-    assert rate(leaps) <= limit
+        moves += [abs(b.midi - a.midi) for a, b in itertools.pairwise(notes)]
+    assert rate(m >= 5 for m in moves) >= 0.10  # a 4th or more
+    assert 0.03 <= rate(m >= 7 for m in moves) <= 0.10  # a 5th or more
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)
@@ -384,3 +386,38 @@ def test_phrases_rise_then_fall(preset_id):
         peak += [n.midi for n in notes if n.bar in (3, 4)]
         trough += [n.midi for n in notes if n.bar in (7, 8)]
     assert sum(peak) / len(peak) - sum(trough) / len(trough) >= 4
+
+
+# --- Blue notes ---
+
+
+def blue_bars(preset_id):
+    """Four-beat bars whose beat 2 is outside the chord's scale."""
+    bars = list(four_beat_bars(preset_id))
+    return bars, [(c, b) for c, b, _ in bars if b[1] % 12 not in c.scale]
+
+
+def test_blues_has_some_blue_notes():
+    bars, blue = blue_bars("blues-f")
+    assert 0.10 <= len(blue) / len(bars) <= 0.30
+
+
+def test_blue_notes_belong_to_a_pattern_and_resolve():
+    """Every one is the chord's b3 or #4, moving a half step to beat 3."""
+    _, blue = blue_bars("blues-f")
+    blue_shapes = set()
+    for chord, bar in blue:
+        assert (bar[1] - chord.root) % 12 in (3, 6)
+        assert abs(bar[2] - bar[1]) == 1
+        assert bar[2] % 12 in chord.scale
+        blue_lines = [
+            n for p, n in _pattern_lines(chord, bar[0], True) if p in BLUE_PATTERNS
+        ]
+        assert bar[:3] in blue_lines
+        blue_shapes.add((bar[1] - chord.root) % 12)
+    assert blue_shapes == {3, 6}
+
+
+def test_only_the_blues_has_blue_notes():
+    _, blue = blue_bars("rhythm-bb")
+    assert not blue

@@ -106,6 +106,8 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Walking bassline (branch `walking-bass`)
 
 - Aim for a classic, supportive style (Ray Brown, Paul Chambers): clear roots, strong chord tones, and smooth scale and chromatic runs.
+- Mostly smooth, but with some leaps, so it isn't too smooth.
+- On the blues, use blue notes, but only as part of a walking pattern.
 - Quarter notes only. Rhythmic embellishments (skip notes, ghost notes) could be a later feature.
 
 ### Visual style (branch `font-trial`)

@@ -53,6 +53,11 @@ PATTERNS: tuple[tuple[float, float, float], ...] = (
     (0, 4, 2),
     (0, 2, 1),
     (0, -3, -1),
+    # From the root, with a leap
+    (0, 7, 6),
+    (0, 7, 4),
+    (0, -3, 2),
+    (0, 5, 4),
     # From the 3rd
     (2, 3, 4),
     (2, 3, 3.5),
@@ -68,6 +73,23 @@ PATTERNS: tuple[tuple[float, float, float], ...] = (
     (4, 3, 2),
     (4, 2, 0),
     (4, 2, 1),
+    # From the 3rd or 5th, with a leap
+    (2, 6, 4),
+    (2, -3, 0),
+    (4, 0, 2),
+    (4, 0, 1),
+)
+
+# Extra patterns for a blues. Beat 2 is a blue note, the chord's b3 (1.5) or #4 (3.5),
+# and beat 3 resolves it by a half step.
+BLUE_PATTERNS: tuple[tuple[float, float, float], ...] = (
+    (0, 1.5, 2),
+    (0, 3.5, 4),
+    (0, -3.5, -3),
+    (2, 1.5, 1),
+    (2, 3.5, 4),
+    (4, 3.5, 3),
+    (4, 1.5, 2),
 )
 
 # Chance of starting a span on the root, 3rd or 5th.
@@ -77,8 +99,10 @@ DIM_RESOLUTION_RATE = 0.8
 
 # Scoring: each is a cost, and lower totals are more likely to be picked.
 # Cost of moving by 0, 1, 2 ... 12 semitones.
-LEAP_COST = (9.0, 0.0, 0.0, 0.4, 0.5, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0, 2.5)
+LEAP_COST = (9.0, 0.0, 0.0, 0.2, 0.2, 0.3, 1.5, 0.7, 2.0, 2.0, 3.0, 4.0, 1.2)
 REVERSAL_COST = 0.8  # changing direction
+LEAP_RECOVERY = 0.6  # taken off when a leap of 5+ is followed by a step back
+BLUE_NOTE_COST = 0.0  # a pattern from BLUE_PATTERNS
 REPEAT_COST = 4.0  # a pitch heard twice in the same bar
 UNRECOVERED_COST = 1.5  # a leap followed by another move of 5+ the same way
 SAME_PATTERN_COST = 1.2  # the previous bar's pattern again
@@ -214,11 +238,11 @@ def _position_offset(chord: Chord, position: float) -> int | None:
 
 
 def _pattern_lines(
-    chord: Chord, start: int
+    chord: Chord, start: int, blues: bool = False
 ) -> list[tuple[tuple[float, ...], list[int]]]:
     """Every pattern that fits `chord` from the chord tone `start`, with its notes."""
     lines = []
-    for pattern in PATTERNS:
+    for pattern in PATTERNS + BLUE_PATTERNS if blues else PATTERNS:
         offsets = [_position_offset(chord, p) for p in pattern]
         if None in offsets or (chord.root + offsets[0] - start) % 12:
             continue
@@ -233,6 +257,8 @@ def _line_cost(notes: list[int]) -> float:
     for a, b in itertools.pairwise(moves):
         if a * b < 0:
             cost += REVERSAL_COST
+            if abs(a) >= 5 and abs(b) <= 2:
+                cost -= LEAP_RECOVERY
         elif abs(a) >= 5 and abs(b) >= 5:
             cost += UNRECOVERED_COST
     return cost
@@ -260,6 +286,7 @@ def _walk_bar(
     prev: int | None,
     prev_pattern: tuple[float, ...] | None,
     rng: random.Random,
+    blues: bool = False,
 ) -> tuple[list[int], int, tuple[float, ...]]:
     """Choose a four-beat bar from `start`, and the next target from `targets`.
 
@@ -269,9 +296,11 @@ def _walk_bar(
     lead_in = [] if prev is None else [prev]
     choices = []
     costs = []
-    for pattern, opening in _pattern_lines(chord, start):
+    for pattern, opening in _pattern_lines(chord, start, blues):
         chromatic = pattern[2] % 1 != 0
         pattern_cost = SAME_PATTERN_COST if pattern == prev_pattern else 0.0
+        if pattern in BLUE_PATTERNS:
+            pattern_cost += BLUE_NOTE_COST
         if opening[2] % 12 not in chord.chord_tones:
             pattern_cost += WEAK_BEAT_3_COST
         for target in targets:
@@ -289,7 +318,9 @@ def _walk_bar(
                 costs.append(cost)
     if not choices:  # a single target too far away: use its other octaves
         targets = _octaves(targets[0] % 12)
-        return _walk_bar(chord, start, targets, register, prev, prev_pattern, rng)
+        return _walk_bar(
+            chord, start, targets, register, prev, prev_pattern, rng, blues
+        )
     return _pick(choices, costs, rng)
 
 
@@ -363,7 +394,14 @@ def generate(
         prev = events[-1].midi if events else None
         if span.beats == 4:
             line, next_target, pattern = _walk_bar(
-                span.chord, current_target, targets, register, prev, pattern, rng
+                span.chord,
+                current_target,
+                targets,
+                register,
+                prev,
+                pattern,
+                rng,
+                preset.blues,
             )
         elif span.beats == 2:
             line, next_target = _walk_half_bar(
