@@ -2,7 +2,7 @@
 
 Each chord entry in a bar is a "span". For every span:
   * beat 1 is a target chord tone (usually the root),
-  * the last beat approaches the next span's target (chromatic, scale step or dominant),
+  * the last beat leads into the next span's target,
   * four-beat spans follow a walking pattern. Every pattern is combined with every way
     into the next target, each result is scored as a whole, and one is picked at random,
     favoring the best scores.
@@ -14,9 +14,12 @@ import itertools
 import math
 import random
 from dataclasses import dataclass
+from typing import TypeVar
 
 from .presets import Preset, chords_in_key
 from .theory import Chord
+
+T = TypeVar("T")
 
 LOW = 28  # E1, open E string
 HIGH = 55  # G3
@@ -60,6 +63,11 @@ PATTERNS: tuple[tuple[float, float, float], ...] = (
     (4, 2, 1),
 )
 
+# Chance of starting a span on the root, 3rd or 5th.
+NEW_CHORD_TARGETS = (0.90, 0.06, 0.04)
+REPEATED_CHORD_TARGETS = (0.50, 0.25, 0.25)  # the same chord again
+DIM_RESOLUTION_RATE = 0.8
+
 # Scoring: each is a cost, and lower totals are more likely to be picked.
 # Cost of moving by 0, 1, 2 ... 12 semitones.
 LEAP_COST = (9.0, 0.0, 0.0, 0.4, 0.5, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0, 2.5)
@@ -68,6 +76,10 @@ REPEAT_COST = 4.0  # a pitch heard twice in the same bar
 UNRECOVERED_COST = 1.5  # a leap followed by another move of 5+ the same way
 SAME_PATTERN_COST = 1.2  # the previous bar's pattern again
 WEAK_BEAT_3_COST = 1.3  # a non-chord tone on beat 3
+# Beat 2 of a two-beat span. A chord tone a step from the next target costs nothing.
+CHORD_TONE_LEAP_COST = 0.8  # a chord tone that isn't a step from the next target
+SCALE_NOTE_COST = 0.8  # a step from the next target, in the scale but not the chord
+OUTSIDE_NOTE_COST = 2.5  # a half step from the next target, outside the scale
 REGISTER_COST = 0.1  # per semitone between the next target and CENTER
 TEMPERATURE = 0.7  # higher picks less likely lines more often
 
@@ -107,61 +119,27 @@ def _octaves(pc: int) -> list[int]:
     return [m for m in range(LOW, HIGH + 1) if m % 12 == pc]
 
 
-def _place_target(pc: int, prev: int, rng: random.Random) -> int:
-    """Pick an octave for `pc` near `prev`, pulled gently toward the middle of the range."""
-    below = [m for m in _octaves(pc) if m <= prev]
-    above = [m for m in _octaves(pc) if m > prev]
-    candidates = ([max(below)] if below else []) + ([min(above)] if above else [])
-
-    def score(m: int) -> float:
-        return abs(m - prev) + 0.35 * abs(m - CENTER) + rng.uniform(0, 3)
-
-    return min(candidates, key=score)
-
-
-def _choose_target_pc(chord: Chord, rng: random.Random, force_root: bool) -> int:
+def _choose_target_pc(
+    prev: Chord, chord: Chord, rng: random.Random, force_root: bool
+) -> int:
+    """Pick the chord tone that starts `chord`, coming from `prev`."""
     if force_root:
         return chord.root
-    r = rng.random()
-    if r < 0.75:
-        return chord.root
-    if r < 0.9:
-        return chord.third
-    return chord.fifth
+    # A passing diminished chord resolves up a half step: Edim7 to F, the 5th of Bb6.
+    resolution = (prev.root + 1) % 12
+    if (
+        prev.quality == "dim7"
+        and resolution in (chord.third, chord.fifth)
+        and rng.random() < DIM_RESOLUTION_RATE
+    ):
+        return resolution
+    weights = REPEATED_CHORD_TARGETS if prev == chord else NEW_CHORD_TARGETS
+    return rng.choices((chord.root, chord.third, chord.fifth), weights=weights)[0]
 
 
-def _choose_approach(
-    target: int, chord: Chord, avoid: int | None, near: int, rng: random.Random
-) -> int:
-    """Pick the note that leads into `target` on the last beat of a span.
-
-    `avoid` is a note the approach must not repeat; `near` is the previous note,
-    which the approach must stay within MAX_LEAP of.
-    """
-    options: list[tuple[int, float]] = [(target - 1, 3.0), (target + 1, 2.0)]
-    # Scale step: nearest scale tones of the current chord 1-2 semitones away.
-    for step in (-2, -1, 1, 2):
-        if (target + step) % 12 in chord.scale:
-            options.append((target + step, 1.25))
-    # Dominant approach: the target's 5th, above or below.
-    options.append((target + 7, 0.75))
-    options.append((target - 5, 0.75))
-
-    valid = [
-        (m, w)
-        for m, w in options
-        if LOW <= m <= HIGH and m != avoid and abs(m - near) <= MAX_LEAP
-    ]
-    if not valid:
-        valid = [
-            (m, 1.0)
-            for m in (target - 1, target + 1)
-            if LOW <= m <= HIGH and m != avoid
-        ]
-    if not valid:  # last resort: chromatic in range
-        valid = [(target + 1 if target < HIGH else target - 1, 1.0)]
-    notes, weights = zip(*valid, strict=True)
-    return rng.choices(notes, weights=weights)[0]
+def _contradicts(chord: Chord, midi: int) -> bool:
+    """Whether a note is the major 3rd of a minor or diminished chord."""
+    return (chord.third - chord.root) % 12 == 3 and (midi - chord.root) % 12 == 4
 
 
 def _approaches(target: int, chord: Chord) -> dict[int, float]:
@@ -170,7 +148,7 @@ def _approaches(target: int, chord: Chord) -> dict[int, float]:
     for step in (-2, 2):
         if (target + step) % 12 in chord.scale:
             options[target + step] = 0.4
-    return options
+    return {m: cost for m, cost in options.items() if not _contradicts(chord, m)}
 
 
 def _position_offset(chord: Chord, position: float) -> int | None:
@@ -224,6 +202,20 @@ def _line_cost(notes: list[int]) -> float:
     return cost
 
 
+def _playable(path: list[int]) -> bool:
+    """In range, with no repeated notes and no leap over an octave."""
+    return all(LOW <= m <= HIGH for m in path) and all(
+        0 < abs(a - b) <= MAX_LEAP for a, b in itertools.pairwise(path)
+    )
+
+
+def _pick(choices: list[T], costs: list[float], rng: random.Random) -> T:
+    """Pick one choice at random, favoring the lowest costs."""
+    best = min(costs)
+    weights = [math.exp((best - c) / TEMPERATURE) for c in costs]
+    return rng.choices(choices, weights=weights)[0]
+
+
 def _walk_bar(
     chord: Chord,
     start: int,
@@ -250,21 +242,44 @@ def _walk_bar(
                 line = [*opening, approach]
                 if chromatic and approach != opening[2] + 1:
                     continue
-                if not all(LOW <= m <= HIGH for m in line):
-                    continue
                 path = [*line, target]
-                if any(
-                    a == b or abs(a - b) > MAX_LEAP for a, b in itertools.pairwise(path)
-                ):
+                if not _playable(path):
                     continue
                 cost = pattern_cost + approach_cost + _line_cost(lead_in + path)
                 cost += REPEAT_COST * (len(line) - len(set(line)))
                 cost += REGISTER_COST * abs(target - CENTER)
                 choices.append((line, target, pattern))
                 costs.append(cost)
-    best = min(costs)
-    weights = [math.exp((best - c) / TEMPERATURE) for c in costs]
-    return rng.choices(choices, weights=weights)[0]
+    return _pick(choices, costs, rng)
+
+
+def _walk_half_bar(
+    chord: Chord, start: int, next_pc: int, prev: int | None, rng: random.Random
+) -> tuple[list[int], int]:
+    """Choose a two-beat span from `start` and the octave of the next target."""
+    lead_in = [] if prev is None else [prev]
+    choices = []
+    costs = []
+    for target in _octaves(next_pc):
+        for note in range(LOW, HIGH + 1):
+            path = [start, note, target]
+            if _contradicts(chord, note) or not _playable(path):
+                continue
+            chord_tone = note % 12 in chord.chord_tones
+            step = abs(note - target) <= 2
+            if chord_tone:
+                cost = 0.0 if step else CHORD_TONE_LEAP_COST
+            elif step and note % 12 in chord.scale:
+                cost = SCALE_NOTE_COST
+            elif abs(note - target) == 1:
+                cost = OUTSIDE_NOTE_COST
+            else:
+                continue
+            cost += _line_cost(lead_in + path)
+            cost += REGISTER_COST * abs(target - CENTER)
+            choices.append(([start, note], target))
+            costs.append(cost)
+    return _pick(choices, costs, rng)
 
 
 def generate(
@@ -286,29 +301,25 @@ def generate(
         if i + 1 < len(spans):
             nxt = spans[i + 1]
             force_root = nxt.bar == 0 and nxt.start_beat == 0
-            next_pc = _choose_target_pc(nxt.chord, rng, force_root)
+            next_pc = _choose_target_pc(span.chord, nxt.chord, rng, force_root)
         else:
             # End of the last chorus: lead back to the top of the form.
             next_pc = first_chord.root
 
+        prev = events[-1].midi if events else None
         if span.beats == 4:
-            prev = events[-1].midi if events else None
             line, next_target, pattern = _walk_bar(
                 span.chord, current_target, next_pc, prev, pattern, rng
             )
+        elif span.beats == 2:
+            line, next_target = _walk_half_bar(
+                span.chord, current_target, next_pc, prev, rng
+            )
         else:
-            next_target = _place_target(next_pc, current_target, rng)
             line = [current_target]
-            if span.beats == 2:
-                line.append(
-                    _choose_approach(
-                        next_target,
-                        span.chord,
-                        avoid=current_target,
-                        near=current_target,
-                        rng=rng,
-                    )
-                )
+            next_target = min(
+                _octaves(next_pc), key=lambda m: abs(m - line[0]) or MAX_LEAP
+            )
 
         for offset, midi in enumerate(line):
             events.append(

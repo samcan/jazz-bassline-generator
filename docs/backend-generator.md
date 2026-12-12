@@ -27,7 +27,11 @@ The chords are first flattened into **spans**: one span for each chord in each b
 
 For each span:
 
-1. **Choose the next span's target pitch class** (`_choose_target_pc`). At the top of the form (bar 0, beat 0 of a chorus) it is always the root. Otherwise it's the root 75% of the time, the 3rd 15% and the 5th 10%. After the very last span, the line leads back to the first chord's root.
+1. **Choose the next span's target pitch class** (`_choose_target_pc`). It depends on what came before:
+   - **Top of the form** (bar 0, beat 0 of a chorus): always the root. After the very last span, the line leads back to the first chord's root.
+   - **After a diminished chord** whose root is a half step below the next chord's 3rd or 5th: usually (`DIM_RESOLUTION_RATE`, 80%) that note. `Eb7 Edim7 | Bb6` gives Eb–E–F in the bass.
+   - **A new chord** (`NEW_CHORD_TARGETS`): the root 90% of the time, the 3rd 6% and the 5th 4%.
+   - **The same chord again** (`REPEATED_CHORD_TARGETS`): the root 50%, the 3rd and the 5th 25% each, so static chords develop.
 2. **Write the span's notes**, starting on the current target, and place the next target in an octave. How depends on the span's length (below).
 3. The next target becomes the current target, and the generator moves on to the next span.
 
@@ -36,6 +40,8 @@ For each span:
 Beats 1–3 follow one of the walking patterns in `PATTERNS`, such as 1–2–3, 1–3–5 or 8–7–5, rising, falling or turning back. Patterns are written as scale positions, so the same pattern fits any chord quality; a pattern that needs a note the chord doesn't have is skipped. Two patterns pass through a chromatic note on beat 3, and only as part of a run in half steps (`F G Ab A | Bb`).
 
 Beat 4 is an **approach note** into the next target: a half step below or above it, a scale step from it, or its 5th.
+
+No approach note, in spans of any length, is the major 3rd of a minor or diminished chord (E natural over Cm7), because it contradicts the chord.
 
 Every pattern that fits is combined with every octave of the next target and every approach note. Combinations that leave the range, leap more than an octave or repeat a note back to back are dropped. The rest are scored as a whole, and a lower cost is better:
 
@@ -51,22 +57,20 @@ Every pattern that fits is combined with every octave of the next target and eve
 
 One combination is then picked at random, favoring low costs. `TEMPERATURE` sets how strongly: lower is more predictable, higher is more varied. All of these are constants at the top of the file, so they can be tuned by ear.
 
-### Two-beat spans
+### Two-beat spans (`_walk_half_bar`)
 
-The next target goes in the octave nearest the current one, with a gentle pull toward `CENTER` (`_place_target`). Beat 2 is an approach note into it (`_choose_approach`), picked with these weights, and never repeats beat 1:
+Beat 2 is either a chord tone or a step from the next target. Every choice is combined with every octave of the next target and scored with the same leap, direction and register costs, plus one for the note itself:
 
-| Approach | Weight |
+| Beat 2 | Cost |
 |---|---|
-| Half step below the target | 3.0 |
-| Half step above the target | 2.0 |
-| A scale tone of the current chord 1–2 semitones away | 1.25 each |
-| The target's 5th, above or below (dominant approach) | 0.75 each |
-
-If nothing qualifies, a chromatic neighbor is used.
+| Chord tone a step from the target (`G B \| C`) | None |
+| Any other chord tone | `CHORD_TONE_LEAP_COST` |
+| Scale note a step from the target | `SCALE_NOTE_COST` |
+| Half step from the target, outside the scale | `OUTSIDE_NOTE_COST` (high, because it hides the chord) |
 
 ### One-beat spans
 
-Just the target.
+Just the target. The next target goes in the nearest octave.
 
 The very first target is the first chord's root in the octave closest to MIDI 38 (D2).
 
@@ -75,11 +79,14 @@ The very first target is the first chord's root in the octave closest to MIDI 38
 The generator tests check these on every preset, in several keys and seeds:
 
 - Every note is within E1–G3.
-- No interval is larger than an octave, and most motion (at least 75%) is 5 semitones or less.
-- Beat 1 of every span is a chord tone, and it's the root most of the time.
+- No interval is larger than an octave, and at least 75% of the motion is 5 semitones or less. Moves of a 5th or more are at most 5% on the blues and 8% on Rhythm Changes.
+- Beat 1 of every span is a chord tone: the root on at least 85% of new chords, and on 35–65% of repeated chords.
 - At least 35% of four-beat bars go steadily up or down, at most 10% repeat a pitch, and at least 85% have a chord tone on beat 3.
-- On the blues, the line changes direction on at most 45% of its moves.
+- The line changes direction on at most 45% of its moves.
 - A note outside the chord's scale on beat 3 is always a passing note in a rising half-step run.
 - Every chorus starts on the root of the first chord.
-- The last beat of each span approaches the next note: chromatically, by a scale step, or from its 5th.
-- No note is repeated across a bar line. This follows from the structure: the last note of a bar is an approach note, which is never the same as the target that follows it.
+- Beat 4 of a four-beat span approaches the next note: chromatically, by a scale step, or from its 5th.
+- Beat 2 of a two-beat span is a chord tone or a step from the next note.
+- There is never a major 3rd over a minor or diminished chord.
+- A passing diminished chord resolves up a half step at least 70% of the time.
+- No note is repeated across a bar line. This follows from the structure: candidates that repeat a note back to back are dropped.

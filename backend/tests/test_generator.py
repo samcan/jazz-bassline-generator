@@ -12,6 +12,7 @@ from app.generator import (
     _position_offset,
     _spans,
     _walk_bar,
+    _walk_half_bar,
     generate,
 )
 from app.presets import get_preset, list_presets
@@ -30,6 +31,11 @@ def lines(preset_id, key, seed, choruses=2):
 def is_approach(approach: int, target: int) -> bool:
     diff = approach - target
     return abs(diff) in (1, 2) or diff in (7, -5)
+
+
+def leads_into(chord, note: int, target: int) -> bool:
+    """Beat 2 of a two-beat span: a chord tone, or a step from the next target."""
+    return note % 12 in chord.chord_tones or abs(note - target) in (1, 2)
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)
@@ -63,34 +69,87 @@ def test_line_rules(preset_id, key, seed):
     for i in range(3, len(midis) - 1, 4):
         assert midis[i] != midis[i + 1]
 
-    # Span rules: beat 1 is a chord tone; last beat approaches the next note
+    # Span rules: beat 1 is a chord tone; last beat leads into the next note
     spans = _spans(preset, key, 2)
     idx = 0
     for span in spans:
         first = notes[idx]
         assert first.midi % 12 in span.chord.chord_tones
         last_idx = idx + span.beats - 1
-        if span.beats >= 2 and last_idx + 1 < len(notes):
-            assert is_approach(notes[last_idx].midi, notes[last_idx + 1].midi), (
-                span,
-                notes[last_idx],
-                notes[last_idx + 1],
-            )
+        if last_idx + 1 < len(notes):
+            last, following = notes[last_idx].midi, notes[last_idx + 1].midi
+            if span.beats == 4:
+                assert is_approach(last, following), (span, last, following)
+            elif span.beats == 2:
+                assert leads_into(span.chord, last, following), (span, last, following)
         idx += span.beats
 
 
-@pytest.mark.parametrize("preset_id", PRESET_IDS)
-def test_root_on_beat_one_mostly(preset_id):
+def span_starts(preset_id):
+    """(previous chord, chord, first note) for every span after the first."""
     preset = get_preset(preset_id)
-    roots = total = 0
-    for key, seed in itertools.product(FLAT_NAMES, range(10)):
+    # A different seed every time: the same seed in another key makes the same choices.
+    for seed in range(240):
+        key = FLAT_NAMES[seed % 12]
         notes = generate(preset, key, choruses=1, seed=seed)
-        idx = 0
-        for span in _spans(preset, key, 1):
-            total += 1
-            roots += notes[idx].midi % 12 == span.chord.root
+        spans = _spans(preset, key, 1)
+        idx = spans[0].beats
+        for prev, span in itertools.pairwise(spans):
+            yield prev.chord, span.chord, notes[idx].midi
             idx += span.beats
-    assert roots / total >= 0.6
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_root_starts_new_chords(preset_id):
+    starts = [
+        midi % 12 == chord.root
+        for prev, chord, midi in span_starts(preset_id)
+        if prev != chord and prev.quality != "dim7"
+    ]
+    assert rate(starts) >= 0.85
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_repeated_chords_vary_their_start(preset_id):
+    starts = [
+        midi % 12 == chord.root
+        for prev, chord, midi in span_starts(preset_id)
+        if prev == chord
+    ]
+    assert 0.35 <= rate(starts) <= 0.65
+
+
+def test_passing_diminished_resolves_up():
+    """Edim7 to Bb6 continues to F in the bass."""
+    starts = [
+        midi % 12 == (prev.root + 1) % 12
+        for prev, chord, midi in span_starts("rhythm-bb")
+        if prev.quality == "dim7" and chord.quality == "6"
+    ]
+    assert rate(starts) >= 0.7
+
+
+def test_no_major_third_over_minor_chords():
+    preset = get_preset("rhythm-bb")
+    for key, seed in itertools.product(FLAT_NAMES, SEEDS):
+        notes = generate(preset, key, choruses=2, seed=seed)
+        idx = 0
+        for span in _spans(preset, key, 2):
+            if span.chord.quality in ("m7", "m6", "m7b5", "dim7"):
+                major_third = (span.chord.root + 4) % 12
+                for n in notes[idx : idx + span.beats]:
+                    assert n.midi % 12 != major_third
+            idx += span.beats
+
+
+@pytest.mark.parametrize("preset_id,limit", [("blues-f", 0.05), ("rhythm-bb", 0.08)])
+def test_few_large_leaps(preset_id, limit):
+    preset = get_preset(preset_id)
+    leaps = []
+    for seed in range(100):
+        notes = generate(preset, preset.default_key, choruses=2, seed=seed)
+        leaps += [abs(b.midi - a.midi) >= 7 for a, b in itertools.pairwise(notes)]
+    assert rate(leaps) <= limit
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)
@@ -103,7 +162,7 @@ def test_each_chorus_starts_on_root(preset_id):
         assert start.midi % 12 == first_chord.root
 
 
-def test_two_beat_spans_are_target_then_approach():
+def test_two_beat_spans_lead_into_the_next():
     preset = get_preset("rhythm-bb")
     notes = generate(preset, "Bb", choruses=1, seed=7)
     spans = _spans(preset, "Bb", 1)
@@ -114,7 +173,7 @@ def test_two_beat_spans_are_target_then_approach():
             target, approach, nxt = notes[idx], notes[idx + 1], notes[idx + 2]
             assert target.midi % 12 in span.chord.chord_tones
             assert approach.midi != target.midi
-            assert is_approach(approach.midi, nxt.midi)
+            assert leads_into(span.chord, approach.midi, nxt.midi)
             checked += 1
         idx += span.beats
     assert checked > 10
@@ -184,8 +243,9 @@ def direction_changes(preset_id, seeds=range(100)):
             yield a * b < 0
 
 
-def test_blues_keeps_its_direction():
-    assert rate(direction_changes("blues-f")) <= 0.45
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_line_keeps_its_direction(preset_id):
+    assert rate(direction_changes(preset_id)) <= 0.45
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)
@@ -230,8 +290,7 @@ def test_patterns_fit_every_quality(quality):
 
 
 @pytest.mark.parametrize("quality", QUALITIES)
-def test_walk_bar_always_finds_a_line(quality):
-    """Every start in the range can reach every next target."""
+def test_every_start_can_reach_every_target(quality):
     rng = random.Random(0)
     for root, next_pc in itertools.product(range(12), range(12)):
         chord = Chord(root, quality)
@@ -242,3 +301,7 @@ def test_walk_bar_always_finds_a_line(quality):
                 assert len(line) == 4
                 assert target % 12 == next_pc
                 assert all(LOW <= m <= HIGH for m in [*line, target])
+                half, target = _walk_half_bar(chord, start, next_pc, None, rng)
+                assert half[0] == start
+                assert len(half) == 2
+                assert leads_into(chord, half[1], target)
