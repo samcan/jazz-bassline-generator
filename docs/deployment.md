@@ -14,7 +14,8 @@ How the app will go from running locally to a small online demo (issue #18). Thi
 | Launch scope | Issues #9, #10 and #26 don't need to ship first | Decided |
 | Host | Render's free plan, with no payment card on file | Assumed |
 | Address | A free `onrender.com` address, no custom domain | Assumed |
-| Repository | Stays private, so no license is needed for our own code yet | Assumed |
+| Repository | Will be made public (phase 4) | Decided |
+| License for our own code | MIT suggested; the owner chooses before the repository goes public | Open |
 | Devices to test | iPhone Safari, Android Chrome, and desktop Chrome, Firefox and Safari | Assumed |
 
 ## Hosting
@@ -51,7 +52,7 @@ Each phase has its own unit tests. At the end of each one, the full check in `AG
 A throwaway trial to settle the unknowns that the design depends on. It produces no app code, so it has no unit tests. The owner creates the Render account.
 
 - [ ] Sign up without a payment card.
-- [ ] Render can clone this repository. It's private and uses SHA-256 object IDs, which some Git tools don't support.
+- [ ] Render can clone this repository. It uses SHA-256 object IDs, which some Git tools don't support.
 - [ ] The static site's rewrite forwards `/api/*` to the web service, including `POST` requests with a body.
 - [ ] Record what `/api` returns through the rewrite while the service sleeps: the status, the body, and how long it waits. Phase 2 depends on this.
 - [ ] Requesting a 16-chorus Rhythm Changes line is fast enough on 0.1 CPU. It took about 60 ms on the development machine.
@@ -93,7 +94,31 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 
 **Tests:** `robots.txt` disallows everything; the page has its description and favicon entry; the chart tests pass with the new import. If the headers are kept in a file, check their values too.
 
-### Phase 4: Deploy from `main`
+### Phase 4: Make the repository public
+
+This doesn't depend on the other phases, so it can happen earlier. It should come before phase 5, so that the rules protecting `main` are in place before a merge deploys the app. The owner changes the visibility.
+
+A first look in December 2026 found no secrets, home-folder paths or personal email addresses in the history. Commits use GitHub's no-reply address, and every sample ever committed is credited as CC0. That was a simple pattern search, so the scan below is still needed.
+
+Before:
+
+- [ ] Choose a license for our own code and add it as `LICENSE` in the root. Without one, people can see the code but have no permission to reuse it. Say in the README that the samples and npm packages keep their own licenses.
+- [ ] Scan the whole history, on every branch, with a dedicated tool such as Gitleaks. If it finds a secret, revoke it first; deleting it from the code isn't enough.
+- [ ] Read through the issues, pull requests, comments and Actions logs. [They become public too](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
+- [ ] Delete the old branches that aren't needed (`font-trial`, `walking-bass-backup`), if the owner agrees.
+- [ ] Review `.github/workflows/claude.yml`. Anyone will be able to write `@claude` in an issue or comment, and the workflow uses the `CLAUDE_CODE_OAUTH_TOKEN` secret. Confirm in the action's official documentation that only people with write access can trigger it, never set `allowed_non_write_users`, and consider limiting the job to the owner.
+- [ ] Pin the GitHub Actions to commit hashes, and give the CI workflow read-only permissions.
+
+After:
+
+- [ ] Protect `main`: require a pull request and both CI jobs. GitHub doesn't offer this for the repository while it's private on the current plan.
+- [ ] Require approval before workflows run on pull requests from outside contributors.
+- [ ] Turn on secret scanning with push protection, and Dependabot alerts.
+- [ ] Update `docs/tooling-and-ci.md`, which says that merging can't be blocked because the repository is private.
+
+**Tests:** `LICENSE` exists; the Claude workflow doesn't set `allowed_non_write_users`; the CI workflow has read-only permissions.
+
+### Phase 5: Deploy from `main`
 
 - [ ] Describe both services in a `render.yaml` file, so that the setup is reviewed and versioned. Confirm that it supports the rewrite and the headers; otherwise set them in the dashboard and record them here.
 - [ ] Build the static site from the repository root, not from `frontend/`: the third-party notices are built from `THIRD_PARTY_LICENSES.md`, which is in the root.
@@ -106,7 +131,7 @@ The services deploy separately, so for a short time the new page can meet the ol
 
 **Tests:** `render.yaml` uses the right commands, paths and deploy setting; the browser test above.
 
-### Phase 5: Launch
+### Phase 6: Launch
 
 - [ ] Test on every device in the table above: samples load, the sound is in time, the chart follows the beat, and playback works after the server has slept.
 - [ ] On phones, also test the iPhone's silent switch, and what happens when the screen locks during a tune.
@@ -126,4 +151,3 @@ The services deploy separately, so for a short time the new page can meet the ol
 - A custom domain. It must serve the app from the top level: `/api` and `/samples/` are fixed paths.
 - Monitoring. A frequent uptime check would keep the server awake and use up its hours.
 - Rate limiting, if the API is abused.
-- A license for our own code, if the repository becomes public.
