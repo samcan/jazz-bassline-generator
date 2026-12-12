@@ -24,7 +24,7 @@ generate(preset, key, choruses=1, seed=None) -> list[NoteEvent]
 
 ## How a line is built
 
-The chords are first flattened into **spans**: one span for each chord in each bar of each chorus, with its starting beat and length (1, 2 or 4 beats). Each span is planned towards the **target**: the note that starts the next span. Beat 1 of every bar is the root, except in the second bar of a boogie.
+The chords are first flattened into **spans**: one span for each chord in each bar of each chorus, with its starting beat and length (1, 2 or 4 beats). Each span is planned towards the **target**: the note that starts the next span. Every chord starts on its root, except in the second bar of a boogie and sometimes when the chord [repeats](#starting-on-the-3rd-or-5th).
 
 `_compose` returns the line span by span, with the name of the pattern each four-beat bar uses, which is handy for finding out where an odd bar came from. `generate` turns it into note events.
 
@@ -53,16 +53,28 @@ Beat 4 is always a step from the target, or its 5th. The 3rd, 5th and 7th are th
 
 **Choosing.** Each pattern has a weight, which sets how common it is. That's multiplied by a quality for the octaves it would use: lower the further the target is from `CENTER`, and much lower (`AWKWARD`) if the bar goes above `COMFORTABLE_HIGH` or an enclosure or double chromatic needs a leap of more than a 5th. One pattern is picked at random, then its octaves. The same pattern isn't used in two bars in a row if another fits.
 
-### Two-beat spans (`_walk_half_bar`)
+#### Starting on the 3rd or 5th
 
-The second note is either a chord tone or a step from the next target. If it falls on beat 4, it must be a step from the next root. Every choice is combined with every octave of the next target and scored with the same leap, direction and register costs, plus one for the note itself:
+When a chord repeats from the bar before, the new bar starts on its 3rd or 5th instead of the root about 20% of the time (`REPEATED_CHORD_START_RATE`, in `_next_targets`). The first bar of a chorus never does. These bars have their own patterns back to the root, and can use enclosures and double chromatics to any target:
 
-| Second note | Cost |
-|---|---|
-| Chord tone a step from the target (`G B \| C`) | None |
-| Any other chord tone | `CHORD_TONE_LEAP_COST` |
-| Scale note a step from the target | `SCALE_NOTE_COST` |
-| Half step from the target, outside the scale | `OUTSIDE_NOTE_COST` (high, because it hides the chord) |
+| Pattern | Degrees | Over F7 |
+|---|---|---|
+| 5th up to the root | 5 6 b7 7 | `C D Eb E → F` |
+| 3rd up to the root | 3 5 6 7 | `A C D E → F` |
+| 3rd down to the root | 3 b3 2 b2 | `A Ab G Gb → F` |
+
+### Two-beat spans (`_lead_in`)
+
+The chord's root, then a note that leads to the next root:
+
+| Second note | Weight | `C7 → F7` |
+|---|---|---|
+| Half step below the next root | 4 | `C E` |
+| Scale step from it | 2 | `C G` |
+| Half step above it | 1.5 | `C Gb` |
+| The chord's own 3rd | 1.5 | `C E` |
+
+A note that does two jobs gets both weights, so E is the favorite here. The second note is never the root again in another octave. If the next chord is the same, there's nothing new to lead into, and the second note is the chord's 3rd or 5th. The octaves are chosen with the same quality as four-beat bars.
 
 ### One-beat spans
 
@@ -84,6 +96,7 @@ The generator tests check these on every preset, in several keys and seeds:
 - At least half of the bars whose root moves by a 4th or 5th use a walk.
 - A boogie always covers exactly two bars of one chord, within one chorus.
 - The same pattern is rarely used twice in a row.
+- Every new chord starts on its root. A repeated chord starts on its 3rd or 5th 12–28% of the time.
 - Beat 2 of a bar with two chords is a chord tone or a step from the next note.
 - The last note of the line leads to the opening note.
 - At least 95% of choruses span an octave or more, and at most 5% of notes are above D3.
