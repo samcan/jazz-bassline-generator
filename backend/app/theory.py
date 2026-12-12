@@ -61,9 +61,6 @@ SCALE_INTERVALS = {
     "sus7": (0, 2, 4, 5, 7, 9, 10),  # Mixolydian
 }
 
-# Minor blues scale: R, b3, 4, #4, 5, b7.
-BLUES_INTERVALS = (0, 3, 5, 6, 7, 10)
-
 QUALITIES = tuple(CHORD_INTERVALS)
 
 _NOTE_RE = re.compile(r"^([A-G])([#b]?)$")

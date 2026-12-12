@@ -17,7 +17,6 @@ class Preset:
     bars: tuple[Bar, ...]
     # (rehearsal label, first bar index); "" for an unlabeled section
     sections: tuple[tuple[str, int], ...] = (("", 0),)
-    blues: bool = False  # the bassline may use the blues scale
 
     @property
     def bars_count(self) -> int:
@@ -47,7 +46,6 @@ JAZZ_BLUES = Preset(
         "Bb7", "Bb7", "F7", "F7",
         "C7", "Bb7", "F7", "F7",
     ),
-    blues=True,
 )
 
 _RHYTHM_A1 = (
