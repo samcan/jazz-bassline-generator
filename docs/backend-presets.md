@@ -9,7 +9,7 @@ A `Preset` is a frozen dataclass:
 | Field | Meaning |
 |---|---|
 | `id` | Stable identifier used by the API, e.g. `blues-f` |
-| `name` | Display name, e.g. `Jazz Blues` |
+| `name` | Display name, e.g. `Blues` |
 | `default_key` | The key the chords are written in |
 | `bars` | One entry per bar. Each bar is a tuple of `(chord symbol, beats)` pairs adding up to 4 beats (4/4 time). |
 | `sections` | Rehearsal sections as `(label, first bar)` pairs, bars counted from 0. The default is one unlabeled section, `(("", 0),)`. |
@@ -19,13 +19,13 @@ Bars are written with the helper `_bars()`, which takes one string per bar, like
 
 ## Built-in forms
 
-**Jazz Blues** (`blues-f`, 12 bars, written in F):
+**Blues** (`blues-f`, 12 bars, written in F):
 
 | | | | |
 |---|---|---|---|
-| F7 | B♭7 | F7 | Cm7 F7 |
-| B♭7 | Bdim7 | F7 | Am7 D7 |
-| Gm7 | C7 | F7 D7 | Gm7 C7 |
+| F7 | F7 | F7 | F7 |
+| B♭7 | B♭7 | F7 | F7 |
+| C7 | B♭7 | F7 | F7 |
 
 **Rhythm Changes** (`rhythm-bb`, 32 bars AABA, written in B♭):
 
@@ -37,7 +37,7 @@ The form is A1, A2, B, A2. Its sections are labeled A, A, B, A and start at bars
 
 ## Functions
 
-- `list_presets()` returns all presets in display order (Jazz Blues, then Rhythm Changes).
+- `list_presets()` returns all presets in display order (Blues, then Rhythm Changes).
 - `get_preset(preset_id)` returns one preset, or raises `KeyError` for an unknown id.
 - `chords_in_key(preset, key)` parses every chord symbol and transposes it from the preset's default key to `key`. It returns a list of bars, each a list of `(Chord, beats)`. An invalid key raises `ValueError`.
 - `chart_in_key(preset, key)` returns the chord symbols for the chord chart, transposed to `key` and spelled for it with [`spell_chord`](backend-theory.md#spelling-for-a-key). It returns a list of bars, each a list of `(symbol, beats)`. An invalid key raises `ValueError`.

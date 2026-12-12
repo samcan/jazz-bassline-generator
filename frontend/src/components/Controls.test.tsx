@@ -5,7 +5,7 @@ import type { Preset } from '../api'
 import Controls, { type ControlsProps, type ControlsState } from './Controls'
 
 const presets: Preset[] = [
-  { id: 'blues-f', name: 'Jazz Blues', default_key: 'F', bars_count: 12 },
+  { id: 'blues-f', name: 'Blues', default_key: 'F', bars_count: 12 },
   { id: 'rhythm-bb', name: 'Rhythm Changes', default_key: 'Bb', bars_count: 32 },
 ]
 
@@ -40,7 +40,7 @@ describe('Controls', () => {
   it('lists presets in the tune select', () => {
     setup()
     const options = screen.getAllByRole('option', { name: /bars\)/ })
-    expect(options.map((o) => o.textContent)).toEqual(['Jazz Blues (12 bars)', 'Rhythm Changes (32 bars)'])
+    expect(options.map((o) => o.textContent)).toEqual(['Blues (12 bars)', 'Rhythm Changes (32 bars)'])
   })
 
   it('choosing a tune also resets the key to its default', async () => {

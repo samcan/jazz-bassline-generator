@@ -18,7 +18,7 @@ Lists the available chord forms.
 
 ```json
 [
-  { "id": "blues-f", "name": "Jazz Blues", "default_key": "F", "bars_count": 12 },
+  { "id": "blues-f", "name": "Blues", "default_key": "F", "bars_count": 12 },
   { "id": "rhythm-bb", "name": "Rhythm Changes", "default_key": "Bb", "bars_count": 32 }
 ]
 ```

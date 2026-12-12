@@ -18,7 +18,7 @@ def test_list_presets():
     assert set(data) == {"blues-f", "rhythm-bb"}
     assert data["blues-f"] == {
         "id": "blues-f",
-        "name": "Jazz Blues",
+        "name": "Blues",
         "default_key": "F",
         "bars_count": 12,
     }
@@ -94,10 +94,7 @@ def test_chart_shape():
     assert data["sections"] == [{"label": "", "start_bar": 0}]
     assert len(data["bars"]) == 12
     assert data["bars"][0] == [{"symbol": "F7", "beats": 4}]
-    assert data["bars"][3] == [
-        {"symbol": "Cm7", "beats": 2},
-        {"symbol": "F7", "beats": 2},
-    ]
+    assert data["bars"][3] == [{"symbol": "F7", "beats": 4}]
     for bar in data["bars"]:
         assert sum(c["beats"] for c in bar) == 4
 
@@ -105,8 +102,8 @@ def test_chart_shape():
 def test_chart_blues_in_d_spelling():
     bars = get_chart(key="D").json()["bars"]
     assert bars[0][0]["symbol"] == "D7"
-    assert bars[1][0]["symbol"] == "G7"
-    assert bars[5][0]["symbol"] == "G#dim7"
+    assert bars[4][0]["symbol"] == "G7"
+    assert bars[8][0]["symbol"] == "A7"
 
 
 def test_chart_rhythm_changes_in_d():
@@ -114,7 +111,10 @@ def test_chart_rhythm_changes_in_d():
     assert len(data["bars"]) == 32
     assert [s["label"] for s in data["sections"]] == ["A", "A", "B", "A"]
     assert [s["start_bar"] for s in data["sections"]] == [0, 8, 16, 24]
-    assert [c["symbol"] for c in data["bars"][0]] == ["D6", "B7"]
+    assert data["bars"][0] == [
+        {"symbol": "D6", "beats": 2},
+        {"symbol": "B7", "beats": 2},
+    ]
     assert data["bars"][16] == [{"symbol": "F#7", "beats": 4}]
 
 
