@@ -1,9 +1,21 @@
 import itertools
+import random
 
 import pytest
-from app.generator import HIGH, LOW, MAX_LEAP, _spans, generate
+from app.generator import (
+    HIGH,
+    LOW,
+    MAX_LEAP,
+    PATTERNS,
+    _octaves,
+    _pattern_lines,
+    _position_offset,
+    _spans,
+    _walk_bar,
+    generate,
+)
 from app.presets import get_preset, list_presets
-from app.theory import FLAT_NAMES
+from app.theory import FLAT_NAMES, QUALITIES, Chord
 
 PRESET_IDS = [p.id for p in list_presets()]
 SEEDS = range(15)
@@ -140,3 +152,93 @@ def test_transposed_line_starts_in_key():
 def test_invalid_choruses():
     with pytest.raises(ValueError):
         generate(get_preset("blues-f"), "F", 0)
+
+
+# --- Walking patterns and melodic direction ---
+
+
+def four_beat_bars(preset_id, seeds=range(100)):
+    """(chord, the four notes, the next note) for every four-beat span."""
+    preset = get_preset(preset_id)
+    key = preset.default_key
+    for seed in seeds:
+        midis = [n.midi for n in generate(preset, key, choruses=2, seed=seed)]
+        idx = 0
+        for span in _spans(preset, key, 2):
+            if span.beats == 4 and idx + 4 < len(midis):
+                yield span.chord, midis[idx : idx + 4], midis[idx + 4]
+            idx += span.beats
+
+
+def rate(flags):
+    flags = list(flags)
+    return sum(flags) / len(flags)
+
+
+def direction_changes(preset_id, seeds=range(100)):
+    preset = get_preset(preset_id)
+    for seed in seeds:
+        notes = generate(preset, preset.default_key, choruses=2, seed=seed)
+        moves = [b.midi - a.midi for a, b in itertools.pairwise(notes)]
+        for a, b in itertools.pairwise(moves):
+            yield a * b < 0
+
+
+def test_blues_keeps_its_direction():
+    assert rate(direction_changes("blues-f")) <= 0.45
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_four_beat_bars_have_a_shape(preset_id):
+    bars = list(four_beat_bars(preset_id))
+    steady = (b in (sorted(b), sorted(b, reverse=True)) for _, b, _ in bars)
+    assert rate(steady) >= 0.35
+    assert rate(len(set(b)) < 4 for _, b, _ in bars) <= 0.10
+    assert rate(b[2] % 12 in c.chord_tones for c, b, _ in bars) >= 0.85
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_chromatic_beat_three_is_a_passing_note(preset_id):
+    found = 0
+    for chord, bar, _ in four_beat_bars(preset_id):
+        if bar[2] % 12 not in chord.scale:
+            assert bar[2] - bar[1] == 1
+            assert bar[3] - bar[2] == 1
+            found += 1
+    assert found
+
+
+def test_position_offsets():
+    c7 = Chord(0, "7")
+    assert [_position_offset(c7, p) for p in range(8)] == [0, 2, 4, 5, 7, 9, 10, 12]
+    assert _position_offset(c7, -1) == -2
+    assert _position_offset(c7, 1.5) == 3
+    assert _position_offset(Chord(0, "m7"), 1.5) is None  # no room for a passing note
+    assert _position_offset(Chord(0, "6"), 5) is None  # nothing between 5th and 6th
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_patterns_fit_every_quality(quality):
+    chord = Chord(0, quality)
+    for start in (36 + p for p in (chord.root, chord.third, chord.fifth)):
+        fitting = _pattern_lines(chord, start)
+        assert len(fitting) >= 3
+        for pattern, notes in fitting:
+            assert pattern in PATTERNS
+            assert notes[0] == start
+            assert len(set(notes)) == 3
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_walk_bar_always_finds_a_line(quality):
+    """Every start in the range can reach every next target."""
+    rng = random.Random(0)
+    for root, next_pc in itertools.product(range(12), range(12)):
+        chord = Chord(root, quality)
+        for pc in (chord.root, chord.third, chord.fifth):
+            for start in _octaves(pc):
+                line, target, _ = _walk_bar(chord, start, next_pc, None, None, rng)
+                assert line[0] == start
+                assert len(line) == 4
+                assert target % 12 == next_pc
+                assert all(LOW <= m <= HIGH for m in [*line, target])
