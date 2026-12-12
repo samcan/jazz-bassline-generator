@@ -85,6 +85,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - Bass samples are Meatbass, pizzicato at the third of four velocity layers (branch `meatbass-samples`, chosen by ear as preview "m5"). There is one for every third semitone, with four takes of each that the app plays in turn. The preparation script evens them out so that every note is equally loud.
 - Bass files are named by written pitch: the bass sounds an octave lower than written, so `E2` is the open E string.
 - Drum samples are a blend of all five Virtuosity Drums mics, with the overhead as the main sound (branch `drum-samples`, chosen by ear as preview "12"): mid −6 dB; room −12 dB with its polarity flipped; kick and snare −12 dB. Every mic comes from the same hit and nothing is time-aligned, compressed or equalized. There are four takes of each hit, picked at random but never the same one twice in a row.
+- The kick plays at velocity 0.7 on every beat, up from 0.25 (branch `kick-velocity`, chosen by ear as preview "k5"). It is still the library's softest kick recording.
 - Bass samples were WAV files and drum samples FLAC files; they are now MP3, see below.
 - Commit the samples to the repository.
 - Use the synthesizer only as a fallback, when samples fail to load. There is no switch between samples and synth.

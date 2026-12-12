@@ -107,10 +107,11 @@ describe('drumPattern', () => {
     expect(of('hat')).toEqual(['0:1:0', '0:3:0'])
   })
 
-  it('feathers the kick quietly on every beat', () => {
+  it('plays the kick evenly on every beat', () => {
     const kicks = hits.filter((h) => h.drum === 'kick')
-    expect(kicks).toHaveLength(4)
-    expect(kicks.every((k) => k.velocity <= 0.3)).toBe(true)
+    expect(kicks.map((k) => k.time)).toEqual(['0:0:0', '0:1:0', '0:2:0', '0:3:0'])
+    // The recording is already a soft hit, so this is still a feathered kick.
+    expect(kicks.map((k) => k.velocity)).toEqual([0.7, 0.7, 0.7, 0.7])
   })
 
   it('stays inside one bar with valid velocities', () => {

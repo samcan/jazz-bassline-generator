@@ -56,7 +56,7 @@ The app picks each drum's take at random, but never the same one twice in a row.
 |---|---|---|
 | Ride fade when the next ride stroke starts | 1.0 s | `RIDE_CHOKE_RELEASE`, `frontend/src/audio/instruments.ts` |
 | Room reverb on the drum channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })` | `ROOM_REVERB`, same file |
-| Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.25 | `drumPattern`, `frontend/src/audio/schedule.ts` |
+| Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.7 | `drumPattern`, `frontend/src/audio/schedule.ts` |
 | Swing | 0.6 on eighth notes | `SWING`, `frontend/src/audio/engine.ts` |
 
 The signal chain is: four drum samplers, one for each take (or the synth fallback) → reverb → drum volume and mute → speakers.
@@ -169,6 +169,24 @@ The previews were 12 bars of blues in F at 120 BPM with the Meatbass bass, and t
 | **12** (chosen) | 6 with the drums 12 dB louder |
 
 The groove has no snare hits, so the snare mic adds only a little bleed.
+
+## How the kick velocity was chosen (December 2026)
+
+With the mics blended, the kick at its old velocity of 0.25 was about 19 dB quieter than the drums as a whole. The owner compared these previews, made the same way as the ones above, with the chosen blend and the full reverb:
+
+| Preview | Kick recording | Velocity | Kick level compared with before |
+|---|---|---|---|
+| k0 | none | | |
+| k1 | `vl1` | 0.15 | −4 dB |
+| k2 | `vl1` | 0.25 (before) | 0 dB |
+| k3 | `vl1` | 0.35 | +3 dB |
+| k4 | `vl1` | 0.5 | +6 dB |
+| **k5** (chosen) | `vl1` | 0.7 | +9 dB |
+| k6 | `vl1` | 1.0 | +12 dB |
+| k7 | `vl2`, a harder hit | 0.25 | +11 dB |
+| k8 | `vl2` | 0.5 | +17 dB |
+
+Velocity changes only the volume, so the kick keeps the tone of a soft hit. The synth fallback's kick is turned down by the same 9 dB, so it sounds as it did before.
 
 ## How the drum hits were chosen (December 2026)
 

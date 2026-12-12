@@ -71,7 +71,7 @@ export function drumPattern(): DrumHit[] {
   const hits: DrumHit[] = []
   for (let beat = 0; beat < BEATS_PER_BAR; beat++) {
     hits.push({ time: transportTime(0, beat), drum: 'ride', velocity: beat % 2 === 1 ? 0.75 : 0.65 })
-    hits.push({ time: transportTime(0, beat), drum: 'kick', velocity: 0.25 })
+    hits.push({ time: transportTime(0, beat), drum: 'kick', velocity: 0.7 })
     if (beat % 2 === 1) {
       hits.push({ time: transportTime(0, beat), drum: 'hat', velocity: 0.7 })
       // Swung skip note on the "and" (Transport swing delays the off-beat eighth).

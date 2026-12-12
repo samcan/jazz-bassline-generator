@@ -69,7 +69,7 @@ If any of the samplers fails, the others are disposed and the promise rejects, s
 | Bass | `MonoSynth` | Triangle wave through a low-pass filter whose envelope sweeps up from 180 Hz, for a round, plucked tone |
 | Ride | `MetalSynth` | 330 Hz, short decay, at −22 dB |
 | Hi-hat | `NoiseSynth` | White noise through a high-pass filter, very short decay, at −18 dB |
-| Kick | `MembraneSynth` | Pitched at C1 with a fast pitch drop, at −14 dB |
+| Kick | `MembraneSynth` | Pitched at C1 with a fast pitch drop, at −23 dB, to balance the kick's velocity, which is set for the soft samples |
 
 ### Room reverb
 
