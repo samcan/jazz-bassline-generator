@@ -6,6 +6,7 @@ Sources (CC0 1.0, see THIRD_PARTY_LICENSES.md):
 
 Bass notes and drums are trimmed so each starts just before the attack (the
 drum originals have up to about 50 ms of silence, which would make them sound late).
+Each drum file is a blend of the library's five mics, recorded together.
 Bass notes are also cut to 2.5 s with a short fade-out (the app never plays a
 note longer than about 1 s), and evened out so that every note is equally loud.
 
@@ -63,13 +64,6 @@ BASS_LEVEL_DB = -19.5
 LEVEL_SECONDS = 0.5  # how much of a note is measured: one beat at 120 BPM
 
 DRUM_SOURCE_DIR = Path("drums/Samples")
-# Chosen by ear; see docs/instrument-samples.md.
-DRUM_FILES = {
-    "ride": "ride/mid_ride_ride_vl2_rr1.flac",
-    "ride-skip": "ride/mid_ride_ride_vl1_rr1.flac",
-    "hihat": "hh/mid_hh_pedal_vl2_rr1.flac",
-    "kick": "kick/mid_kick_snoff_vl1_rr1.flac",
-}
 
 
 @dataclass(frozen=True)
@@ -80,7 +74,7 @@ class Mic:
     polarity: int = 1  # -1 turns the waveform upside down
 
 
-# The kit is a blend of five mics that recorded every hit together, with the overhead
+# Chosen by ear (preview "12"). The kit is a blend of five mics that recorded every hit together, with the overhead
 # as the main sound. Keys are the library's folder names; see docs/instrument-samples.md.
 DRUM_MICS = {
     "oh": Mic(0),
@@ -100,6 +94,8 @@ DRUM_TAKES = (1, 2, 3, 4)  # round-robin recordings of each hit
 # Higher than for the bass: the pedal makes a faint noise up to 25 ms before the
 # hi-hat closes, which doesn't count as the attack.
 DRUM_ONSET_THRESHOLD = 0.2
+# The same for every drum. It puts the kit 12 dB above the single mic used before.
+DRUM_GAIN_DB = 9.8
 
 LICENSE_FILES = {
     Path("bass/LICENSE"): Path("bass-meatbass/LICENSE"),
@@ -371,8 +367,9 @@ def prepare(assets: Path, out: Path) -> list[str]:
     """Make every sample and copy the licenses; returns a summary line per source."""
     # Check all sources first so a missing file leaves the output untouched.
     bass = {n: _require(assets / BASS_SOURCE_DIR / s) for n, s in BASS_FILES.items()}
-    drums = {n: _require(assets / DRUM_SOURCE_DIR / s) for n, s in DRUM_FILES.items()}
     licenses = {d: _require(assets / s) for d, s in LICENSE_FILES.items()}
+
+    drums = blend_drums(assets, gain_db=DRUM_GAIN_DB)
 
     clear_audio(out)
     summary = []
@@ -386,13 +383,9 @@ def prepare(assets: Path, out: Path) -> list[str]:
             f"bass/{name}.{_formats()} <- {src.name} "
             f"(trimmed {removed:.1f} ms, {gain:+.1f} dB)"
         )
-    for name, src in drums.items():
-        data, rate = read_audio(src)
-        data, removed = trim_start(data, rate)
+    for name, (data, rate) in drums.items():
         encode(data, rate, out / "drums" / name)
-        summary.append(
-            f"drums/{name}.{_formats()} <- {src.name} (trimmed {removed:.1f} ms)"
-        )
+        summary.append(f"drums/{name}.{_formats()} <- {', '.join(DRUM_MICS)}")
     for dst_rel, src in licenses.items():
         dst = out / dst_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -408,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         lines = prepare(args.assets, args.out)
-    except MissingSourceError as err:
+    except (MissingSourceError, MixError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     print("\n".join(lines))

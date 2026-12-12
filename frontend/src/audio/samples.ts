@@ -49,15 +49,18 @@ export function bassSampleUrls(format: SampleFormat, take: number): Record<strin
 
 export type DrumSample = 'ride' | 'rideSkip' | 'hat' | 'kick'
 
-/** Each drum's file, without the extension. */
+/** Recordings of every hit. Each is a blend of the same five mics. */
+export const DRUM_TAKES: readonly number[] = [1, 2, 3, 4]
+
+/** Each drum's file within its take's folder, without the extension. */
 export const DRUM_SAMPLES: Record<DrumSample, string> = {
-  ride: 'drums/ride',
-  rideSkip: 'drums/ride-skip',
-  hat: 'drums/hihat',
-  kick: 'drums/kick',
+  ride: 'ride',
+  rideSkip: 'ride-skip',
+  hat: 'hihat',
+  kick: 'kick',
 }
 
-/** The drum kit is one Tone.Sampler with each drum on its own note. */
+/** Each take of the kit is one Tone.Sampler with each drum on its own note. */
 export const DRUM_NOTES: Record<DrumSample, string> = {
   ride: 'C4',
   rideSkip: 'D4',
@@ -65,16 +68,19 @@ export const DRUM_NOTES: Record<DrumSample, string> = {
   kick: 'F4',
 }
 
-/** Tone.Sampler url map for the drum kit: note -> file. */
-export function drumSampleUrls(format: SampleFormat): Record<string, string> {
+/** Tone.Sampler url map for one take of the drum kit: note -> file, e.g. { C4: 'drums/rr1/ride.mp3', ... }. */
+export function drumSampleUrls(format: SampleFormat, take: number): Record<string, string> {
   return Object.fromEntries(
-    (Object.keys(DRUM_SAMPLES) as DrumSample[]).map((d) => [DRUM_NOTES[d], `${DRUM_SAMPLES[d]}.${format}`]),
+    (Object.keys(DRUM_SAMPLES) as DrumSample[]).map((d) => [
+      DRUM_NOTES[d],
+      `drums/rr${take}/${DRUM_SAMPLES[d]}.${format}`,
+    ]),
   )
 }
 
 /**
  * The file decoded to check this browser's MP3 timing: the hi-hat, a short,
- * sharp hit that starts 2 ms into the file (`PROBE_ONSET_MS`).
+ * sharp hit that starts at most 2 ms into the file (`PROBE_ONSET_MS`).
  */
-export const FORMAT_PROBE = DRUM_SAMPLES.hat
+export const FORMAT_PROBE = `drums/rr1/${DRUM_SAMPLES.hat}`
 export const PROBE_ONSET_MS = 2

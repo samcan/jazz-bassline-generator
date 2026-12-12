@@ -6,7 +6,7 @@ import {
   BASS_SAMPLE_NOTES,
   BASS_TAKES,
   DRUM_NOTES,
-  DRUM_SAMPLES,
+  DRUM_TAKES,
   FORMAT_PROBE,
   PROBE_ONSET_MS,
   SAMPLE_FORMATS,
@@ -67,22 +67,23 @@ describe('bass samples', () => {
 
 describe('drum samples', () => {
   it.each(SAMPLE_FORMATS)('has every %s file', (format) => {
-    for (const file of Object.values(drumSampleUrls(format))) {
+    const files = DRUM_TAKES.flatMap((take) => Object.values(drumSampleUrls(format, take)))
+    expect(new Set(files).size).toBe(16)
+    for (const file of files) {
       expect(file.endsWith(`.${format}`)).toBe(true)
       expect(present).toContain(file)
     }
   })
 
-  it('puts each drum on its own note in one sampler', () => {
+  it('puts each drum on its own note, with a folder for each take', () => {
     const notes = Object.values(DRUM_NOTES)
     expect(new Set(notes).size).toBe(4)
-    expect(drumSampleUrls('mp3')).toEqual({
-      C4: 'drums/ride.mp3',
-      D4: 'drums/ride-skip.mp3',
-      E4: 'drums/hihat.mp3',
-      F4: 'drums/kick.mp3',
+    expect(drumSampleUrls('mp3', 2)).toEqual({
+      C4: 'drums/rr2/ride.mp3',
+      D4: 'drums/rr2/ride-skip.mp3',
+      E4: 'drums/rr2/hihat.mp3',
+      F4: 'drums/rr2/kick.mp3',
     })
-    expect(DRUM_SAMPLES.kick).toBe('drums/kick')
   })
 })
 
@@ -92,7 +93,7 @@ describe('sample formats', () => {
   })
 
   it('probes MP3 timing with the hi-hat, which starts 2 ms in', () => {
-    expect(FORMAT_PROBE).toBe('drums/hihat')
+    expect(FORMAT_PROBE).toBe('drums/rr1/hihat')
     expect(PROBE_ONSET_MS).toBe(2)
     expect(present).toContain(`${FORMAT_PROBE}.mp3`)
   })

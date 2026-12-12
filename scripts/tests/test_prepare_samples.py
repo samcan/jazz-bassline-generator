@@ -11,7 +11,7 @@ from prepare_samples import (
     BASS_SOUNDING_MIDI,
     BASS_SOURCE_DIR,
     BASS_TAKES,
-    DRUM_FILES,
+    DRUM_GAIN_DB,
     DRUM_HITS,
     DRUM_MICS,
     DRUM_ONSET_THRESHOLD,
@@ -45,6 +45,7 @@ from prepare_samples import (
 
 BASS_RATE = 44100
 DRUM_RATE = 48000
+DRUM_NAMES = [f"rr{take}/{hit}" for take in DRUM_TAKES for hit in DRUM_HITS]
 
 
 def hit(rate: int, silence_ms: float, seconds=0.5, channels=1) -> np.ndarray:
@@ -220,7 +221,7 @@ def make_drum_mics(root: Path, height=0.2):
 def test_blend_drums_makes_every_take_on_time_and_even(tmp_path):
     make_drum_mics(tmp_path)
     blend = blend_drums(tmp_path)
-    assert sorted(blend) == sorted(f"rr{t}/{h}" for t in DRUM_TAKES for h in DRUM_HITS)
+    assert sorted(blend) == sorted(DRUM_NAMES)
     levels = {}
     for name, (data, rate) in blend.items():
         assert (rate, data.shape[1]) == (DRUM_RATE, 2)
@@ -250,12 +251,6 @@ def test_blend_drums_needs_every_mic(tmp_path):
     (tmp_path / DRUM_SOURCE_DIR / "room/kick/room_kick_snoff_vl1_rr3.flac").unlink()
     with pytest.raises(MissingSourceError, match="room_kick_snoff_vl1_rr3"):
         blend_drums(tmp_path)
-
-
-def test_drum_mics_have_the_overhead_as_the_main_sound():
-    assert list(DRUM_MICS) == ["oh", "mid", "room", "kickmic", "snaremic"]
-    assert DRUM_MICS["oh"] == Mic(0)
-    assert all(m.gain_db < 0 for name, m in DRUM_MICS.items() if name != "oh")
 
 
 # --- encoding ----------------------------------------------------------------
@@ -344,12 +339,7 @@ def make_assets(root: Path):
         write_source(
             root / BASS_SOURCE_DIR / src, hit(BASS_RATE, 15, seconds=3), BASS_RATE
         )
-    for src in DRUM_FILES.values():
-        write_source(
-            root / DRUM_SOURCE_DIR / src,
-            hit(DRUM_RATE, 30, channels=2),
-            DRUM_RATE,
-        )
+    make_drum_mics(root, height=0.1)
     for src in LICENSE_FILES.values():
         (root / src).write_text("CC0 1.0 Universal\n")
 
@@ -362,15 +352,17 @@ def prepared(tmp_path_factory):
     (out / "bass" / "release").mkdir(parents=True)
     for old in ("E2.wav", "release/E2.wav"):  # left from an earlier run
         (out / "bass" / old).write_bytes(b"old")
+    (out / "drums").mkdir()
+    (out / "drums" / "ride.mp3").write_bytes(b"old")  # before there were takes
     return assets, out, prepare(assets, out)
 
 
 def test_prepare_writes_mp3_and_ogg_for_every_sample(prepared):
     _, out, summary = prepared
-    assert len(summary) == 40 + 4 + 2
+    assert len(summary) == 40 + 16 + 2
     stems = [
         *(out / "bass" / n for n in BASS_FILES),
-        *(out / "drums" / n for n in DRUM_FILES),
+        *(out / "drums" / n for n in DRUM_NAMES),
     ]
     for stem in stems:
         for ext in ENCODINGS:
@@ -381,6 +373,7 @@ def test_prepare_removes_old_audio_files(prepared):
     _, out, _ = prepared
     audio = {p.suffix for p in out.rglob("*") if p.is_file()} - {""}
     assert audio == {".mp3", ".ogg"}
+    assert not (out / "drums" / "ride.mp3").exists()
 
 
 def test_prepare_trims_and_shortens_bass_notes(prepared):
@@ -401,7 +394,7 @@ def test_prepare_evens_out_bass_notes(prepared):
 
 def test_prepare_trims_drums(prepared):
     _, out, _ = prepared
-    for name in DRUM_FILES:
+    for name in DRUM_NAMES:
         for ext in ENCODINGS:
             data, rate = read_audio(out / "drums" / f"{name}.{ext}")
             assert (rate, data.shape[1]) == (DRUM_RATE, 2)
@@ -428,8 +421,8 @@ def test_clear_audio_keeps_other_files(tmp_path):
 def test_prepare_missing_source_writes_nothing(tmp_path):
     assets, out = tmp_path / "assets", tmp_path / "out"
     make_assets(assets)
-    (assets / DRUM_SOURCE_DIR / DRUM_FILES["kick"]).unlink()
-    with pytest.raises(MissingSourceError, match="mid_kick"):
+    (assets / DRUM_SOURCE_DIR / "room/kick/room_kick_snoff_vl1_rr3.flac").unlink()
+    with pytest.raises(MissingSourceError, match="room_kick"):
         prepare(assets, out)
     assert not out.exists()
 
@@ -443,7 +436,7 @@ def test_main_success(tmp_path, capsys):
     assets = tmp_path / "assets"
     make_assets(assets)
     assert main(["--assets", str(assets), "--out", str(tmp_path / "o")]) == 0
-    assert "Wrote 44 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
+    assert "Wrote 56 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
 
 
 # --- what the app uses -------------------------------------------------------
@@ -471,11 +464,20 @@ def test_every_walking_note_is_within_a_semitone_of_a_sample():
         assert min(abs(midi - s) for s in BASS_SOUNDING_MIDI) <= 1
 
 
-def test_drum_files_are_the_chosen_setup():
-    # docs/instrument-samples.md, "Drums: chosen setup"
-    assert DRUM_FILES == {
-        "ride": "ride/mid_ride_ride_vl2_rr1.flac",
-        "ride-skip": "ride/mid_ride_ride_vl1_rr1.flac",
-        "hihat": "hh/mid_hh_pedal_vl2_rr1.flac",
-        "kick": "kick/mid_kick_snoff_vl1_rr1.flac",
+def test_drums_are_the_chosen_setup():
+    # docs/instrument-samples.md, "Drums"
+    assert DRUM_MICS == {
+        "oh": Mic(0),
+        "mid": Mic(-6),
+        "room": Mic(-12, polarity=-1),
+        "kickmic": Mic(-12),
+        "snaremic": Mic(-12),
     }
+    assert DRUM_GAIN_DB == 9.8
+    assert DRUM_TAKES == (1, 2, 3, 4)
+    assert [p.format(mic="oh", take=2) for p in DRUM_HITS.values()] == [
+        "oh/ride/oh_ride_ride_vl2_rr2.flac",
+        "oh/ride/oh_ride_ride_vl1_rr2.flac",
+        "oh/hh/oh_hh_pedal_vl2_rr2.flac",
+        "oh/kick/oh_kick_snoff_vl1_rr2.flac",
+    ]

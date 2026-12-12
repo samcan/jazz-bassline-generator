@@ -8,14 +8,16 @@ The app's third-party notices are built from this file: each library section bel
 
 - **Authors:** Versilian Studios LLC and Karoryfer Lecolds
 - **License:** CC0 1.0 Universal (`frontend/public/samples/drums/LICENSE`)
-- **Files used:** "mid" microphone position, from the `ride`, `hh` and `kick` folders. Each file was renamed, and trimmed to start 2 ms before the attack (removing 5–46 ms of leading silence), and encoded as MP3 and as Ogg Vorbis. Nothing else was changed.
+- **Files used:** four recordings of each hit (round-robin takes 1 to 4), from five microphone positions: overhead (`oh`), mid (`mid`), room (`room`), kick (`kickmic`) and snare (`snaremic`). The five recordings of each hit were mixed into one file, which was trimmed to start 2 ms before the attack, adjusted in volume, and encoded as MP3 and as Ogg Vorbis.
 
-| File in this project | Original file |
+In this table, `<take>` is 1 to 4 and `<mic>` is each of the five microphone positions.
+
+| File in this project | Original files |
 |---|---|
-| `frontend/public/samples/drums/ride.mp3`, `.ogg` | `ride/mid_ride_ride_vl2_rr1.flac` |
-| `frontend/public/samples/drums/ride-skip.mp3`, `.ogg` | `ride/mid_ride_ride_vl1_rr1.flac` |
-| `frontend/public/samples/drums/hihat.mp3`, `.ogg` | `hh/mid_hh_pedal_vl2_rr1.flac` |
-| `frontend/public/samples/drums/kick.mp3`, `.ogg` | `kick/mid_kick_snoff_vl1_rr1.flac` |
+| `frontend/public/samples/drums/rr<take>/ride.mp3`, `.ogg` | `<mic>/ride/<mic>_ride_ride_vl2_rr<take>.flac` |
+| `frontend/public/samples/drums/rr<take>/ride-skip.mp3`, `.ogg` | `<mic>/ride/<mic>_ride_ride_vl1_rr<take>.flac` |
+| `frontend/public/samples/drums/rr<take>/hihat.mp3`, `.ogg` | `<mic>/hh/<mic>_hh_pedal_vl2_rr<take>.flac` |
+| `frontend/public/samples/drums/rr<take>/kick.mp3`, `.ogg` | `<mic>/kick/<mic>_kick_snoff_vl1_rr<take>.flac` |
 
 ## Meatbass
 

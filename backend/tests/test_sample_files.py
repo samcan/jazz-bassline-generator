@@ -7,7 +7,8 @@ import soundfile
 from prepare_samples import (
     BASS_FILES,
     BASS_LEVEL_DB,
-    DRUM_FILES,
+    DRUM_HITS,
+    DRUM_TAKES,
     ENCODINGS,
     find_onset,
     frame_peaks,
@@ -19,6 +20,7 @@ EXTS = [f".{ext}" for ext in ENCODINGS]
 # Each file starts 2 ms before the attack; lossy encoding may smear that by a
 # little, so allow up to 2 ms later (far below what anyone can hear).
 MAX_ONSET_MS = 4.0
+DRUM_NAMES = [f"rr{take}/{hit}" for take in DRUM_TAKES for hit in DRUM_HITS]
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "frontend" / "public" / "samples"
@@ -61,13 +63,34 @@ def test_bass_has_four_takes_of_ten_notes_and_nothing_else(ext):
 
 
 @pytest.mark.parametrize("ext", EXTS)
-@pytest.mark.parametrize("name", sorted(DRUM_FILES))
+@pytest.mark.parametrize("name", DRUM_NAMES)
 def test_drum_sample_format_and_trim(name, ext):
     path = SAMPLES / "drums" / f"{name}{ext}"
     assert path.is_file(), path
     info = soundfile.info(str(path))
     assert (info.channels, info.samplerate) == (2, 48000)
     assert onset_ms(path) <= MAX_ONSET_MS
+    data, _ = soundfile.read(str(path), always_2d=True)
+    assert frame_peaks(data).max() < 1
+
+
+@pytest.mark.parametrize("ext", EXTS)
+@pytest.mark.parametrize("hit", DRUM_HITS)
+def test_drum_takes_are_equally_loud(hit, ext):
+    levels = [
+        level_db(*soundfile.read(str(SAMPLES / f"drums/rr{t}/{hit}{ext}")))
+        for t in DRUM_TAKES
+    ]
+    assert max(levels) - min(levels) < 0.5
+
+
+@pytest.mark.parametrize("ext", EXTS)
+def test_drums_have_four_takes_of_four_hits_and_nothing_else(ext):
+    drums = SAMPLES / "drums"
+    found = [
+        f.relative_to(drums).with_suffix("").as_posix() for f in drums.rglob(f"*{ext}")
+    ]
+    assert sorted(found) == sorted(DRUM_NAMES)
 
 
 @pytest.mark.parametrize("folder", ["bass", "drums"])
@@ -86,7 +109,7 @@ def test_third_party_licenses_credits_both_libraries():
         "CC0 1.0",
     ):
         assert needle in text
-    for name in [*BASS_FILES, *DRUM_FILES]:
+    for name in [*BASS_FILES, *DRUM_HITS]:
         assert f"{name}." in text
 
 
@@ -96,7 +119,7 @@ def test_only_mp3_and_ogg_audio_committed():
 
 
 def test_committed_files_are_mp3_and_ogg():
-    for name in DRUM_FILES:
+    for name in DRUM_NAMES:
         mp3 = (SAMPLES / "drums" / f"{name}.mp3").read_bytes()
         assert mp3[:3] == b"ID3" or mp3[:2] in (b"\xff\xfb", b"\xff\xf3")
         assert (SAMPLES / "drums" / f"{name}.ogg").read_bytes()[:4] == b"OggS"
