@@ -63,6 +63,10 @@ When a chord repeats from the bar before, the new bar starts on its 3rd or 5th i
 | 3rd up to the root | 3 5 6 7 | `A C D E → F` |
 | 3rd down to the root | 3 b3 2 b2 | `A Ab G Gb → F` |
 
+#### Octave drop
+
+A pattern that only rises can drop an octave after beat 1 and carry on: `C3 D2 Eb2 E2 → F2` (`_registers`). The note names keep rising while the line moves back down the neck. It does this whenever it would otherwise go above `COMFORTABLE_HIGH`, and about 10% of the time anyway for color (`OCTAVE_DROP_RATE`). It can't drop below the open E string. The boogie's first bar can drop too, and its second bar follows on from there.
+
 ### Two-beat spans (`_lead_in`)
 
 The chord's root, then a note that leads to the next root:
@@ -99,5 +103,5 @@ The generator tests check these on every preset, in several keys and seeds:
 - Every new chord starts on its root. A repeated chord starts on its 3rd or 5th 12–28% of the time.
 - Beat 2 of a bar with two chords is a chord tone or a step from the next note.
 - The last note of the line leads to the opening note.
-- At least 95% of choruses span an octave or more, and at most 5% of notes are above D3.
+- At least 95% of choruses span an octave or more, and at most 2% of notes are above D3. The first notes of eight bars in a row are never all high or all low.
 - No note is repeated across a bar line. This follows from the structure: candidates that repeat a note back to back are dropped.
