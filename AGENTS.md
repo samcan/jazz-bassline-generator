@@ -31,6 +31,9 @@ A web app that plays walking jazz basslines with drums, so the user can improvis
 
 - At the end of each phase, run all of the tests. They must all pass before moving on to the next phase.
 - Make a git commit at the end of each phase. It includes the phase's documentation updates.
+- Start commit messages with the feature name. Follow this whenever creating a branch or adjusting a pull request:
+  - If the pull request has only one commit: `[feature name]: [description]`, e.g. `Blues chords fix: …`.
+  - If it has more than one commit: `[feature name] [phase]: [description]`, e.g. `Samples phase 2: …`.
 - Do each feature on its own branch, created from `main`, with the branch name the owner gives.
 - Put a small change in its own branch and pull request, created from `main`.
 - Push, open a pull request or merge only when the owner asks.
@@ -114,5 +117,4 @@ Decisions the owner made while planning features. Some are on branches that have
 These weren't given as instructions, but the project has followed them so far. Keep to them unless the owner says otherwise.
 
 - Pull requests have been merged with the rebase method.
-- Commit messages for a phase start with the feature name and phase number, e.g. `Samples phase 2: …`.
 - The repository uses SHA-256 object IDs, so GitHub Actions needs `actions/checkout@v7` or newer.
