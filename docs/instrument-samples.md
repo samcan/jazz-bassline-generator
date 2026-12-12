@@ -6,27 +6,28 @@ The committed samples are made from the original libraries in `assets/` (not com
 
 ## Bass
 
-Chosen setup: preview "d8" (see [How the bass was chosen](#how-the-bass-was-chosen-december-2026)).
+Chosen setup: preview "m5" (see [How the Meatbass setup was chosen](#how-the-meatbass-setup-was-chosen-december-2026)).
 
-Black and Blue Basses (Karoryfer Samples): the "darkblack" bass, regular articulation, `mf` dynamic, round-robin 1. There is one file for every semitone of the walking range, so Tone.js never pitch-shifts a note. Each note also has a recorded release noise, the sound of the finger lifting off the string, which plays as the note ends.
+Meatbass (Karoryfer Lecolds): an upright bass played pizzicato, at the third of its four velocity layers. Each note has four recordings, called takes, and the app plays them in turn, so a note that comes back soon doesn't sound identical.
 
 | What | Value |
 |---|---|
-| Notes | 28, written `E2` to `G4`. The bass sounds an octave lower, so that's E1 (the open E string) to G3, MIDI 28–55, the range the bassline generator uses. |
-| Source files | `assets/bass/Samples/darkblack/reg/darkblack_<note>_mf_rr1.wav`, with `<note>` in lower case and spelled with flats, e.g. `darkblack_bb2_mf_rr1.wav` |
-| Files in the app | `frontend/public/samples/bass/<Note>.mp3` and `.ogg`, e.g. `Bb2.mp3`, named by written pitch (see [File formats](#file-formats)) |
-| Trimming | each file starts 2 ms before the attack (the originals have 17–26 ms of silence first) |
-| Length | cut to 2.5 s, fading out over the last 0.2 s (`BASS_MAX_SECONDS`, `BASS_FADE_SECONDS` in `scripts/prepare_samples.py`). The originals are 5 s, but the app's longest note is one beat at 60 BPM, 1 s. |
-| Release noises | `assets/bass/Samples/darkblack/rel/darkblack_<note>_rel_rr1.wav` → `frontend/public/samples/bass/release/<Note>.mp3` and `.ogg`, same 28 notes, not trimmed (0.8–1.5 s each) |
-| Total size | 0.7 MB as MP3 (notes and release noises), and 1.1 MB as Ogg Vorbis |
+| Notes | 10, every third semitone from Eb1 to Gb3 as they sound (MIDI 27–54). `Tone.Sampler` plays the notes in between by shifting the nearest recording by one semitone, which covers the generator's range, E1 to G3 (MIDI 28–55). |
+| Takes | 4 of each note (`rr1` to `rr4`), 40 recordings in all |
+| Source files | `assets/bass-meatbass/pizz/<note>_vl3_rr<take>.wav`. The library labels notes by how they sound, in lower case with flats, e.g. `eb1_vl3_rr1.wav`. |
+| Files in the app | `frontend/public/samples/bass/rr<take>/<Note>.mp3` and `.ogg`, named by written pitch, an octave above how they sound: `eb1` becomes `Eb2` (see [File formats](#file-formats)) |
+| Trimming | each file starts at most 2 ms before the attack (the originals have almost no silence first; 0–3 ms was removed) |
+| Length | cut to 2.5 s, fading out over the last 0.2 s (`BASS_MAX_SECONDS`, `BASS_FADE_SECONDS` in `scripts/prepare_samples.py`). The app's longest note is one beat at 60 BPM, 1 s. |
+| Total size | 0.6 MB as MP3, and 0.8 MB as Ogg Vorbis |
 
 | Setting | Value | Where |
 |---|---|---|
 | Release at the end of each note | 0.08 s | `BASS_RELEASE`, `frontend/src/audio/instruments.ts` |
-| Release noise | played at gain 0.3 (whatever the note's velocity) at the moment each note ends, i.e. when its release starts | `RELEASE_NOISE_GAIN`, same file |
 | Room reverb on the bass channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })`, the same as the drums | `ROOM_REVERB`, same file |
 
-The signal chain is: bass note sampler and release-noise sampler (or the synth fallback) → reverb → bass volume and mute → speakers. If either set of bass files fails to load, the bass falls back to the synth.
+The library records some notes louder than others: C2 is about 9 dB louder than Gb2 in this layer. The levels are left as recorded, as in the approved preview.
+
+The signal chain is: four bass samplers, one for each take (or the synth fallback) → reverb → bass volume and mute → speakers. If any of the bass files fails to load, the bass falls back to the synth.
 
 ## Drums: chosen setup ("r2-3e")
 
@@ -70,10 +71,10 @@ Every sample is committed twice, as MP3 and as Ogg Vorbis. `scripts/prepare_samp
 
 | Format | soundfile settings | All samples | Used when |
 |---|---|---|---|
-| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 1.1 MB | normally |
-| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 1.7 MB | the browser decodes MP3 late, or can't decode it |
+| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 1.0 MB | normally |
+| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 1.3 MB | the browser decodes MP3 late, or can't decode it |
 
-The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 2.8 MB. The WAV and FLAC files used before took about 16 MB.
+The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 2.3 MB.
 
 ### Why there's a fallback
 
@@ -87,11 +88,11 @@ libsndfile gives every Ogg file a random stream serial number, so each run of th
 
 ### Timing after encoding
 
-Decoded with libsndfile, every MP3 has its attack at 2.0 ms, as intended. The Ogg Vorbis files are at 1.95–2.11 ms, except `bass/Eb4.ogg` at 3.3 ms; lossy encoding smears the very start of a sound slightly. The committed-file tests (`backend/tests/test_sample_files.py`) allow up to 4 ms, i.e. at most 2 ms later than intended, far below what anyone can hear.
+Decoded with libsndfile, every drum MP3 has its attack at 2.0 ms, as intended. The bass recordings have almost no silence before the attack, so theirs is 0–2 ms in. The Ogg Vorbis files match to within a fraction of a millisecond; lossy encoding smears the very start of a sound slightly. The committed-file tests (`backend/tests/test_sample_files.py`) allow up to 4 ms, i.e. at most 2 ms later than intended, far below what anyone can hear.
 
 ### How the format was chosen (December 2026)
 
-The owner asked for MP3. We encoded every sample at several settings, decoded it again, and rendered the groove (r2-3e drums, d8 bass, room reverb) from the results:
+The owner asked for MP3. We encoded every sample at several settings, decoded it again, and rendered the groove (r2-3e drums, the d8 bass used at the time, room reverb) from the results:
 
 | Preview | Format | All samples | Difference from the original |
 |---|---|---|---|
@@ -149,7 +150,29 @@ Things we learned along the way:
   - A kick with the snare wires on (`snon`), which adds a faint snare buzz.
   - Up to 4 round-robin takes per layer. Rotating through them would make repeated hits sound less identical.
 
-## How the bass was chosen (December 2026)
+## How the Meatbass setup was chosen (December 2026)
+
+The owner wanted to try Meatbass in place of the darkblack bass (d8, below). The previews were 12 bars of blues in F at 120 BPM, alone and with the r2-3e drums, through an approximation of the room reverb. Each was matched in loudness to d8, so that only the tone differed.
+
+| Preview | Velocity layer | Takes |
+|---|---|---|
+| 0-current | the darkblack bass (d8) | 1 |
+| m1 | 1 (softest) | 1 |
+| m2 | 2 | 1 |
+| m3 | 3 | 1 |
+| m4 | 4 (loudest) | 1 |
+| **m5** (chosen) | 3 | **4, in turn** |
+| m6 | 2 | 4, in turn |
+| m7 | 3 on beats 1 and 3, 2 on beats 2 and 4 | 1 |
+
+m5 needed 0.3 dB less gain than d8's level, so the bass volume didn't need changing. Compared with m3, the three extra takes add about 1 MB to the repository and 0.45 MB to the MP3 download.
+
+Meatbass has no release noises (the finger lifting off the string), which d8 played at the end of each note. It also has percussive sounds (`perc1` to `perc8`), which the app doesn't use.
+
+## How the earlier bass was chosen (December 2026)
+
+The app used this bass until Meatbass replaced it.
+
 
 The owner wanted a different bass sound. Before, the app used the "babyblue" upright bass from the same library: `f` dynamic, round-robin 1, ten notes (every third semitone, with Tone.js pitch-shifting the notes in between).
 
@@ -170,7 +193,7 @@ The previews were 8 bars of the same walking line, alone and with the r2-3e drum
 | d5 | darkblack | `f` on 1 and 3, `mf` on 2 and 4 | every 3rd semitone | |
 | d6 | darkblack | `mf` | every 3rd semitone | release noise |
 | d7 | darkblack | staccato | every 3rd semitone | |
-| **d8** (chosen) | darkblack | `mf` | **every semitone** | release noise |
+| **d8** (chosen then) | darkblack | `mf` | **every semitone** | release noise |
 | d9 | darkblack | `mf` | every semitone | |
 
 What the libraries have:

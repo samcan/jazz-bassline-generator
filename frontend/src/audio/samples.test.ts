@@ -4,12 +4,12 @@ import {
   BASS_HIGH_MIDI,
   BASS_LOW_MIDI,
   BASS_SAMPLE_NOTES,
+  BASS_TAKES,
   DRUM_NOTES,
   DRUM_SAMPLES,
   FORMAT_PROBE,
   PROBE_ONSET_MS,
   SAMPLE_FORMATS,
-  bassReleaseUrls,
   bassSampleUrls,
   drumSampleUrls,
   noteName,
@@ -27,12 +27,14 @@ const midi = (note: string) => {
 }
 
 describe('bass samples', () => {
-  const urls = bassSampleUrls('mp3')
+  const urls = bassSampleUrls('mp3', 1)
   const notes = BASS_SAMPLE_NOTES.map(midi)
 
-  it('has a sample for every semitone of the walking range E1-G3 (MIDI 28-55)', () => {
+  it('has a sample within a semitone of every note of the walking range E1-G3 (MIDI 28-55)', () => {
     expect([BASS_LOW_MIDI, BASS_HIGH_MIDI]).toEqual([28, 55])
-    expect(notes).toEqual(Array.from({ length: 28 }, (_, i) => 28 + i))
+    expect(notes).toHaveLength(10)
+    for (let m = BASS_LOW_MIDI; m <= BASS_HIGH_MIDI; m++)
+      expect(Math.min(...notes.map((n) => Math.abs(n - m)))).toBeLessThanOrEqual(1)
   })
 
   it('names notes with flats', () => {
@@ -44,34 +46,22 @@ describe('bass samples', () => {
 
   it('maps sounding notes to written-pitch files an octave up', () => {
     expect(BASS_FILE_OCTAVE_OFFSET).toBe(1)
-    expect(urls.E1).toBe('bass/E2.mp3')
-    expect(urls.G3).toBe('bass/G4.mp3')
+    expect(urls.Eb1).toBe('bass/rr1/Eb2.mp3')
+    expect(urls.Gb3).toBe('bass/rr1/Gb4.mp3')
     for (const [note, file] of Object.entries(urls)) {
-      const written = /bass\/(.+)\.mp3$/.exec(file)![1]
+      const written = /bass\/rr1\/(.+)\.mp3$/.exec(file)![1]
       expect(midi(written) - midi(note)).toBe(12)
     }
   })
 
-  it.each(SAMPLE_FORMATS)('has every %s file, with flat names', (format) => {
-    for (const file of Object.values(bassSampleUrls(format))) {
+  it.each(SAMPLE_FORMATS)('has every %s file for four takes, with flat names', (format) => {
+    const files = BASS_TAKES.flatMap((take) => Object.values(bassSampleUrls(format, take)))
+    expect(new Set(files).size).toBe(40)
+    for (const file of files) {
       expect(file).not.toContain('#')
       expect(file.endsWith(`.${format}`)).toBe(true)
       expect(present).toContain(file)
     }
-  })
-})
-
-describe('bass release noises', () => {
-  it('has one release noise per bass note, in bass/release/, and all exist', () => {
-    const notes = bassSampleUrls('mp3')
-    const releases = bassReleaseUrls('mp3')
-    expect(Object.keys(releases)).toEqual(Object.keys(notes))
-    expect(releases.E1).toBe('bass/release/E2.mp3')
-    for (const [note, file] of Object.entries(releases)) {
-      expect(file).toBe(notes[note].replace('bass/', 'bass/release/'))
-      expect(present).toContain(file)
-    }
-    for (const file of Object.values(bassReleaseUrls('ogg'))) expect(present).toContain(file)
   })
 })
 

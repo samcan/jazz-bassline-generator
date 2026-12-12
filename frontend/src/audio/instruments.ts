@@ -1,13 +1,6 @@
 // Bass and drum voices: sampled (Tone.Sampler) with synthesized fallbacks.
 import * as Tone from 'tone'
-import {
-  DRUM_NOTES,
-  SAMPLE_BASE_URL,
-  bassReleaseUrls,
-  bassSampleUrls,
-  drumSampleUrls,
-  type SampleFormat,
-} from './samples'
+import { BASS_TAKES, DRUM_NOTES, SAMPLE_BASE_URL, bassSampleUrls, drumSampleUrls, type SampleFormat } from './samples'
 import type { Drum } from './schedule'
 
 export type InstrumentKind = 'samples' | 'synth'
@@ -28,8 +21,6 @@ export interface DrumKit {
 export const LOAD_TIMEOUT_MS = 15_000
 /** Release for each walking-bass note, so notes end cleanly. */
 export const BASS_RELEASE = 0.08
-/** Level of the release noise (finger off the string) played as each bass note ends. */
-export const RELEASE_NOISE_GAIN = 0.3
 /** Fade applied to a ringing ride when the next ride stroke starts. */
 export const RIDE_CHOKE_RELEASE = 1.0
 /**
@@ -76,36 +67,33 @@ export function loadSampler(
 }
 
 /**
- * The sampled bass: one sampler for the notes and one for their release
- * noises. If either fails to load, both are disposed and the promise rejects.
+ * The sampled bass: one sampler for each recorded take, used in turn. If any
+ * fails to load, they are all disposed and the promise rejects.
  */
 export async function loadSampledBass(
   output: Tone.InputNode,
   format: SampleFormat,
   timeoutMs?: number,
 ): Promise<BassVoice> {
-  const results = await Promise.allSettled([
-    loadSampler(bassSampleUrls(format), { release: BASS_RELEASE, timeoutMs }),
-    loadSampler(bassReleaseUrls(format), { timeoutMs }),
-  ])
+  const results = await Promise.allSettled(
+    BASS_TAKES.map((take) => loadSampler(bassSampleUrls(format, take), { release: BASS_RELEASE, timeoutMs })),
+  )
+  const takes = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
   const failed = results.find((r) => r.status === 'rejected')
   if (failed) {
-    for (const r of results) if (r.status === 'fulfilled') r.value.dispose()
+    for (const take of takes) take.dispose()
     throw failed.reason
   }
-  const [notes, releases] = results.map((r) => (r as PromiseFulfilledResult<Tone.Sampler>).value)
-  notes.connect(output)
-  releases.connect(output)
+  for (const take of takes) take.connect(output)
+  let next = 0
   return {
     kind: 'samples',
     play: (note, duration, time, velocity) => {
-      notes.triggerAttackRelease(note, duration, time, velocity)
-      // The finger lifts off the string as the note ends.
-      releases.triggerAttack(note, time + Tone.Time(duration).toSeconds(), RELEASE_NOISE_GAIN)
+      takes[next].triggerAttackRelease(note, duration, time, velocity)
+      next = (next + 1) % takes.length
     },
     dispose: () => {
-      notes.dispose()
-      releases.dispose()
+      for (const take of takes) take.dispose()
     },
   }
 }

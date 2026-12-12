@@ -17,74 +17,54 @@ The app's third-party notices are built from this file: each library section bel
 | `frontend/public/samples/drums/hihat.mp3`, `.ogg` | `hh/mid_hh_pedal_vl2_rr1.flac` |
 | `frontend/public/samples/drums/kick.mp3`, `.ogg` | `kick/mid_kick_snoff_vl1_rr1.flac` |
 
-## Black and Blue Basses
+## Meatbass
 
-- **Author:** Karoryfer Samples
+- **Author:** Karoryfer Lecolds
 - **License:** CC0 1.0 Universal (`frontend/public/samples/bass/LICENSE`)
-- **Files used:** the "darkblack" bass, regular articulation, `mf` dynamic, round-robin 1, one file for every semitone. Each file was renamed, trimmed to start 2 ms before the attack (removing 17–26 ms of leading silence), cut to 2.5 s with a 0.2 s fade-out at the end, and encoded as MP3 and as Ogg Vorbis. Nothing else was changed.
+- **Source:** [github.com/sfzinstruments/karoryfer.meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), copyright 2016 Karoryfer Lecolds
+- **Files used:** pizzicato, velocity layer 3 of 4, all four round-robin takes, ten notes. Each file was renamed, trimmed to start at most 2 ms before the attack (removing 0–3 ms), cut to 2.5 s with a 0.2 s fade-out at the end, and encoded as MP3 and as Ogg Vorbis. Nothing else was changed.
 
 | File in this project | Original file |
 |---|---|
-| `frontend/public/samples/bass/E2.mp3`, `.ogg` | `darkblack/reg/darkblack_e2_mf_rr1.wav` |
-| `frontend/public/samples/bass/F2.mp3`, `.ogg` | `darkblack/reg/darkblack_f2_mf_rr1.wav` |
-| `frontend/public/samples/bass/Gb2.mp3`, `.ogg` | `darkblack/reg/darkblack_gb2_mf_rr1.wav` |
-| `frontend/public/samples/bass/G2.mp3`, `.ogg` | `darkblack/reg/darkblack_g2_mf_rr1.wav` |
-| `frontend/public/samples/bass/Ab2.mp3`, `.ogg` | `darkblack/reg/darkblack_ab2_mf_rr1.wav` |
-| `frontend/public/samples/bass/A2.mp3`, `.ogg` | `darkblack/reg/darkblack_a2_mf_rr1.wav` |
-| `frontend/public/samples/bass/Bb2.mp3`, `.ogg` | `darkblack/reg/darkblack_bb2_mf_rr1.wav` |
-| `frontend/public/samples/bass/B2.mp3`, `.ogg` | `darkblack/reg/darkblack_b2_mf_rr1.wav` |
-| `frontend/public/samples/bass/C3.mp3`, `.ogg` | `darkblack/reg/darkblack_c3_mf_rr1.wav` |
-| `frontend/public/samples/bass/Db3.mp3`, `.ogg` | `darkblack/reg/darkblack_db3_mf_rr1.wav` |
-| `frontend/public/samples/bass/D3.mp3`, `.ogg` | `darkblack/reg/darkblack_d3_mf_rr1.wav` |
-| `frontend/public/samples/bass/Eb3.mp3`, `.ogg` | `darkblack/reg/darkblack_eb3_mf_rr1.wav` |
-| `frontend/public/samples/bass/E3.mp3`, `.ogg` | `darkblack/reg/darkblack_e3_mf_rr1.wav` |
-| `frontend/public/samples/bass/F3.mp3`, `.ogg` | `darkblack/reg/darkblack_f3_mf_rr1.wav` |
-| `frontend/public/samples/bass/Gb3.mp3`, `.ogg` | `darkblack/reg/darkblack_gb3_mf_rr1.wav` |
-| `frontend/public/samples/bass/G3.mp3`, `.ogg` | `darkblack/reg/darkblack_g3_mf_rr1.wav` |
-| `frontend/public/samples/bass/Ab3.mp3`, `.ogg` | `darkblack/reg/darkblack_ab3_mf_rr1.wav` |
-| `frontend/public/samples/bass/A3.mp3`, `.ogg` | `darkblack/reg/darkblack_a3_mf_rr1.wav` |
-| `frontend/public/samples/bass/Bb3.mp3`, `.ogg` | `darkblack/reg/darkblack_bb3_mf_rr1.wav` |
-| `frontend/public/samples/bass/B3.mp3`, `.ogg` | `darkblack/reg/darkblack_b3_mf_rr1.wav` |
-| `frontend/public/samples/bass/C4.mp3`, `.ogg` | `darkblack/reg/darkblack_c4_mf_rr1.wav` |
-| `frontend/public/samples/bass/Db4.mp3`, `.ogg` | `darkblack/reg/darkblack_db4_mf_rr1.wav` |
-| `frontend/public/samples/bass/D4.mp3`, `.ogg` | `darkblack/reg/darkblack_d4_mf_rr1.wav` |
-| `frontend/public/samples/bass/Eb4.mp3`, `.ogg` | `darkblack/reg/darkblack_eb4_mf_rr1.wav` |
-| `frontend/public/samples/bass/E4.mp3`, `.ogg` | `darkblack/reg/darkblack_e4_mf_rr1.wav` |
-| `frontend/public/samples/bass/F4.mp3`, `.ogg` | `darkblack/reg/darkblack_f4_mf_rr1.wav` |
-| `frontend/public/samples/bass/Gb4.mp3`, `.ogg` | `darkblack/reg/darkblack_gb4_mf_rr1.wav` |
-| `frontend/public/samples/bass/G4.mp3`, `.ogg` | `darkblack/reg/darkblack_g4_mf_rr1.wav` |
-
-Release noises (the finger lifting off the string), from the same bass: the `rel` articulation, round-robin 1, one for every semitone. Each file was renamed and encoded as MP3 and as Ogg Vorbis, with nothing else changed.
-
-| File in this project | Original file |
-|---|---|
-| `frontend/public/samples/bass/release/E2.mp3`, `.ogg` | `darkblack/rel/darkblack_e2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/F2.mp3`, `.ogg` | `darkblack/rel/darkblack_f2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Gb2.mp3`, `.ogg` | `darkblack/rel/darkblack_gb2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/G2.mp3`, `.ogg` | `darkblack/rel/darkblack_g2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Ab2.mp3`, `.ogg` | `darkblack/rel/darkblack_ab2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/A2.mp3`, `.ogg` | `darkblack/rel/darkblack_a2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Bb2.mp3`, `.ogg` | `darkblack/rel/darkblack_bb2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/B2.mp3`, `.ogg` | `darkblack/rel/darkblack_b2_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/C3.mp3`, `.ogg` | `darkblack/rel/darkblack_c3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Db3.mp3`, `.ogg` | `darkblack/rel/darkblack_db3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/D3.mp3`, `.ogg` | `darkblack/rel/darkblack_d3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Eb3.mp3`, `.ogg` | `darkblack/rel/darkblack_eb3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/E3.mp3`, `.ogg` | `darkblack/rel/darkblack_e3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/F3.mp3`, `.ogg` | `darkblack/rel/darkblack_f3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Gb3.mp3`, `.ogg` | `darkblack/rel/darkblack_gb3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/G3.mp3`, `.ogg` | `darkblack/rel/darkblack_g3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Ab3.mp3`, `.ogg` | `darkblack/rel/darkblack_ab3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/A3.mp3`, `.ogg` | `darkblack/rel/darkblack_a3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Bb3.mp3`, `.ogg` | `darkblack/rel/darkblack_bb3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/B3.mp3`, `.ogg` | `darkblack/rel/darkblack_b3_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/C4.mp3`, `.ogg` | `darkblack/rel/darkblack_c4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Db4.mp3`, `.ogg` | `darkblack/rel/darkblack_db4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/D4.mp3`, `.ogg` | `darkblack/rel/darkblack_d4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Eb4.mp3`, `.ogg` | `darkblack/rel/darkblack_eb4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/E4.mp3`, `.ogg` | `darkblack/rel/darkblack_e4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/F4.mp3`, `.ogg` | `darkblack/rel/darkblack_f4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/Gb4.mp3`, `.ogg` | `darkblack/rel/darkblack_gb4_rel_rr1.wav` |
-| `frontend/public/samples/bass/release/G4.mp3`, `.ogg` | `darkblack/rel/darkblack_g4_rel_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Eb2.mp3`, `.ogg` | `pizz/eb1_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Gb2.mp3`, `.ogg` | `pizz/gb1_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/A2.mp3`, `.ogg` | `pizz/a1_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/C3.mp3`, `.ogg` | `pizz/c2_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Eb3.mp3`, `.ogg` | `pizz/eb2_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Gb3.mp3`, `.ogg` | `pizz/gb2_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/A3.mp3`, `.ogg` | `pizz/a2_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/C4.mp3`, `.ogg` | `pizz/c3_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Eb4.mp3`, `.ogg` | `pizz/eb3_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr1/Gb4.mp3`, `.ogg` | `pizz/gb3_vl3_rr1.wav` |
+| `frontend/public/samples/bass/rr2/Eb2.mp3`, `.ogg` | `pizz/eb1_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/Gb2.mp3`, `.ogg` | `pizz/gb1_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/A2.mp3`, `.ogg` | `pizz/a1_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/C3.mp3`, `.ogg` | `pizz/c2_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/Eb3.mp3`, `.ogg` | `pizz/eb2_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/Gb3.mp3`, `.ogg` | `pizz/gb2_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/A3.mp3`, `.ogg` | `pizz/a2_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/C4.mp3`, `.ogg` | `pizz/c3_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/Eb4.mp3`, `.ogg` | `pizz/eb3_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr2/Gb4.mp3`, `.ogg` | `pizz/gb3_vl3_rr2.wav` |
+| `frontend/public/samples/bass/rr3/Eb2.mp3`, `.ogg` | `pizz/eb1_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/Gb2.mp3`, `.ogg` | `pizz/gb1_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/A2.mp3`, `.ogg` | `pizz/a1_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/C3.mp3`, `.ogg` | `pizz/c2_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/Eb3.mp3`, `.ogg` | `pizz/eb2_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/Gb3.mp3`, `.ogg` | `pizz/gb2_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/A3.mp3`, `.ogg` | `pizz/a2_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/C4.mp3`, `.ogg` | `pizz/c3_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/Eb4.mp3`, `.ogg` | `pizz/eb3_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr3/Gb4.mp3`, `.ogg` | `pizz/gb3_vl3_rr3.wav` |
+| `frontend/public/samples/bass/rr4/Eb2.mp3`, `.ogg` | `pizz/eb1_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/Gb2.mp3`, `.ogg` | `pizz/gb1_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/A2.mp3`, `.ogg` | `pizz/a1_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/C3.mp3`, `.ogg` | `pizz/c2_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/Eb3.mp3`, `.ogg` | `pizz/eb2_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/Gb3.mp3`, `.ogg` | `pizz/gb2_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/A3.mp3`, `.ogg` | `pizz/a2_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/C4.mp3`, `.ogg` | `pizz/c3_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/Eb4.mp3`, `.ogg` | `pizz/eb3_vl3_rr4.wav` |
+| `frontend/public/samples/bass/rr4/Gb4.mp3`, `.ogg` | `pizz/gb3_vl3_rr4.wav` |
 
 The files in this project are produced by `scripts/prepare_samples.py`. MP3 and Ogg Vorbis are lossy formats, so the files are close to the originals but not identical to them.

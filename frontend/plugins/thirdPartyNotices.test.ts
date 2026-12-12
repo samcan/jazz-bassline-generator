@@ -245,7 +245,7 @@ describe('the committed samples', () => {
     const notices = sampleNotices(path.join(FRONTEND, 'public', 'samples'), path.join(FRONTEND, '..', CREDITS_FILE))
     expect(notices.map((n) => [n.library, n.authors, n.license, n.folder])).toEqual([
       ['Virtuosity Drums v0.925', 'Versilian Studios LLC and Karoryfer Lecolds', 'CC0 1.0 Universal', 'drums'],
-      ['Black and Blue Basses', 'Karoryfer Samples', 'CC0 1.0 Universal', 'bass'],
+      ['Meatbass', 'Karoryfer Lecolds', 'CC0 1.0 Universal', 'bass'],
     ])
     for (const notice of notices)
       expect(notice.licenseText).toMatch(/^Creative Commons Legal Code\s+CC0 1\.0 Universal/)

@@ -10,7 +10,7 @@ vi.mock('./format', () => ({ chooseFormat: vi.fn(async () => ({ format: 'mp3' })
 
 const { transport, draw, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
 
-const bassSampler = () => Sampler.instances.find((s) => 'E1' in s.opts.urls)!
+const bassSampler = () => Sampler.instances.find((s) => 'Eb1' in s.opts.urls)!
 const drumSampler = () => Sampler.instances.find((s) => 'C4' in s.opts.urls)!
 
 function bassline(formBars = 12, choruses = 1): Bassline {
@@ -192,7 +192,7 @@ describe('AudioEngine controls', () => {
     await engine.play(baseOpts)
     await engine.play(baseOpts)
     expect(Volume.instances).toHaveLength(2)
-    expect(Sampler.instances).toHaveLength(3) // bass notes, bass release noises, drums
+    expect(Sampler.instances).toHaveLength(5) // four bass takes, drums
     expect(Reverb.instances).toHaveLength(2)
   })
 })
@@ -205,9 +205,9 @@ describe('AudioEngine.preload', () => {
     expect(a).toBe(b)
     expect(await a).toEqual({ bass: 'samples', drums: 'samples', format: 'mp3', errors: [] })
     expect(chooseFormat).toHaveBeenCalledTimes(1)
-    expect(bassSampler().opts.urls.E1).toBe('bass/E2.mp3')
+    expect(bassSampler().opts.urls.Eb1).toBe('bass/rr1/Eb2.mp3')
     expect(drumSampler().opts.urls.C4).toBe('drums/ride.mp3')
-    expect(Sampler.instances).toHaveLength(3) // bass notes, bass release noises, drums
+    expect(Sampler.instances).toHaveLength(5) // four bass takes, drums
     expect(bassSampler().connected).toEqual([Reverb.instances[0]])
     expect(drumSampler().connected).toEqual([Reverb.instances[1]])
   })
@@ -234,14 +234,16 @@ describe('AudioEngine.preload', () => {
       errors: [],
     })
     expect(Sampler.instances.map((s) => Object.values(s.opts.urls)[0])).toEqual([
-      'bass/E2.ogg',
-      'bass/release/E2.ogg',
+      'bass/rr1/Eb2.ogg',
+      'bass/rr2/Eb2.ogg',
+      'bass/rr3/Eb2.ogg',
+      'bass/rr4/Eb2.ogg',
       'drums/ride.ogg',
     ])
   })
 
   it('falls back to the synth bass alone when bass samples fail', async () => {
-    Sampler.outcome = (urls) => ('E1' in urls ? 'error' : 'load')
+    Sampler.outcome = (urls) => ('Eb1' in urls ? 'error' : 'load')
     const engine = new AudioEngine(makeFetcher())
     const status = await engine.preload()
     expect(status.bass).toBe('synth')

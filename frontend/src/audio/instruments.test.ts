@@ -4,7 +4,6 @@ import {
   BASS_RELEASE,
   ROOM_REVERB,
   LOAD_TIMEOUT_MS,
-  RELEASE_NOISE_GAIN,
   RIDE_CHOKE_RELEASE,
   createSynthBass,
   createSynthDrums,
@@ -12,7 +11,7 @@ import {
   loadSampledDrums,
   loadSampler,
 } from './instruments'
-import { bassReleaseUrls, bassSampleUrls, drumSampleUrls } from './samples'
+import { BASS_TAKES, bassSampleUrls, drumSampleUrls } from './samples'
 
 vi.mock('tone', () => import('../test/toneMock'))
 
@@ -66,29 +65,24 @@ describe('loadSampler', () => {
 })
 
 describe('sampled bass', () => {
-  it('loads the bass url map and plays notes with a short release', async () => {
+  it('loads a sampler for each take, with a short release', async () => {
     const bass = await loadSampledBass(output, 'mp3')
-    const s = Sampler.instances[0]
     expect(bass.kind).toBe('samples')
-    expect(s.opts.urls).toEqual(bassSampleUrls('mp3'))
-    expect(s.opts.release).toBe(BASS_RELEASE)
-    expect(s.connected).toEqual([output])
-    bass.play('F2', '0:1:0', 1.5, 0.9)
-    expect(s.triggerAttackRelease).toHaveBeenCalledWith('F2', '0:1:0', 1.5, 0.9)
+    expect(Sampler.instances.map((s) => s.opts.urls)).toEqual(BASS_TAKES.map((take) => bassSampleUrls('mp3', take)))
+    for (const s of Sampler.instances) {
+      expect(s.opts.release).toBe(BASS_RELEASE)
+      expect(s.connected).toEqual([output])
+    }
     bass.dispose()
-    expect(s.dispose).toHaveBeenCalled()
+    for (const s of Sampler.instances) expect(s.dispose).toHaveBeenCalled()
   })
 
-  it('plays the release noise as each note ends', async () => {
+  it('plays the takes in turn, one for each note', async () => {
     const bass = await loadSampledBass(output, 'mp3')
-    const r = Sampler.instances[1]
-    expect(r.opts.urls).toEqual(bassReleaseUrls('mp3'))
-    expect(r.connected).toEqual([output])
-    expect(RELEASE_NOISE_GAIN).toBe(0.3)
-    bass.play('F2', '0:1:0', 1.5, 0.9) // one beat at 120 BPM = 0.5 s
-    expect(r.triggerAttack).toHaveBeenCalledWith('F2', 2, RELEASE_NOISE_GAIN)
-    bass.dispose()
-    expect(r.dispose).toHaveBeenCalled()
+    for (let i = 0; i < 5; i++) bass.play('F2', '0:1:0', i, 0.9)
+    const times = Sampler.instances.map((s) => s.triggerAttackRelease.mock.calls.map((c) => c[2]))
+    expect(times).toEqual([[0, 4], [1], [2], [3]])
+    expect(Sampler.instances[0].triggerAttackRelease).toHaveBeenCalledWith('F2', '0:1:0', 0, 0.9)
   })
 
   it('rejects when the bass files fail', async () => {
@@ -96,10 +90,10 @@ describe('sampled bass', () => {
     await expect(loadSampledBass(output, 'mp3')).rejects.toThrow()
   })
 
-  it('rejects and disposes the notes if only the release noises fail', async () => {
-    Sampler.outcome = (urls) => (Object.values(urls)[0].includes('release') ? 'error' : 'load')
+  it('rejects and disposes the other takes if one fails', async () => {
+    Sampler.outcome = (urls) => (Object.values(urls)[0].includes('rr3') ? 'error' : 'load')
     await expect(loadSampledBass(output, 'mp3')).rejects.toThrow('decode failed')
-    expect(Sampler.instances[0].dispose).toHaveBeenCalled()
+    for (const s of Sampler.instances) expect(s.dispose).toHaveBeenCalled()
   })
 })
 
@@ -107,11 +101,10 @@ describe('sample format', () => {
   it('loads the Ogg Vorbis files when asked to', async () => {
     await loadSampledBass(output, 'ogg')
     await loadSampledDrums(output, 'ogg')
-    const [notes, releases, drums] = Sampler.instances
-    expect(notes.opts.urls).toEqual(bassSampleUrls('ogg'))
-    expect(releases.opts.urls).toEqual(bassReleaseUrls('ogg'))
+    const drums = Sampler.instances[BASS_TAKES.length]
     expect(drums.opts.urls).toEqual(drumSampleUrls('ogg'))
-    expect(notes.opts.urls.E1).toBe('bass/E2.ogg')
+    expect(Sampler.instances[0].opts.urls.Eb1).toBe('bass/rr1/Eb2.ogg')
+    expect(Sampler.instances[3].opts.urls.Eb1).toBe('bass/rr4/Eb2.ogg')
   })
 })
 

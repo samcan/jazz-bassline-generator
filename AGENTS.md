@@ -82,13 +82,14 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Instrument samples (branch `samples`, PR #4)
 
 - Use real recorded samples for both the bass and the drums.
-- Bass samples are one for every semitone (changed from every third semitone), named by written pitch: the bass sounds an octave lower than written, so `E2` is the open E string.
+- Bass samples are Meatbass, pizzicato at the third of four velocity layers (branch `meatbass-samples`, chosen by ear as preview "m5"). There is one for every third semitone, with four takes of each that the app plays in turn.
+- Bass files are named by written pitch: the bass sounds an octave lower than written, so `E2` is the open E string.
 - Bass samples were WAV files and drum samples FLAC files; they are now MP3, see below.
 - Commit the samples to the repository.
 - Use the synthesizer only as a fallback, when samples fail to load. There is no switch between samples and synth.
 - Credit the sample libraries in a third-party license file, `THIRD_PARTY_LICENSES.md`:
   - Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds, CC0.
-  - Black and Blue Basses by Karoryfer Samples, CC0.
+  - Meatbass by Karoryfer Lecolds, CC0.
 - The original sample libraries are kept in `assets/`, which is not committed.
 
 ### Sample formats (branch `convert-samples-mp3`, built on `samples`)

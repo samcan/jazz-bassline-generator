@@ -16,9 +16,9 @@ export interface PackageNotice {
 
 /** A sample library whose recordings are in public/samples/<folder>/. */
 export interface SampleNotice {
-  /** e.g. "Black and Blue Basses" */
+  /** e.g. "Meatbass" */
   library: string
-  /** e.g. "Karoryfer Samples" */
+  /** e.g. "Karoryfer Lecolds" */
   authors: string
   /** e.g. "CC0 1.0 Universal" */
   license: string
