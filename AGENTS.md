@@ -108,6 +108,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - Aim for a classic, supportive style (Ray Brown, Paul Chambers): clear roots, strong chord tones, and smooth scale and chromatic runs.
 - Fixed patterns only: every one-chord bar is a pattern the owner listed (walks, arpeggio, scalar, walk down, boogie) or ends with an enclosure or double chromatic. No free choice of notes. This replaced scored random lines, the 66% direction rule and the blues scale.
 - Plan each bar backwards from the next root. Up a 4th: 1 2 b3 3. Up a 5th: 1 2 3 #4. Down a 4th: 1 b7 6 b6. Favor these when the chord changes.
+- Octave drop: after beat 1, a rising line can carry on an octave lower, when it would run too high and now and then for color.
 - On a repeated chord, mix all the stock patterns.
 - Beat 1 is the root, except in the boogie's second bar, and sometimes the 3rd or 5th when the chord repeats.
 - A two-beat chord plays its root, then leads into the next root: a half step below (the default), a scale step, a half step above, or the chord's 3rd. Best is a note that does two jobs. If the next chord is the same, use the 3rd or 5th.

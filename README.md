@@ -140,6 +140,7 @@ venv/bin/python scripts/prepare_samples.py
 - Each chord in a bar is a span.
 - Beat 1 states the chord, and beat 4 leads into the next bar's first note.
 - A chord lasting a whole bar plays a named pattern chosen for where the next root is, such as the walk up `F G Ab A → Bb`, the arpeggio `F A C Eb → F` or a two-bar boogie. Each pattern is a row in a table, with a weight for how common it is.
+- A rising pattern can drop an octave after beat 1 and carry on rising, so the line doesn't run out of neck.
 - With two chords in a bar, each plays its root, then a note that leads into the next root (most often a half step below it).
 - The last bar leads back to the opening note so it loops smoothly.
 - Notes stay between E1 and G3, and the line never repeats a note across a bar line.
