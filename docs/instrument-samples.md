@@ -57,6 +57,25 @@ Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/
 
 The signal chain is: drum sampler (or synth fallback) → reverb → drum volume and mute → speakers.
 
+### Blending the mics (not in the app yet)
+
+The app still plays the "mid" files above. `scripts/prepare_samples.py` can also blend all five of the library's mics into one kit (`blend_drums`), which is being chosen by ear. The overhead is the main sound, and the other mics are added under it:
+
+| Mic | Folder | Level | Polarity |
+|---|---|---|---|
+| Overhead | `oh` | 0 dB | as recorded |
+| Mid | `mid` | −6 dB | as recorded |
+| Room | `room` | −12 dB | flipped |
+| Kick | `kickmic` | −12 dB | as recorded |
+| Snare | `snaremic` | −12 dB | as recorded |
+
+- **Same hit:** each file is mixed from the five recordings of one hit: same velocity layer, same take. The snare and kick mics are mono and go to the center.
+- **Timing:** nothing is time-aligned. The room mic's delay is part of the sense of space. The finished blend is trimmed, not the separate mics.
+- **Polarity:** added as recorded, the room mic thins the kick by about 1 dB between 150 and 600 Hz. Flipped, it adds about 1.7 dB there.
+- **Attack:** found at 20% of the peak (`DRUM_ONSET_THRESHOLD`), not 5%. Take 4 of the hi-hat has pedal noise about 25 ms before the hit, which would otherwise make it play late. The 2 ms before the attack fade in.
+- **Takes:** all four takes of each hit, set to their average loudness. The balance between the drums stays as recorded.
+- There is no compression or EQ.
+
 ### Reverb settings
 
 The bass and the drums each have their own `Tone.Reverb`, both made from `ROOM_REVERB`, so they sound like they're in one room. Each reverb sits before its channel's volume, so muting an instrument also mutes its reverb.

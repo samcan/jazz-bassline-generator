@@ -12,18 +12,28 @@ from prepare_samples import (
     BASS_SOURCE_DIR,
     BASS_TAKES,
     DRUM_FILES,
+    DRUM_HITS,
+    DRUM_MICS,
+    DRUM_ONSET_THRESHOLD,
     DRUM_SOURCE_DIR,
+    DRUM_TAKES,
     ENCODINGS,
     LICENSE_FILES,
     OGG_SERIAL,
+    Mic,
     MissingSourceError,
+    MixError,
+    blend_drums,
     clear_audio,
     encode,
+    fade_in,
     fade_to_length,
     find_onset,
     frame_peaks,
     level_db,
+    level_takes,
     main,
+    mix_mics,
     ogg_crc,
     prepare,
     read_audio,
@@ -126,6 +136,126 @@ def test_set_level_makes_notes_equally_loud():
         out, gain = set_level(data, BASS_RATE, -20)
         assert level_db(out, BASS_RATE) == pytest.approx(-20)
         assert np.allclose(out, data * 10 ** (gain / 20))
+
+
+# --- drum mix ----------------------------------------------------------------
+
+
+def click(at: int, channels=2, height=0.5, frames=1000) -> np.ndarray:
+    data = np.zeros((frames, channels))
+    data[at] = height
+    return data
+
+
+def test_mix_mics_applies_gain_and_polarity():
+    tracks = {"a": (click(10), DRUM_RATE), "b": (click(10), DRUM_RATE)}
+    mix, rate = mix_mics(tracks, {"a": Mic(0), "b": Mic(-20)})
+    assert rate == DRUM_RATE
+    assert mix[10] == pytest.approx([0.55, 0.55])
+    mix, _ = mix_mics(tracks, {"a": Mic(0), "b": Mic(-20, polarity=-1)})
+    assert mix[10] == pytest.approx([0.45, 0.45])
+
+
+def test_mix_mics_keeps_the_delay_between_mics():
+    tracks = {"near": (click(10), DRUM_RATE), "far": (click(250), DRUM_RATE)}
+    mix, _ = mix_mics(tracks, {"near": Mic(0), "far": Mic(0)})
+    assert np.flatnonzero(mix[:, 0]).tolist() == [10, 250]
+
+
+def test_mix_mics_keeps_stereo_and_centers_mono():
+    left = click(10)
+    left[:, 1] = 0
+    tracks = {"stereo": (left, DRUM_RATE), "mono": (click(20, channels=1), DRUM_RATE)}
+    mix, _ = mix_mics(tracks, {"stereo": Mic(0), "mono": Mic(0)})
+    assert mix[10].tolist() == [0.5, 0]
+    assert mix[20].tolist() == [0.5, 0.5]
+
+
+@pytest.mark.parametrize(
+    "other", [(click(10, frames=999), DRUM_RATE), (click(10), BASS_RATE)]
+)
+def test_mix_mics_rejects_recordings_that_do_not_match(other):
+    with pytest.raises(MixError, match="differ"):
+        mix_mics({"a": (click(10), DRUM_RATE), "b": other}, {"a": Mic(0), "b": Mic(0)})
+
+
+def test_pedal_noise_before_the_hit_is_not_the_attack():
+    data = hit(DRUM_RATE, silence_ms=50)
+    data[int(DRUM_RATE * 0.025)] = 0.1 * np.abs(data).max()
+    _, early = trim_start(data, DRUM_RATE)
+    _, removed = trim_start(data, DRUM_RATE, threshold=DRUM_ONSET_THRESHOLD)
+    assert early == pytest.approx(23, abs=0.1)
+    assert removed == pytest.approx(48, abs=0.3)
+
+
+def test_fade_in_starts_silent_and_leaves_the_rest():
+    data = np.full((DRUM_RATE, 2), 0.5)
+    out = fade_in(data, DRUM_RATE, 2)
+    assert out[0].tolist() == [0, 0]
+    assert np.all(np.diff(out[:96, 0]) > 0)
+    assert np.all(out[96:] == 0.5)
+    assert np.all(data == 0.5)  # the input is not changed
+
+
+def test_level_takes_meet_at_their_average():
+    takes = [sine(400, a) for a in (0.1, 0.2, 0.4)]
+    average = np.mean([level_db(t, BASS_RATE) for t in takes])
+    for out in level_takes(takes, BASS_RATE):
+        assert level_db(out, BASS_RATE) == pytest.approx(average)
+
+
+def make_drum_mics(root: Path, height=0.2):
+    """Every mic's file of every hit: each take louder, and the kick quieter."""
+    for name, pattern in DRUM_HITS.items():
+        for mic in DRUM_MICS:
+            for take in DRUM_TAKES:
+                channels = 1 if mic in ("kickmic", "snaremic") else 2
+                data = hit(DRUM_RATE, 30, channels=channels) * height * (1 + take / 10)
+                if name == "kick":
+                    data = data / 10
+                path = root / DRUM_SOURCE_DIR / pattern.format(mic=mic, take=take)
+                write_source(path, data, DRUM_RATE)
+
+
+def test_blend_drums_makes_every_take_on_time_and_even(tmp_path):
+    make_drum_mics(tmp_path)
+    blend = blend_drums(tmp_path)
+    assert sorted(blend) == sorted(f"rr{t}/{h}" for t in DRUM_TAKES for h in DRUM_HITS)
+    levels = {}
+    for name, (data, rate) in blend.items():
+        assert (rate, data.shape[1]) == (DRUM_RATE, 2)
+        assert onset_ms(data, rate) == pytest.approx(2, abs=0.5)
+        levels.setdefault(name.split("/")[1], []).append(level_db(data, rate))
+    for takes in levels.values():
+        assert max(takes) - min(takes) < 0.01
+    # The balance between the drums is as recorded.
+    assert levels["ride"][0] - levels["kick"][0] == pytest.approx(20, abs=0.1)
+
+
+def test_blend_drums_gain_is_the_same_for_every_drum(tmp_path):
+    make_drum_mics(tmp_path)
+    plain, louder = blend_drums(tmp_path), blend_drums(tmp_path, gain_db=6)
+    for name, (data, _) in plain.items():
+        assert np.allclose(louder[name][0], data * 10 ** (6 / 20))
+
+
+def test_blend_drums_refuses_to_clip(tmp_path):
+    make_drum_mics(tmp_path)
+    with pytest.raises(MixError, match="clips"):
+        blend_drums(tmp_path, gain_db=40)
+
+
+def test_blend_drums_needs_every_mic(tmp_path):
+    make_drum_mics(tmp_path)
+    (tmp_path / DRUM_SOURCE_DIR / "room/kick/room_kick_snoff_vl1_rr3.flac").unlink()
+    with pytest.raises(MissingSourceError, match="room_kick_snoff_vl1_rr3"):
+        blend_drums(tmp_path)
+
+
+def test_drum_mics_have_the_overhead_as_the_main_sound():
+    assert list(DRUM_MICS) == ["oh", "mid", "room", "kickmic", "snaremic"]
+    assert DRUM_MICS["oh"] == Mic(0)
+    assert all(m.gain_db < 0 for name, m in DRUM_MICS.items() if name != "oh")
 
 
 # --- encoding ----------------------------------------------------------------
