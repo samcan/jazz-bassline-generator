@@ -204,7 +204,7 @@ export function createSynthDrums(output: Tone.InputNode): DrumKit {
     octaves: 4,
     envelope: { attack: 0.001, decay: 0.25, sustain: 0 },
   }).connect(output)
-  kick.volume.value = -14
+  kick.volume.value = -23 // low, because drumPattern's kick velocity is set for the soft samples
 
   return {
     kind: 'synth',

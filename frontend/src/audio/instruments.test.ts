@@ -210,6 +210,7 @@ describe('synth fallbacks', () => {
     expect(ToneMock.MetalSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith(330, '8n', 1, 0.6)
     expect(ToneMock.NoiseSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('32n', 2, 0.7)
     expect(ToneMock.MembraneSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('C1', '8n', 3, 0.2)
+    expect(ToneMock.MembraneSynth.instances[0].volume.value).toBe(-23)
     kit.dispose()
     expect(ToneMock.MetalSynth.instances[0].dispose).toHaveBeenCalled()
   })

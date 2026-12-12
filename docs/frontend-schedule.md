@@ -39,12 +39,12 @@ A `DrumHit` has a `time` (within one bar), a `drum` (`ride`, `hat` or `kick`) an
 
 | Beat | Ride | Hi-hat | Kick |
 |---|---|---|---|
-| 1 | 0.65 | | 0.25 |
-| 2 | 0.75, plus a skip note on the "and" at 0.5 | 0.7 | 0.25 |
-| 3 | 0.65 | | 0.25 |
-| 4 | 0.75, plus a skip note on the "and" at 0.5 | 0.7 | 0.25 |
+| 1 | 0.65 | | 0.7 |
+| 2 | 0.75, plus a skip note on the "and" at 0.5 | 0.7 | 0.7 |
+| 3 | 0.65 | | 0.7 |
+| 4 | 0.75, plus a skip note on the "and" at 0.5 | 0.7 | 0.7 |
 
-This is the classic "ding, ding-da, ding, ding-da" ride pattern, with the hi-hat on 2 and 4 and a quiet "feathered" kick on every beat. The skip notes are written on the straight eighth (`x:1:2`, `x:3:2`); the transport's swing setting delays them into the swung position.
+This is the classic "ding, ding-da, ding, ding-da" ride pattern, with the hi-hat on 2 and 4 and a "feathered" kick on every beat. The kick's velocity is as high as the others' because its recording is already a very soft hit. The skip notes are written on the straight eighth (`x:1:2`, `x:3:2`); the transport's swing setting delays them into the swung position.
 
 `countInPattern()` is a hi-hat click on every beat of the count-in, with the first click louder (0.9, then 0.7).
 
