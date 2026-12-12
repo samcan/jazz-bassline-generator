@@ -30,6 +30,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Testing](testing.md) | `backend/tests/`, `frontend/**/*.test.*` | What the test suites cover and how they're built |
 | [Frontend static analysis](frontend-static-analysis.md) | `frontend/.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig*.json` | oxlint, oxfmt and type checking: rules, commands, common fixes |
 | [Tooling and CI](tooling-and-ci.md) | `pyproject.toml`, `.github/workflows/ci.yml`, … | Linters, formatters, build, GitHub Actions |
+| [Deployment plan](deployment.md) | Not built yet | The plan for putting the app online: hosting, phases, what to check |
 
 ## What happens when you press Play
 
