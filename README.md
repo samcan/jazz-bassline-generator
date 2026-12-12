@@ -138,7 +138,8 @@ venv/bin/python scripts/prepare_samples.py
 ## How the line is built
 
 - Each chord in a bar is a span.
-- Beat 1 of a span is a chord tone, usually the root.
-- The last beat approaches the next chord's target note: chromatically, by a scale step, or from its 5th.
-- Beats in between walk through chord and scale tones.
+- Beat 1 states the chord, and beat 4 leads into the next bar's first note.
+- A chord lasting a whole bar plays a named pattern chosen for where the next root is, such as the walk up `F G Ab A → Bb`, the arpeggio `F A C Eb → F` or a two-bar boogie. Each pattern is a row in a table, with a weight for how common it is.
+- With two chords in a bar, the second beat is a chord tone or a step into the second chord.
+- The last bar leads back to the opening note so it loops smoothly.
 - Notes stay between E1 and G3, and the line never repeats a note across a bar line.
