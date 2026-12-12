@@ -138,9 +138,10 @@ venv/bin/python scripts/prepare_samples.py
 ## How the line is built
 
 - Each chord in a bar is a span.
-- Beat 1 of a span is a chord tone, usually the root.
-- A four-beat chord follows a walking pattern such as 1–2–3 or 8–7–5, and its last beat approaches the next chord's target note: chromatically, by a scale step, or from its 5th.
-- On the blues, some patterns use a blue note (the b3 or #4), resolved by a half step.
-- With two chords in a bar, the second beat of each is a chord tone or a step into the next chord.
-- The line rises and falls over four-bar phrases, and the last bar leads back to the opening note so it loops smoothly.
+- Beat 1 of every bar is the root.
+- Over a chord lasting a whole bar, beats 2 and 3 are an arpeggio, in any octaves, or a scale walk (Mixolydian over a dominant 7th, or the blues scale on the blues).
+- Beat 4 is a step above or below the next bar's root, diatonic or chromatic.
+- With two chords in a bar, the second beat is a chord tone or a step into the second chord.
+- A bar usually (66% of the time) keeps moving in the same direction as the bar before it.
+- The last bar leads back to the opening note so it loops smoothly.
 - Notes stay between E1 and G3, and the line never repeats a note across a bar line.

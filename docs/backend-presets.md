@@ -13,7 +13,7 @@ A `Preset` is a frozen dataclass:
 | `default_key` | The key the chords are written in |
 | `bars` | One entry per bar. Each bar is a tuple of `(chord symbol, beats)` pairs adding up to 4 beats (4/4 time). |
 | `sections` | Rehearsal sections as `(label, first bar)` pairs, bars counted from 0. The default is one unlabeled section, `(("", 0),)`. |
-| `blues` | Whether the [bassline](backend-generator.md) may use blue-note patterns. `True` for the blues, `False` by default. |
+| `blues` | Whether the [bassline](backend-generator.md) may use the blues scale. `True` for the blues, `False` by default. |
 | `bars_count` | Property: the number of bars in the form |
 
 Bars are written with the helper `_bars()`, which takes one string per bar, like a lead sheet: `"Cm7 F7"` is two chords of two beats each, and `"F7"` is one chord for the whole bar. A bar must hold 1, 2 or 4 chords so the beats divide evenly; otherwise `_bars()` raises `ValueError`. In the source, the charts are laid out four bars per line (`# fmt: off` keeps the formatter from reflowing them).

@@ -106,8 +106,10 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Walking bassline (branch `walking-bass`)
 
 - Aim for a classic, supportive style (Ray Brown, Paul Chambers): clear roots, strong chord tones, and smooth scale and chromatic runs.
-- Mostly smooth, but with some leaps, so it isn't too smooth.
-- On the blues, use blue notes, but only as part of a walking pattern.
+- Beat 1 of every bar is the root.
+- Beat 4 is a diatonic or chromatic step above or below the next bar's beat 1.
+- Beats 2 and 3 are either an arpeggio of the chord, arranged in any octaves so it goes smoothly into beat 4 (the 3rd and 5th can be below the root), or a scale walk using the Mixolydian or blues scale.
+- Once a movement is established, keep it in the next bar 66% of the time: if one bar ascends, the next generally ascends. An ascending line may drop an octave after beat 1 and carry on up (C, then D D# E an octave lower, then F).
 - Quarter notes only. Rhythmic embellishments (skip notes, ghost notes) could be a later feature.
 
 ### Visual style (branch `font-trial`)

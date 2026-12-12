@@ -18,6 +18,7 @@ generate(preset, key, choruses=1, seed=None) -> list[NoteEvent]
 |---|---|---|
 | `LOW` | 28 (E1) | Lowest note: the open E string of a double bass |
 | `HIGH` | 55 (G3) | Highest note |
+| `CENTER` | 40 (E2) | Where the line is gently pulled toward |
 | `COMFORTABLE_HIGH` | 50 (D3) | Notes above this are allowed but discouraged |
 | `MAX_LEAP` | 12 | No interval between consecutive notes is larger than an octave |
 
@@ -27,46 +28,48 @@ The chords are first flattened into **spans**: one span for each chord in each b
 
 For each span:
 
-1. **Choose the next span's target pitch class** (`_choose_target_pc`). It depends on what came before:
-   - **Top of the form** (bar 0, beat 0 of a chorus): always the root. After the very last span, the line leads back to the first chord's root.
-   - **After a diminished chord** whose root is a half step below the next chord's 3rd or 5th: usually (`DIM_RESOLUTION_RATE`, 80%) that note. `Eb7 Edim7 | Bb6` gives Eb–E–F in the bass.
-   - **A new chord** (`NEW_CHORD_TARGETS`): the root 90% of the time, the 3rd 6% and the 5th 4%.
-   - **The same chord again** (`REPEATED_CHORD_TARGETS`): the root 50%, the 3rd and the 5th 25% each, so static chords develop.
+1. **Choose the next span's target pitch class** (`_choose_target_pc`). A span that starts on beat 1 always starts on the **root**. A chord that starts in the middle of a bar starts on the root 90% of the time, the 3rd 6% and the 5th 4% (`MID_BAR_TARGETS`).
 2. **Write the span's notes**, starting on the current target, and place the next target in an octave. How depends on the span's length (below).
 3. The next target becomes the current target, and the generator moves on to the next span.
 
 ### Four-beat spans (`_walk_bar`)
 
-Beats 1–3 follow one of the walking patterns in `PATTERNS`, such as 1–2–3, 1–3–5 or 8–7–5, rising, falling or turning back. Patterns are written as scale positions, so the same pattern fits any chord quality; a pattern that needs a note the chord doesn't have is skipped. Two patterns pass through a chromatic note on beat 3, and only as part of a run in half steps (`F G Ab A | Bb`).
+- **Beat 1** is the root.
+- **Beats 2 and 3** (`_openings`) are one of:
+  - an **arpeggio**: two different chord tones other than the root, in either order and in any octave within an octave of the root. The 3rd and 5th can go below the root, as in `C E G A | Bb` with the E and G below the C. Using the 7th (or the 6th of a 6 chord) is allowed but costs a little (`SEVENTH_COST`);
+  - a **scale walk**: the next two notes of a scale, going up or down from the root. The scale is the chord's own, which is Mixolydian for a dominant 7th. On a blues (a preset with `blues=True`), it can also be the chord's blues scale (`F Ab Bb` or `F Eb C` over F7). Over a chord with a major 3rd, the walk can also pass through the b3 on beat 3, if beat 4 carries on to the 3rd: `C D D# E | F`.
 
-Beat 4 is an **approach note** into the next target: a half step below or above it, a scale step from it, or its 5th.
+    A walk can jump an octave after beat 1 and carry on in its direction: in `C3 D2 D#2 E2 | F2`, the line still rises. `OCTAVE_SHIFT_COST` sets how often.
+- **Beat 4** (`_approaches`) is a step above or below the next bar's root: a chromatic half step, or a whole step in the chord's scale. Beat 3 must be at most a major 3rd from it (`MAX_INTO_BEAT_4`), so the line moves into it smoothly.
 
-No approach note, in spans of any length, is the major 3rd of a minor or diminished chord (E natural over Cm7), because it contradicts the chord.
+Beat 4 is never the major 3rd of a minor or diminished chord (E natural over Cm7), because it contradicts the chord. The same goes for two-beat spans.
 
-On a blues (a preset with `blues=True`), the patterns in `BLUE_PATTERNS` are available too. Beat 2 is a **blue note**, the chord's b3 or #4, and beat 3 always resolves it by a half step: `F Ab A`, `F B C`, `C B Bb`. Blue notes on beat 2 come only from these patterns. They are relative to each chord, so the b3 always leans on that chord's own 3rd or 2nd; over C7 it's Eb. `BLUE_NOTE_COST` sets how often they appear: about one four-beat bar in five at 0, less often if it's higher.
-
-Every pattern that fits is combined with every octave of the next target and every approach note. Combinations that leave the range, leap more than an octave or repeat a note back to back are dropped. The rest are scored as a whole, and a lower cost is better:
+Every opening is combined with every octave of the next root and every beat 4. Combinations that leave the range, leap more than an octave or repeat a note back to back are dropped. The rest are scored as a whole, and a lower cost is better:
 
 | Cost | Why |
 |---|---|
-| `LEAP_COST` | Steps are free. 3rds and 4ths cost little, 5ths and octaves a bit more, and tritones, 6ths and 7ths the most |
+| `LEAP_COST` | Steps are free. 3rds and 4ths cost little, 5ths, 6ths and octaves more, and tritones and 7ths the most |
 | `LEAP_RECOVERY` | Takes some cost off when a leap of a 4th or more is followed by a step back the other way |
-| `BLUE_NOTE_COST` | Sets how often blue-note patterns are used |
+| `OCTAVE_SHIFT_COST` | Replaces the leap cost when a scale walk jumps an octave after beat 1 |
+| `SCALE_WALK_COST`, `SEVENTH_COST` | Set the balance between scale walks, plain arpeggios and arpeggios with the 7th |
 | `REVERSAL_COST` | Keeps the line going in one direction, including across the bar line |
 | `UNRECOVERED_COST` | Discourages two large moves in a row in the same direction |
 | `REPEAT_COST` | Discourages hearing a pitch twice in a bar |
-| `SAME_PATTERN_COST` | Discourages using the same pattern as the previous four-beat bar |
-| `WEAK_BEAT_3_COST` | Favors a chord tone on beat 3 |
-| `REGISTER_COST` | Pulls the next target toward the [phrase contour](#phrases) |
+| `SAME_SHAPE_COST` | Discourages repeating the exact shape of the previous bar's beats 1–3 |
+| `REGISTER_COST` | Pulls the next target toward `CENTER` |
 | `HIGH_NOTE_COST` | Discourages notes above `COMFORTABLE_HIGH` |
 
 One combination is then picked at random, favoring low costs. `TEMPERATURE` sets how strongly: lower is more predictable, higher is more varied. All of these are constants at the top of the file, so they can be tuned by ear.
 
+### Direction
+
+Once a movement is established, the next bar usually keeps it. Each bar has a direction, up or down: from beat 2 to beat 3 in a four-beat bar, and from the first note of each chord to the second in a bar with two chords. At each bar line the direction is kept 66% of the time (`KEEP_DIRECTION_RATE`) and reversed otherwise, and only lines that move that way are considered. If none fit, as at the ends of the range, any direction is allowed, so in practice a little under 66% of bars keep the direction.
+
 ### Two-beat spans (`_walk_half_bar`)
 
-Beat 2 is either a chord tone or a step from the next target. Every choice is combined with every octave of the next target and scored with the same leap, direction and register costs, plus one for the note itself:
+The second note is either a chord tone or a step from the next target. If it falls on beat 4, it must be a step from the next root. Every choice is combined with every octave of the next target and scored with the same leap, direction and register costs, plus one for the note itself:
 
-| Beat 2 | Cost |
+| Second note | Cost |
 |---|---|
 | Chord tone a step from the target (`G B \| C`) | None |
 | Any other chord tone | `CHORD_TONE_LEAP_COST` |
@@ -77,31 +80,25 @@ Beat 2 is either a chord tone or a step from the next target. Every choice is co
 
 Just the target. The next target goes in the nearest octave.
 
-## Phrases
-
-The line has a shape longer than one bar. Every four bars (`PHRASE_BARS`) it heads for a new point: a high one around B2 (`PHRASE_HIGH`), then a low one around Bb1 (`PHRASE_LOW`), and so on, each moved up or down a little at random (`_phrase_points`). `_contour` draws a straight line between the points, and `REGISTER_COST` pulls each new target toward it.
-
-### Opening note and looping
+## Opening note and looping
 
 The very first target, the **opening note**, is the first chord's root in the octave closest to MIDI 38 (D2). It depends only on the preset and key, not on the seed.
 
-The last bar leads back to that exact note. In loop mode the app fetches one chorus at a time, each a new line, so this makes every chorus join smoothly to the next. If the opening note is too far away to reach in the last bar, the line leads to the same note in another octave; this needs a drop of more than 20 semitones over a minor or diminished chord, which the current presets never have.
+The last bar leads back to that exact note. In loop mode the app fetches one chorus at a time, each a new line, so this makes every chorus join smoothly to the next. If the opening note is too far away to reach in the last bar, the line leads to the same note in another octave.
 
 ## Rules the output follows
 
 The generator tests check these on every preset, in several keys and seeds:
 
 - Every note is within E1–G3.
-- No interval is larger than an octave, and at least 75% of the motion is 5 semitones or less. At least 10% of moves are a 4th or more, and 3–10% are a 5th or more.
-- Beat 1 of every span is a chord tone: the root on at least 85% of new chords, and on 35–65% of repeated chords.
-- At least 35% of four-beat bars go steadily up or down, at most 10% repeat a pitch, and at least 85% have a chord tone on beat 3.
-- The line changes direction on at most 45% of its moves.
-- A note outside the chord's scale on beat 3 is always a passing note in a rising half-step run.
-- On the blues, 10–30% of four-beat bars have a blue note on beat 2, always from a blue-note pattern and resolved by a half step. Rhythm Changes has none.
-- Every chorus starts on the root of the first chord, and the last note of the line approaches the opening note.
-- Every chorus spans at least an octave, the line rises and falls with the phrase contour, and at most 5% of notes are above D3.
-- Beat 4 of a four-beat span approaches the next note: chromatically, by a scale step, or from its 5th.
-- Beat 2 of a two-beat span is a chord tone or a step from the next note.
+- No interval is larger than an octave, and at least 75% of the motion is 5 semitones or less. At least 10% of moves are a 4th or more, and 3–14% are a 5th or more.
+- Beat 1 of every bar is the root, and a chord that starts mid-bar starts on a chord tone.
+- In a four-beat bar, beats 2 and 3 are an arpeggio or a scale walk. The blues scale is used on the blues only.
+- Beat 4 of every bar is a half or whole step from the next note.
+- Beat 2 of a bar with two chords is a chord tone or a step from the next note.
 - There is never a major 3rd over a minor or diminished chord.
-- A passing diminished chord resolves up a half step at least 70% of the time.
+- A bar keeps the previous bar's direction 58–72% of the time.
+- The line changes direction on at most 45% of its moves.
+- The last note of the line is a step from the opening note.
+- Every chorus spans at least an octave, and at most 8% of notes are above D3.
 - No note is repeated across a bar line. This follows from the structure: candidates that repeat a note back to back are dropped.
