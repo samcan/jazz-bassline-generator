@@ -42,7 +42,7 @@ describe('chooseFormat', () => {
   it('decodes the hi-hat MP3 as the probe', async () => {
     const decode = vi.fn(async () => audio(PROBE_ONSET_MS))
     await chooseFormat(decode)
-    expect(decode).toHaveBeenCalledWith('/samples/drums/hihat.mp3')
+    expect(decode).toHaveBeenCalledWith('/samples/drums/rr1/hihat.mp3')
   })
 
   it('uses MP3 when it decodes on time', async () => {

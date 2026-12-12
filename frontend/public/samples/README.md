@@ -13,12 +13,13 @@ The app plays these with Tone.js. Every sample is here twice, as MP3 and as Ogg 
 
 ## `drums/`: Virtuosity Drums v0.925
 
-- Stereo, 48 kHz.
+- Stereo, 48 kHz. Each file is a blend of the library's five mics: overhead, mid, room, kick and snare.
+- `rr1/` to `rr4/` are four recordings (takes) of every hit, with the same file names. The app picks one at random for each hit, never the same one twice in a row.
 - `ride` plays the ride on each beat, and `ride-skip` (softer) plays the swung skip note.
-- `hihat` is the pedal (foot) hi-hat on 2 and 4, also used for the count-in. The app also decodes `hihat.mp3` at startup to check this browser's MP3 timing.
+- `hihat` is the pedal (foot) hi-hat on 2 and 4, also used for the count-in. The app also decodes `rr1/hihat.mp3` at startup to check this browser's MP3 timing.
 - `kick` is the soft, feathered kick.
-- Trimmed to start 2 ms before the attack.
-- Which files were chosen, and the ride fade and reverb settings, are in [`docs/instrument-samples.md`](../../../docs/instrument-samples.md).
+- Trimmed to start 2 ms before the attack, and evened out so that the four takes of a hit are equally loud.
+- Which files were chosen, and the mic levels, ride fade and reverb settings, are in [`docs/instrument-samples.md`](../../../docs/instrument-samples.md).
 
 ## Regenerating
 

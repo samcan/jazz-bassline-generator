@@ -1,6 +1,15 @@
 // Bass and drum voices: sampled (Tone.Sampler) with synthesized fallbacks.
 import * as Tone from 'tone'
-import { BASS_TAKES, DRUM_NOTES, SAMPLE_BASE_URL, bassSampleUrls, drumSampleUrls, type SampleFormat } from './samples'
+import {
+  BASS_TAKES,
+  DRUM_NOTES,
+  DRUM_TAKES,
+  SAMPLE_BASE_URL,
+  bassSampleUrls,
+  drumSampleUrls,
+  type DrumSample,
+  type SampleFormat,
+} from './samples'
 import type { Drum } from './schedule'
 
 export type InstrumentKind = 'samples' | 'synth'
@@ -98,29 +107,63 @@ export async function loadSampledBass(
   }
 }
 
+/**
+ * Picks takes at random, but never the same one twice in a row. Playing them in
+ * turn would repeat every bar: four takes, four ride strokes.
+ */
+export function takePicker(count: number, random: () => number = Math.random): () => number {
+  let last: number | null = null
+  return () => {
+    const choices = last === null ? count : count - 1
+    let pick = Math.floor(random() * choices)
+    if (last !== null && pick >= last) pick++
+    last = pick
+    return pick
+  }
+}
+
+/**
+ * The sampled drums: one sampler for each recorded take of the kit. If any
+ * fails to load, they are all disposed and the promise rejects.
+ */
 export async function loadSampledDrums(
   output: Tone.InputNode,
   format: SampleFormat,
   timeoutMs?: number,
+  random?: () => number,
 ): Promise<DrumKit> {
-  const sampler = await loadSampler(drumSampleUrls(format), { release: RIDE_CHOKE_RELEASE, timeoutMs })
-  sampler.connect(output)
+  const results = await Promise.allSettled(
+    DRUM_TAKES.map((take) => loadSampler(drumSampleUrls(format, take), { release: RIDE_CHOKE_RELEASE, timeoutMs })),
+  )
+  const takes = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+  const failed = results.find((r) => r.status === 'rejected')
+  if (failed) {
+    for (const take of takes) take.dispose()
+    throw failed.reason
+  }
+  for (const take of takes) take.connect(output)
+  const picker = () => takePicker(takes.length, random)
+  const nextTake: Record<DrumSample, () => number> = {
+    ride: picker(),
+    rideSkip: picker(),
+    hat: picker(),
+    kick: picker(),
+  }
   const rideNotes = [DRUM_NOTES.ride, DRUM_NOTES.rideSkip]
   return {
     kind: 'samples',
     hit: (drum, time, velocity, skip = false) => {
       if (drum === 'ride') {
-        // A real ride is one cymbal: a new stroke damps the previous ring
-        // instead of stacking 8-second tails into a wash.
-        sampler.triggerRelease(rideNotes, time)
-        sampler.triggerAttack(skip ? DRUM_NOTES.rideSkip : DRUM_NOTES.ride, time, velocity)
-      } else if (drum === 'hat') {
-        sampler.triggerAttack(DRUM_NOTES.hat, time, velocity)
-      } else {
-        sampler.triggerAttack(DRUM_NOTES.kick, time, velocity)
+        // A real ride is one cymbal: a new stroke damps the previous ring, in
+        // whichever take, instead of stacking 8-second tails into a wash.
+        for (const take of takes) take.triggerRelease(rideNotes, time)
       }
+      const sample: DrumSample = drum === 'ride' && skip ? 'rideSkip' : drum
+      takes[nextTake[sample]()].triggerAttack(DRUM_NOTES[sample], time, velocity)
     },
-    dispose: () => sampler.dispose(),
+    dispose: () => {
+      for (const take of takes) take.dispose()
+    },
   }
 }
 

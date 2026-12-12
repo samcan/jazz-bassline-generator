@@ -11,7 +11,7 @@ vi.mock('./format', () => ({ chooseFormat: vi.fn(async () => ({ format: 'mp3' })
 const { transport, draw, Part, Volume, MonoSynth, MetalSynth, Sampler, Reverb } = ToneMock
 
 const bassSampler = () => Sampler.instances.find((s) => 'Eb1' in s.opts.urls)!
-const drumSampler = () => Sampler.instances.find((s) => 'C4' in s.opts.urls)!
+const drumSamplers = () => Sampler.instances.filter((s) => 'C4' in s.opts.urls)
 
 function bassline(formBars = 12, choruses = 1): Bassline {
   const notes = []
@@ -84,9 +84,11 @@ describe('AudioEngine.play (fixed choruses)', () => {
     countIn.callback(0.1, countIn.events[0])
     const skip = drums.events.find((e) => (e as { skip?: boolean }).skip)!
     drums.callback(2, skip)
-    const s = drumSampler()
-    expect(s.triggerAttack).toHaveBeenCalledWith('E4', 0.1, 0.9) // hat click
-    expect(s.triggerAttack).toHaveBeenCalledWith('D4', 2, 0.5) // ride-skip sample
+    // Each hit plays on one take, picked at random.
+    const hits = drumSamplers().flatMap((s) => s.triggerAttack.mock.calls)
+    expect(hits).toHaveLength(2)
+    expect(hits).toContainEqual(['E4', 0.1, 0.9]) // hat click
+    expect(hits).toContainEqual(['D4', 2, 0.5]) // ride-skip sample
   })
 })
 
@@ -192,7 +194,7 @@ describe('AudioEngine controls', () => {
     await engine.play(baseOpts)
     await engine.play(baseOpts)
     expect(Volume.instances).toHaveLength(2)
-    expect(Sampler.instances).toHaveLength(5) // four bass takes, drums
+    expect(Sampler.instances).toHaveLength(8) // four bass takes, four drum takes
     expect(Reverb.instances).toHaveLength(2)
   })
 })
@@ -206,10 +208,15 @@ describe('AudioEngine.preload', () => {
     expect(await a).toEqual({ bass: 'samples', drums: 'samples', format: 'mp3', errors: [] })
     expect(chooseFormat).toHaveBeenCalledTimes(1)
     expect(bassSampler().opts.urls.Eb1).toBe('bass/rr1/Eb2.mp3')
-    expect(drumSampler().opts.urls.C4).toBe('drums/ride.mp3')
-    expect(Sampler.instances).toHaveLength(5) // four bass takes, drums
+    expect(drumSamplers().map((s) => s.opts.urls.C4)).toEqual([
+      'drums/rr1/ride.mp3',
+      'drums/rr2/ride.mp3',
+      'drums/rr3/ride.mp3',
+      'drums/rr4/ride.mp3',
+    ])
+    expect(Sampler.instances).toHaveLength(8) // four bass takes, four drum takes
     expect(bassSampler().connected).toEqual([Reverb.instances[0]])
-    expect(drumSampler().connected).toEqual([Reverb.instances[1]])
+    for (const s of drumSamplers()) expect(s.connected).toEqual([Reverb.instances[1]])
   })
 
   it('sends bass and drums through the same room reverb settings into their volumes', async () => {
@@ -238,7 +245,10 @@ describe('AudioEngine.preload', () => {
       'bass/rr2/Eb2.ogg',
       'bass/rr3/Eb2.ogg',
       'bass/rr4/Eb2.ogg',
-      'drums/ride.ogg',
+      'drums/rr1/ride.ogg',
+      'drums/rr2/ride.ogg',
+      'drums/rr3/ride.ogg',
+      'drums/rr4/ride.ogg',
     ])
   })
 

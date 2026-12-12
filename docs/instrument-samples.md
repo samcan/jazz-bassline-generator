@@ -35,18 +35,22 @@ The library records some notes louder than others: in this layer, C2 was about 7
 
 The signal chain is: four bass samplers, one for each take (or the synth fallback) → reverb → bass volume and mute → speakers. If any of the bass files fails to load, the bass falls back to the synth.
 
-## Drums: chosen setup ("r2-3e")
+## Drums
 
-Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/drums/Samples/<folder>/`.
+Chosen setup: preview "12" (see [How the mic blend was chosen](#how-the-mic-blend-was-chosen-december-2026)).
 
-| Role | File in the app | Source file | Plays |
+Virtuosity Drums v0.925. Each file is a blend of the library's five mics, so the drums sound like one kit in a room. There are four recordings (takes) of each hit, in `drums/rr1/` to `drums/rr4/`.
+
+| Role | File in each take's folder | Source files | Plays |
 |---|---|---|---|
-| Ride | `drums/ride.mp3`, `.ogg` | `ride/mid_ride_ride_vl2_rr1.flac` | every beat |
-| Ride skip note | `drums/ride-skip.mp3`, `.ogg` | `ride/mid_ride_ride_vl1_rr1.flac` | the swung "da" after beats 2 and 4 |
-| Hi-hat | `drums/hihat.mp3`, `.ogg` | `hh/mid_hh_pedal_vl2_rr1.flac` | foot "chick" on 2 and 4, and every beat of the count-in |
-| Kick | `drums/kick.mp3`, `.ogg` | `kick/mid_kick_snoff_vl1_rr1.flac` | feathered on every beat (snare wires off) |
+| Ride | `ride.mp3`, `.ogg` | `ride/<mic>_ride_ride_vl2_rr<take>.flac` | every beat |
+| Ride skip note | `ride-skip.mp3`, `.ogg` | `ride/<mic>_ride_ride_vl1_rr<take>.flac` | the swung "da" after beats 2 and 4 |
+| Hi-hat | `hihat.mp3`, `.ogg` | `hh/<mic>_hh_pedal_vl2_rr<take>.flac` | foot "chick" on 2 and 4, and every beat of the count-in |
+| Kick | `kick.mp3`, `.ogg` | `kick/<mic>_kick_snoff_vl1_rr<take>.flac` | feathered on every beat (snare wires off) |
 
-`vl` is the velocity layer (1 is the softest) and `rr` is the round-robin take. The app uses one take of each. Each file is trimmed to start 2 ms before the attack. The hi-hat had 46 ms of near-silence before the hit; the others had 5–7 ms.
+Source files are in `assets/drums/Samples/<mic>/`. `vl` is the velocity layer (1 is the softest) and `rr` is the round-robin take.
+
+The app picks each drum's take at random, but never the same one twice in a row. Playing them in turn would repeat exactly every bar, since the ride plays four beats a bar.
 
 | Setting | Value | Where |
 |---|---|---|
@@ -55,11 +59,11 @@ Virtuosity Drums v0.925, "mid" microphone position. Source files are in `assets/
 | Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.25 | `drumPattern`, `frontend/src/audio/schedule.ts` |
 | Swing | 0.6 on eighth notes | `SWING`, `frontend/src/audio/engine.ts` |
 
-The signal chain is: drum sampler (or synth fallback) → reverb → drum volume and mute → speakers.
+The signal chain is: four drum samplers, one for each take (or the synth fallback) → reverb → drum volume and mute → speakers.
 
-### Blending the mics (not in the app yet)
+### The mic blend
 
-The app still plays the "mid" files above. `scripts/prepare_samples.py` can also blend all five of the library's mics into one kit (`blend_drums`), which is being chosen by ear. The overhead is the main sound, and the other mics are added under it:
+`scripts/prepare_samples.py` blends the five mics (`DRUM_MICS`, `blend_drums`), so changing a level means running it again. The overhead is the main sound, and the other mics are added under it:
 
 | Mic | Folder | Level | Polarity |
 |---|---|---|---|
@@ -74,6 +78,7 @@ The app still plays the "mid" files above. `scripts/prepare_samples.py` can also
 - **Polarity:** added as recorded, the room mic thins the kick by about 1 dB between 150 and 600 Hz. Flipped, it adds about 1.7 dB there.
 - **Attack:** found at 20% of the peak (`DRUM_ONSET_THRESHOLD`), not 5%. Take 4 of the hi-hat has pedal noise about 25 ms before the hit, which would otherwise make it play late. The 2 ms before the attack fade in.
 - **Takes:** all four takes of each hit, set to their average loudness. The balance between the drums stays as recorded.
+- **Volume:** every drum then gets the same gain, +9.8 dB (`DRUM_GAIN_DB`). That makes the groove 12 dB louder than the single mic used before, which measured about 28 dB below the bass. The highest peak is 0.53 of full scale.
 - There is no compression or EQ.
 
 ### Reverb settings
@@ -96,16 +101,16 @@ Every sample is committed twice, as MP3 and as Ogg Vorbis. `scripts/prepare_samp
 
 | Format | soundfile settings | All samples | Used when |
 |---|---|---|---|
-| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 1.0 MB | normally |
-| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 1.3 MB | the browser decodes MP3 late, or can't decode it |
+| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 2.3 MB | normally |
+| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 2.7 MB | the browser decodes MP3 late, or can't decode it |
 
-The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 2.3 MB.
+The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 5.0 MB, almost three quarters of it drums. With one take of each drum it was 2.3 MB. The WAV and FLAC files used before took about 16 MB.
 
 ### Why there's a fallback
 
 An MP3 encoder adds about 25 ms of padding to the start of every file. Our MP3s carry a LAME header that tells the decoder how much padding to skip, but a browser that ignored it would play every note about 25 ms late, undoing the trimming. Ogg Vorbis doesn't have this problem, but older Safari versions can't decode it, so it is the fallback rather than the default.
 
-When the page loads, `frontend/src/audio/format.ts` decodes `drums/hihat.mp3` with the browser's decoder (the same one Tone.js uses) and measures where its attack is (the first sample above 5% of the peak). The file is trimmed so the attack is 2 ms in. If the decoded attack is more than 3 ms later than that, or the MP3 can't be decoded, the app loads the `.ogg` files instead. The status line says which format is in use ("Sampled bass & drums (MP3)" or "(Ogg Vorbis)"), and the reason for using Ogg Vorbis is logged to the browser console. If the chosen files then fail to load, the instruments fall back to the synth as before.
+When the page loads, `frontend/src/audio/format.ts` decodes `drums/rr1/hihat.mp3` with the browser's decoder (the same one Tone.js uses) and measures where its attack is (the first sample above 5% of the peak). The file is trimmed so the attack is at most 2 ms in. If the decoded attack is more than 3 ms later than that, or the MP3 can't be decoded, the app loads the `.ogg` files instead. The status line says which format is in use ("Sampled bass & drums (MP3)" or "(Ogg Vorbis)"), and the reason for using Ogg Vorbis is logged to the browser console. If the chosen files then fail to load, the instruments fall back to the synth as before.
 
 ### Repeatable files
 
@@ -135,15 +140,39 @@ A test page decoded bass and drum samples in each format with the browser's `dec
 
 The owner also liked this one. It is kept here in case we switch.
 
-- **Same four files** as the chosen setup.
-- **No ride fade:** each ride stroke rings out fully instead of being cut off by the next one. In code, that means not calling `sampler.triggerRelease(rideNotes, time)` in `loadSampledDrums`.
+- **The "mid" mic alone,** one take of each hit (see the next section for the files).
+- **No ride fade:** each ride stroke rings out fully instead of being cut off by the next one. In code, that means not calling `take.triggerRelease(rideNotes, time)` in `loadSampledDrums`.
 - **No reverb.**
 
 ## Reverb on the bass
 
 Added as the owner asked, with the same settings as the drums. Reverb can make low notes sound muddy. To check, we made two previews of the full groove: one with reverb on the drums only, and one with it on both instruments. If the bass sounds muddy in the app, give the bass its own, lower `wet` value instead of `ROOM_REVERB`'s.
 
-## How the drums were chosen (December 2026)
+## How the mic blend was chosen (December 2026)
+
+The owner wanted the drums to sound like one instrument in a room, not a set of close-miked pieces: all the mics blended, the overhead as the main sound, the same hit from every mic, polarity checked, and little or no processing. The starting levels were the owner's.
+
+The previews were 12 bars of blues in F at 120 BPM with the Meatbass bass, and the drums alone, through an approximation of the room reverb. The takes were picked at random, as in the app.
+
+| Preview | Drums |
+|---|---|
+| 0 | before: the "mid" mic, one take |
+| 1 | overhead |
+| 2 | 1 + mid at −6 dB |
+| 3 | 2 + room at −12 dB |
+| 4 | 3 + kick mic at −12 dB |
+| 5 | 4 + snare mic at −12 dB |
+| 6 | 5 with the room mic's polarity flipped, as loud as 0 |
+| 7, 8 | 6 with the kick mic at −18 or −6 dB |
+| 9, 10 | 6 with half the added reverb, or none |
+| 11 | 6 with the drums 6 dB louder |
+| **12** (chosen) | 6 with the drums 12 dB louder |
+
+The groove has no snare hits, so the snare mic adds only a little bleed.
+
+## How the drum hits were chosen (December 2026)
+
+These previews used the "mid" mic alone. The hits chosen here (r2-3e) are still the ones in the blend.
 
 The owner wanted to change the ride, hi-hat and kick. The setup before was: ride `vl3` with a `vl2` skip note, closed hi-hat `mid_hh_closed_vl2_rr2`, kick `mid_kick_snoff_vl2_rr2`, a 0.4 s ride fade and no reverb.
 
@@ -173,7 +202,7 @@ Things we learned along the way:
   - A ride bell.
   - Open, half-open and closed hi-hats.
   - A kick with the snare wires on (`snon`), which adds a faint snare buzz.
-  - Up to 4 round-robin takes per layer. Rotating through them would make repeated hits sound less identical.
+  - Up to 4 round-robin takes per layer. The app now uses all four.
 
 ## How the Meatbass setup was chosen (December 2026)
 
