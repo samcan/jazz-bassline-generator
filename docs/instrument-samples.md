@@ -25,7 +25,13 @@ Meatbass (Karoryfer Lecolds): an upright bass played pizzicato, at the third of 
 | Release at the end of each note | 0.08 s | `BASS_RELEASE`, `frontend/src/audio/instruments.ts` |
 | Room reverb on the bass channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })`, the same as the drums | `ROOM_REVERB`, same file |
 
-The library records some notes louder than others: C2 is about 9 dB louder than Gb2 in this layer. The levels are left as recorded, as in the approved preview.
+#### Evening out the bass notes
+
+The library records some notes louder than others: in this layer, C2 was about 7 dB louder than Gb2, and the loudest and quietest of the 40 recordings were 9.5 dB apart. The owner asked for the notes to be evened out after the m5 preview, so `scripts/prepare_samples.py` gives each recording its own gain, from −5.6 to +3.9 dB. Only the volume changes, not the tone, so the four takes still sound different.
+
+- **Measurement** (`level_db`): the RMS level of the first 0.5 s, one beat at 120 BPM, with the K-weighting of ITU-R BS.1770. The weighting counts very low and treble frequencies roughly as the ear hears them; a plain RMS level would rate low notes as louder than they sound.
+- **Target** (`BASS_LEVEL_DB`): −19.5 dB. That is close to the recordings' average, −19.3 dB, so the bass keeps its balance with the drums, and no file clips (the highest peak is 0.95 of full scale).
+- **Result:** after encoding, all the files are within 0.1 dB of the target, in both formats.
 
 The signal chain is: four bass samplers, one for each take (or the synth fallback) → reverb → bass volume and mute → speakers. If any of the bass files fails to load, the bass falls back to the synth.
 

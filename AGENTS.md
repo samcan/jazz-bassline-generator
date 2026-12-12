@@ -82,7 +82,7 @@ Decisions the owner made while planning features. Some are on branches that have
 ### Instrument samples (branch `samples`, PR #4)
 
 - Use real recorded samples for both the bass and the drums.
-- Bass samples are Meatbass, pizzicato at the third of four velocity layers (branch `meatbass-samples`, chosen by ear as preview "m5"). There is one for every third semitone, with four takes of each that the app plays in turn.
+- Bass samples are Meatbass, pizzicato at the third of four velocity layers (branch `meatbass-samples`, chosen by ear as preview "m5"). There is one for every third semitone, with four takes of each that the app plays in turn. The preparation script evens them out so that every note is equally loud.
 - Bass files are named by written pitch: the bass sounds an octave lower than written, so `E2` is the open E string.
 - Bass samples were WAV files and drum samples FLAC files; they are now MP3, see below.
 - Commit the samples to the repository.

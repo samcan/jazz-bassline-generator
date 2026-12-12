@@ -6,10 +6,12 @@ import pytest
 import soundfile
 from prepare_samples import (
     BASS_FILES,
+    BASS_LEVEL_DB,
     DRUM_FILES,
     ENCODINGS,
     find_onset,
     frame_peaks,
+    level_db,
 )
 
 # Every sample is committed as MP3 and as Ogg Vorbis (the fallback).
@@ -38,6 +40,15 @@ def test_bass_sample_format_and_trim(name, ext):
     data, _ = soundfile.read(str(path))
     assert abs(data[-1]) < 1e-3  # faded out, no click at the end
     assert onset_ms(path) <= MAX_ONSET_MS
+
+
+@pytest.mark.parametrize("ext", EXTS)
+@pytest.mark.parametrize("name", sorted(BASS_FILES))
+def test_bass_samples_are_equally_loud_and_do_not_clip(name, ext):
+    path = SAMPLES / "bass" / f"{name}{ext}"
+    data, rate = soundfile.read(str(path), always_2d=True)
+    assert level_db(data, rate) == pytest.approx(BASS_LEVEL_DB, abs=0.5)
+    assert frame_peaks(data).max() < 1
 
 
 @pytest.mark.parametrize("ext", EXTS)
