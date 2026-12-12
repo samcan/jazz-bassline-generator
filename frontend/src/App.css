@@ -115,7 +115,8 @@ input[type='number'] {
 
 select:focus,
 input:focus-visible,
-button:focus-visible {
+button:focus-visible,
+.source-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -239,7 +240,8 @@ button:disabled {
   text-align: center;
 }
 
-.notices-link {
+.notices-link,
+.source-link {
   padding: 0.2rem 0.4rem;
   font-family: system-ui, sans-serif;
   font-size: 0.8rem;
@@ -250,7 +252,14 @@ button:disabled {
   text-underline-offset: 0.2em;
 }
 
-.notices-link:hover {
+.footer-separator {
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.notices-link:hover,
+.source-link:hover {
   color: var(--accent);
 }
 
@@ -593,7 +602,7 @@ button {
   outline-color: var(--accent);
 }
 
-/* A short double rule with a diamond above the footer link. */
+/* A short double rule with a diamond above the footer links. */
 .site-footer::before {
   content: '◆';
   display: block;

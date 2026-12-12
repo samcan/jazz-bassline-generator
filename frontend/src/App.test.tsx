@@ -67,6 +67,24 @@ describe('App', () => {
     expect(within(footer).getByRole('button', { name: 'Third-party notices' })).toBeInTheDocument()
   })
 
+  it('has a source link in the footer that opens in a new tab', () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    const footer = screen.getByRole('contentinfo')
+    const link = within(footer).getByRole('link', { name: 'Source (opens in a new tab)' })
+    expect(link).toHaveTextContent('Source')
+    expect(link).toHaveAttribute('href', 'https://github.com/samcan/jazz-bassline-generator')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('separates the footer links with a music note that screen readers skip', () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    const separator = within(screen.getByRole('contentinfo')).getByText('♪')
+    expect(separator).toHaveAttribute('aria-hidden', 'true')
+    expect(separator.previousElementSibling).toHaveTextContent('Third-party notices')
+    expect(separator.nextElementSibling).toHaveTextContent('Source')
+  })
+
   it('starts at 120 BPM', () => {
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     expect(screen.getByText('120 BPM')).toBeInTheDocument()

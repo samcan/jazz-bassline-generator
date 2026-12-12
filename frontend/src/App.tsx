@@ -19,6 +19,8 @@ const INITIAL: ControlsState = {
   drumsMuted: false,
 }
 
+const SOURCE_URL = 'https://github.com/samcan/jazz-bassline-generator'
+
 export interface AppProps {
   engine?: AudioEngine
 }
@@ -160,6 +162,18 @@ export default function App({ engine: injected }: AppProps) {
       </main>
       <footer className="site-footer">
         <ThirdPartyNotices />
+        <span className="footer-separator" aria-hidden="true">
+          ♪
+        </span>
+        <a
+          className="source-link"
+          href={SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Source (opens in a new tab)"
+        >
+          Source
+        </a>
       </footer>
     </>
   )
