@@ -9,6 +9,7 @@ The app plays these with Tone.js. Every sample is here twice, as MP3 and as Ogg 
 - Mono, 44.1 kHz.
 - **Named by written pitch.** The bass sounds an octave lower than written, so `Eb2.mp3` sounds as Eb1 (about 39 Hz). `frontend/src/audio/samples.ts` maps each file down an octave.
 - Trimmed to start at most 2 ms before the attack, and cut to 2.5 s with a 0.2 s fade-out.
+- Evened out, so that every file is equally loud.
 
 ## `drums/`: Virtuosity Drums v0.925
 

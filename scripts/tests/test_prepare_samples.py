@@ -6,6 +6,7 @@ import soundfile
 from prepare_samples import (
     BASS_FADE_SECONDS,
     BASS_FILES,
+    BASS_LEVEL_DB,
     BASS_MAX_SECONDS,
     BASS_SOUNDING_MIDI,
     BASS_SOURCE_DIR,
@@ -21,10 +22,12 @@ from prepare_samples import (
     fade_to_length,
     find_onset,
     frame_peaks,
+    level_db,
     main,
     ogg_crc,
     prepare,
     read_audio,
+    set_level,
     set_ogg_serial,
     trim_start,
     written_note,
@@ -96,6 +99,33 @@ def test_fade_to_length_cuts_and_fades_out():
 def test_fade_to_length_leaves_short_audio_alone():
     data = np.full((100, 1), 0.5)
     assert fade_to_length(data, BASS_RATE, 0.5, 0.1) is data
+
+
+def sine(freq: float, amplitude=0.5) -> np.ndarray:
+    t = np.arange(BASS_RATE) / BASS_RATE
+    return amplitude * np.sin(2 * np.pi * freq * t)[:, None]
+
+
+def test_level_db_weighs_frequencies_like_the_ear():
+    # A half-scale sine has an RMS level of -9.03 dB.
+    assert level_db(sine(400), BASS_RATE) == pytest.approx(-9.0, abs=0.3)
+    assert level_db(sine(38), BASS_RATE) == pytest.approx(-15.0, abs=0.3)  # -6 dB
+    assert level_db(sine(10_000), BASS_RATE) == pytest.approx(-5.0, abs=0.3)  # +4 dB
+
+
+def test_level_db_ignores_the_tail():
+    data = sine(400)
+    louder_tail = data.copy()
+    louder_tail[BASS_RATE // 2 :] *= 2
+    assert level_db(louder_tail, BASS_RATE) == level_db(data, BASS_RATE)
+
+
+def test_set_level_makes_notes_equally_loud():
+    quiet, loud = sine(100, 0.05), sine(400, 0.5)
+    for data in (quiet, loud):
+        out, gain = set_level(data, BASS_RATE, -20)
+        assert level_db(out, BASS_RATE) == pytest.approx(-20)
+        assert np.allclose(out, data * 10 ** (gain / 20))
 
 
 # --- encoding ----------------------------------------------------------------
@@ -230,6 +260,13 @@ def test_prepare_trims_and_shortens_bass_notes(prepared):
         assert len(data) == int(rate * BASS_MAX_SECONDS)
         assert abs(onset_ms(data, rate) - 2.0) <= 1.0
         assert np.abs(data[-50:]).max() < 0.01  # faded out
+
+
+def test_prepare_evens_out_bass_notes(prepared):
+    _, out, _ = prepared
+    for ext in ENCODINGS:
+        data, rate = read_audio(out / "bass" / "rr1" / f"Eb2.{ext}")
+        assert level_db(data, rate) == pytest.approx(BASS_LEVEL_DB, abs=0.3)
 
 
 def test_prepare_trims_drums(prepared):

@@ -7,7 +7,7 @@ Sources (CC0 1.0, see THIRD_PARTY_LICENSES.md):
 Bass notes and drums are trimmed so each starts just before the attack (the
 drum originals have up to about 50 ms of silence, which would make them sound late).
 Bass notes are also cut to 2.5 s with a short fade-out (the app never plays a
-note longer than about 1 s).
+note longer than about 1 s), and evened out so that every note is equally loud.
 
 Every sample is then encoded twice: as MP3, which the app loads, and as Ogg
 Vorbis, which it loads instead if the browser decodes MP3 late or not at all.
@@ -56,6 +56,10 @@ BASS_FILES = {
 }
 BASS_MAX_SECONDS = 2.5  # length of each bass note after trimming
 BASS_FADE_SECONDS = 0.2  # fade-out at the end of each shortened bass note
+# Loudness every bass note is set to. It is close to the recordings' average, so the
+# bass keeps its balance with the drums, and low enough that no note clips.
+BASS_LEVEL_DB = -19.5
+LEVEL_SECONDS = 0.5  # how much of a note is measured: one beat at 120 BPM
 
 DRUM_SOURCE_DIR = Path("drums/Samples")
 # Chosen by ear; see docs/instrument-samples.md.
@@ -124,6 +128,34 @@ def trim_start(
     preroll = int(rate * preroll_ms / 1000)
     start = max(0, find_onset(frame_peaks(data)) - preroll)
     return data[start:], start / rate * 1000
+
+
+def level_db(data: np.ndarray, rate: int) -> float:
+    """Loudness of the first `LEVEL_SECONDS`, in dB relative to full scale.
+
+    An RMS level with the K-weighting of ITU-R BS.1770 (a high-pass at 38 Hz and a
+    4 dB treble shelf above about 1.7 kHz), because the ear is less sensitive to
+    the lowest frequencies. Channels are averaged.
+    """
+    data = data[: int(rate * LEVEL_SECONDS)]
+    spectrum = np.fft.rfft(data, axis=0)
+    freqs = np.fft.rfftfreq(len(data), 1 / rate)
+    s = 1j * freqs / 38.135
+    high_pass = s**2 / (s**2 + s / 0.5003 + 1)
+    s = 1j * freqs / 1681.97
+    shelf = (1.5849 * s**2 + 1.2588 * s / 0.7072 + 1) / (s**2 + s / 0.7072 + 1)
+    weighted = np.abs(spectrum * (high_pass * shelf)[:, None]) ** 2
+    # Parseval: each bin but 0 Hz stands for a positive and a negative frequency.
+    power = 2 * weighted.sum() / (len(data) ** 2 * data.shape[1])
+    return float(10 * np.log10(power))
+
+
+def set_level(
+    data: np.ndarray, rate: int, target_db: float
+) -> tuple[np.ndarray, float]:
+    """Make the audio `target_db` loud (see `level_db`); returns it and the gain in dB."""
+    gain = target_db - level_db(data, rate)
+    return data * 10 ** (gain / 20), gain
 
 
 def fade_to_length(
@@ -236,10 +268,12 @@ def prepare(assets: Path, out: Path) -> list[str]:
     for name, src in bass.items():
         data, rate = read_audio(src)
         data, removed = trim_start(data, rate)
+        data, gain = set_level(data, rate, BASS_LEVEL_DB)
         data = fade_to_length(data, rate, BASS_MAX_SECONDS, BASS_FADE_SECONDS)
         encode(data, rate, out / "bass" / name)
         summary.append(
-            f"bass/{name}.{_formats()} <- {src.name} (trimmed {removed:.1f} ms)"
+            f"bass/{name}.{_formats()} <- {src.name} "
+            f"(trimmed {removed:.1f} ms, {gain:+.1f} dB)"
         )
     for name, src in drums.items():
         data, rate = read_audio(src)

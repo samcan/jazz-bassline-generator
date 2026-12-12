@@ -22,7 +22,7 @@ The app's third-party notices are built from this file: each library section bel
 - **Author:** Karoryfer Lecolds
 - **License:** CC0 1.0 Universal (`frontend/public/samples/bass/LICENSE`)
 - **Source:** [github.com/sfzinstruments/karoryfer.meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), copyright 2016 Karoryfer Lecolds
-- **Files used:** pizzicato, velocity layer 3 of 4, all four round-robin takes, ten notes. Each file was renamed, trimmed to start at most 2 ms before the attack (removing 0–3 ms), cut to 2.5 s with a 0.2 s fade-out at the end, and encoded as MP3 and as Ogg Vorbis. Nothing else was changed.
+- **Files used:** pizzicato, velocity layer 3 of 4, all four round-robin takes, ten notes. Each file was renamed, trimmed to start at most 2 ms before the attack (removing 0–3 ms), cut to 2.5 s with a 0.2 s fade-out at the end, changed in volume (by −5.6 to +3.9 dB) so that all the notes are equally loud, and encoded as MP3 and as Ogg Vorbis. Nothing else was changed.
 
 | File in this project | Original file |
 |---|---|
