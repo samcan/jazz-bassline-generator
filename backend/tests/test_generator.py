@@ -1,5 +1,6 @@
 import itertools
 import random
+from collections import Counter
 
 import pytest
 from app.generator import (
@@ -14,6 +15,7 @@ from app.generator import (
     _candidates,
     _compose,
     _finish_boogie,
+    _lead_in,
     _octaves,
     _spans,
     _start_boogie,
@@ -79,10 +81,17 @@ def test_line_rules(preset_id, key, seed):
     for i in range(3, len(midis) - 1, 4):
         assert midis[i] != midis[i + 1]
 
-    # Every span starts on a chord tone, except the second bar of a boogie
-    for played in _compose(preset, key, 2, seed):
-        if played.pattern != BOOGIE_BACK.name:
-            assert played.notes[0] % 12 in played.span.chord.chord_tones
+    # Every span starts on its root, except in a boogie or when a chord repeats
+    played = _compose(preset, key, 2, seed)
+    for before, this in itertools.pairwise(played):
+        chord = this.span.chord
+        if this.pattern == BOOGIE_BACK.name:
+            continue
+        start = this.notes[0] % 12
+        if before.span.chord == chord and this.span.bar != 0:
+            assert start in (chord.root, chord.third, chord.fifth)
+        else:
+            assert start == chord.root
 
 
 @pytest.mark.parametrize("preset_id", PRESET_IDS)
@@ -285,7 +294,7 @@ def test_walks_are_the_usual_way_to_a_4th_or_5th(preset_id):
     walks = [
         this.pattern.startswith("walk")
         for this, after in bars(preset_id)
-        if this.pattern != BOOGIE_BACK.name
+        if this.notes[0] % 12 == this.span.chord.root
         and (after.span.chord.root - this.span.chord.root) % 12 in (5, 7)
     ]
     assert rate(walks) >= 0.5
@@ -321,3 +330,79 @@ def test_last_bar_can_aim_at_one_note(quality):
             assert target % 12 == opening % 12
             if abs(start - opening) <= 12:
                 assert target == opening
+
+
+@pytest.mark.parametrize(
+    "start,bar,target,name",
+    [
+        ("C2", "C2 D2 Eb2 E2", "F2", "5th up to the root"),
+        ("A2", "A2 Ab2 G2 Gb2", "F2", "3rd down to the root"),
+        ("A1", "A1 C2 D2 E2", "F2", "3rd up to the root"),
+    ],
+)
+def test_bars_starting_on_the_third_or_fifth(start, bar, target, name):
+    assert (name, tuple(pitches(bar)), pitches(target)[0]) in ways("F7", start, "F")
+
+
+def test_repeated_chords_sometimes_start_on_the_third_or_fifth():
+    starts = []
+    for this, after in bars("blues-f"):
+        chord = after.span.chord
+        repeats = chord == this.span.chord and after.span.bar != 0
+        if repeats and after.pattern != BOOGIE_BACK.name:
+            starts.append(after.notes[0] % 12 != chord.root)
+    assert 0.12 <= rate(starts) <= 0.28
+
+
+# --- Two chords in the bar ---
+
+
+def lead_ins(symbol, start, next_root, same_chord=False):
+    """How often each note comes second, out of 2000 tries."""
+    rng = random.Random(0)
+    targets = _octaves(note_to_pc(next_root))
+    counts = Counter()
+    for _ in range(2000):
+        chosen = _lead_in(
+            parse_chord(symbol), pitches(start)[0], targets, same_chord, rng
+        )
+        assert chosen.notes[0] == pitches(start)[0]
+        counts[FLAT_NAMES[chosen.notes[1] % 12]] += 1
+    return counts
+
+
+def test_owner_choices_for_the_second_note():
+    c7 = lead_ins("C7", "C2", "F")
+    assert set(c7) == {"E", "Gb", "G"}
+    assert c7.most_common(1)[0][0] == "E"  # the 3rd and a half step below
+    assert c7["E"] > 1000
+    gm7 = lead_ins("Gm7", "G2", "C")
+    assert {"B", "Db", "Bb"} <= set(gm7) <= {"B", "Db", "Bb", "D"}
+    assert gm7.most_common(1)[0][0] == "B"
+
+
+@pytest.mark.parametrize(
+    "symbol,second,next_root",
+    [("F7", "Eb", "D"), ("D7", "Gb", "G"), ("Gm7", "B", "C"), ("C7", "Gb", "F")],
+)
+def test_owner_turnaround_is_possible(symbol, second, next_root):
+    """F Eb | D F# | G B | C Gb | F"""
+    root = symbol.rstrip("m7") + "2"
+    assert lead_ins(symbol, root, next_root)[second] > 0
+
+
+def test_second_note_on_an_unchanged_chord_is_the_third_or_fifth():
+    assert set(lead_ins("C7", "C2", "C", same_chord=True)) == {"E", "G"}
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_lead_in_never_repeats_the_root(quality):
+    rng = random.Random(0)
+    for root, next_pc in itertools.product(range(12), range(12)):
+        if root == next_pc:
+            continue
+        for start in _octaves(root):
+            chord = Chord(root, quality)
+            chosen = _lead_in(chord, start, _octaves(next_pc), False, rng)
+            assert chosen.notes[1] % 12 != root
+            assert chosen.target % 12 == next_pc

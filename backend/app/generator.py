@@ -17,12 +17,9 @@ import itertools
 import math
 import random
 from dataclasses import dataclass
-from typing import TypeVar
 
 from .presets import Preset, chords_in_key
 from .theory import Chord
-
-T = TypeVar("T")
 
 LOW = 28  # E1, open E string
 HIGH = 55  # G3
@@ -54,10 +51,14 @@ PATTERNS = (
     Pattern("arpeggio", "1 3 5 7", (SAME,), 2.0),
     Pattern("scalar", "1 2 3 5", (SAME, UP_4TH), 1.5),
     Pattern("scale down", "1 b7- 6- 5-", (SAME, UP_4TH), 1.5),
+    # For bars that start on the 5th or 3rd
+    Pattern("5th up to the root", "5 6 b7 M7", (SAME,), 3.0),
+    Pattern("3rd up to the root", "3 5 6 M7", (SAME,), 2.0),
+    Pattern("3rd down to the root", "3 b3 2 b2", (SAME,), 3.0),
 )
 # Beats 3 and 4 close in on the next note; beat 2 is a chord tone.
-ENCLOSURE_WEIGHT = 1.0
-DOUBLE_CHROMATIC_WEIGHT = 1.0
+ENCLOSURE_WEIGHT = 0.7
+DOUBLE_CHROMATIC_WEIGHT = 0.7
 # Other movements: 1 3 5, then a half step from the next note.
 TRIAD = "1 3 5"
 TRIAD_WEIGHT = 3.0
@@ -72,25 +73,16 @@ REGISTER_SPREAD = 8.0  # semitones from CENTER; smaller keeps closer to the midd
 AWKWARD = 0.02  # weight factor for going above COMFORTABLE_HIGH, or leaping over a 5th
 PERFECT_5TH = 7
 
-# Chance that a chord starting mid-bar starts on its root, 3rd or 5th. Beat 1 of a bar
-# is always the root.
-MID_BAR_TARGETS = (0.90, 0.06, 0.04)
-
 MAX_INTO_BEAT_4 = 4  # a triad ends at most a major 3rd from beat 4
 
-# Scoring: each is a cost, and lower totals are more likely to be picked.
-# Cost of moving by 0, 1, 2 ... 12 semitones.
-LEAP_COST = (9.0, 0.0, 0.0, 0.2, 0.2, 0.3, 1.5, 0.7, 1.0, 1.0, 3.0, 4.0, 1.2)
-REVERSAL_COST = 1.1  # changing direction
-UNRECOVERED_COST = 1.5  # a leap followed by another move of 5+ the same way
-LEAP_RECOVERY = 0.6  # taken off when a leap of 5+ is followed by a step back
-# Beat 2 of a two-beat span. A chord tone a step from the next target costs nothing.
-CHORD_TONE_LEAP_COST = 0.8  # a chord tone that isn't a step from the next target
-SCALE_NOTE_COST = 0.8  # a step from the next target, in the scale but not the chord
-OUTSIDE_NOTE_COST = 2.5  # a half step from the next target, outside the scale
-REGISTER_COST = 0.15  # per semitone between the next target and CENTER
-HIGH_NOTE_COST = 2.0  # per semitone above COMFORTABLE_HIGH, for each note
-TEMPERATURE = 0.7  # higher picks less likely lines more often
+# Chance that a bar starts on the 3rd or 5th when its chord repeats the bar before.
+REPEATED_CHORD_START_RATE = 0.2
+
+# The second note of a two-beat chord. A note that does two jobs gets both weights.
+HALF_STEP_BELOW_WEIGHT = 4.0
+SCALE_STEP_WEIGHT = 2.0
+HALF_STEP_ABOVE_WEIGHT = 1.5
+THIRD_WEIGHT = 1.5
 
 
 @dataclass(frozen=True)
@@ -128,52 +120,11 @@ def _octaves(pc: int) -> list[int]:
     return [m for m in range(LOW, HIGH + 1) if m % 12 == pc]
 
 
-def _register_cost(line: list[int], target: int) -> float:
-    """Cost of straying from the middle of the range, and of playing very high."""
-    too_high = sum(max(0, m - COMFORTABLE_HIGH) for m in [*line, target])
-    return REGISTER_COST * abs(target - CENTER) + HIGH_NOTE_COST * too_high
-
-
-def _choose_target_pc(chord: Chord, start_beat: int, rng: random.Random) -> int:
-    """Pick the chord tone that starts `chord`: always the root on beat 1."""
-    if start_beat == 0:
-        return chord.root
-    tones = (chord.root, chord.third, chord.fifth)
-    return rng.choices(tones, weights=MID_BAR_TARGETS)[0]
-
-
-def _contradicts(chord: Chord, midi: int) -> bool:
-    """Whether a note is the major 3rd of a minor or diminished chord."""
-    return (chord.third - chord.root) % 12 == 3 and (midi - chord.root) % 12 == 4
-
-
-def _line_cost(notes: list[int]) -> float:
-    """Cost of the melodic motion through `notes`."""
-    moves = [b - a for a, b in itertools.pairwise(notes)]
-    cost = sum(LEAP_COST[abs(m)] for m in moves)
-    for a, b in itertools.pairwise(moves):
-        if a * b < 0:
-            cost += REVERSAL_COST
-            if abs(a) >= 5 and abs(b) <= 2:
-                cost -= LEAP_RECOVERY
-        elif abs(a) >= 5 and abs(b) >= 5:
-            cost += UNRECOVERED_COST
-    return cost
-
-
 def _playable(path: list[int]) -> bool:
     """In range, with no repeated notes and no leap over an octave."""
     return all(LOW <= m <= HIGH for m in path) and all(
         0 < abs(a - b) <= MAX_LEAP for a, b in itertools.pairwise(path)
     )
-
-
-def _pick(choices: list[tuple[T, float]], rng: random.Random) -> T:
-    """Pick one of the (choice, cost) pairs at random, favoring the lowest costs."""
-    costs = [cost for _, cost in choices]
-    best = min(costs)
-    weights = [math.exp((best - c) / TEMPERATURE) for c in costs]
-    return rng.choices(choices, weights=weights)[0][0]
 
 
 @dataclass(frozen=True)
@@ -197,6 +148,7 @@ def _degree(chord: Chord, name: str) -> int:
     _, third, fifth, seventh = ((pc - chord.root) % 12 for pc in chord.chord_tones)
     degrees = {
         "1": 0,
+        "b2": 1,
         "2": scale[1],
         "b3": 3,
         "M3": 4,
@@ -207,6 +159,7 @@ def _degree(chord: Chord, name: str) -> int:
         "6": scale[-2],
         "b7": scale[-1],
         "7": seventh,
+        "M7": 11,
     }
     return degrees[name.rstrip("-")] - 12 * name.count("-")
 
@@ -354,40 +307,47 @@ def _finish_boogie(chord: Chord, start: int, targets: list[int]) -> list[Candida
     ]
 
 
-def _walk_half_bar(
-    chord: Chord,
-    start: int,
-    targets: list[int],
-    prev: list[int],
-    rng: random.Random,
-    ends_bar: bool = False,
-) -> tuple[list[int], int]:
-    """Choose a two-beat span from `start`, and the next target from `targets`.
+def _lead_in(
+    chord: Chord, start: int, targets: list[int], same_chord: bool, rng: random.Random
+) -> Candidate:
+    """Choose a two-beat span: `start`, then a note that leads to one of `targets`."""
+    weights: dict[int, float] = {}  # by pitch class
 
-    If it `ends_bar`, its second note is beat 4, which must be a step from the target.
-    """
-    choices = []
-    for target in targets:
-        for note in range(LOW, HIGH + 1):
-            path = [start, note, target]
-            if _contradicts(chord, note) or not _playable(path):
-                continue
-            chord_tone = note % 12 in chord.chord_tones
-            step = abs(note - target) <= 2
-            if ends_bar and not step:
-                continue
-            if chord_tone:
-                cost = 0.0 if step else CHORD_TONE_LEAP_COST
-            elif step and note % 12 in chord.scale:
-                cost = SCALE_NOTE_COST
-            elif abs(note - target) == 1:
-                cost = OUTSIDE_NOTE_COST
-            else:
-                continue
-            cost += _line_cost(prev[-1:] + path)
-            cost += _register_cost([start, note], target)
-            choices.append((([start, note], target), cost))
-    return _pick(choices, rng)
+    def add(pc: int, weight: float) -> None:
+        if pc % 12 != start % 12:  # not the note just played, in any octave
+            weights[pc % 12] = weights.get(pc % 12, 0) + weight
+
+    if same_chord:  # nothing new to lead into
+        add(chord.third, 1.0)
+        add(chord.fifth, 1.0)
+    else:
+        target_pc = targets[0] % 12
+        add(target_pc - 1, HALF_STEP_BELOW_WEIGHT)
+        add(target_pc + 1, HALF_STEP_ABOVE_WEIGHT)
+        add(chord.third, THIRD_WEIGHT)
+        for step in (-2, 2):
+            if (target_pc + step) % 12 in chord.scale:
+                add(target_pc + step, SCALE_STEP_WEIGHT)
+
+    found = []
+    for pc, weight in weights.items():
+        for note, target in itertools.product(_octaves(pc), targets):
+            if _playable([start, note, target]):
+                leaps = [note - start, target - note]
+                quality = _quality([start, note], target, leaps)
+                found.append(Candidate(str(pc), [start, note], target, weight, quality))
+    return _choose(found, rng)
+
+
+def _next_targets(
+    span: Span, nxt: Span, in_boogie: bool, rng: random.Random
+) -> list[int]:
+    """Where the next span can start: its root or, if the chord repeats, its 3rd or 5th."""
+    chord = nxt.chord
+    repeats = span.beats == nxt.beats == 4 and span.chord == chord and nxt.bar != 0
+    if repeats and not in_boogie and rng.random() < REPEATED_CHORD_START_RATE:
+        return _octaves(rng.choice((chord.third, chord.fifth)))
+    return _octaves(chord.root)
 
 
 @dataclass(frozen=True)
@@ -412,7 +372,7 @@ def _compose(
     for i, span in enumerate(spans):
         if i + 1 < len(spans):
             nxt = spans[i + 1]
-            targets = _octaves(_choose_target_pc(nxt.chord, nxt.start_beat, rng))
+            targets = _next_targets(span, nxt, name == BOOGIE.name, rng)
         else:
             # End of the last chorus: lead back to the note the line started on. In
             # loop mode every chorus is a new line, and they all start there.
@@ -431,11 +391,9 @@ def _compose(
             name, notes, next_note = chosen.name, chosen.notes, chosen.target
         elif span.beats == 2:
             name = None
-            before = played[-1].notes if played else []
-            ends_bar = span.start_beat + span.beats == BEATS_PER_BAR
-            notes, next_note = _walk_half_bar(
-                span.chord, current, targets, before, rng, ends_bar
-            )
+            same_chord = i + 1 < len(spans) and spans[i + 1].chord == span.chord
+            chosen = _lead_in(span.chord, current, targets, same_chord, rng)
+            notes, next_note = chosen.notes, chosen.target
         else:
             name = None
             notes = [current]
