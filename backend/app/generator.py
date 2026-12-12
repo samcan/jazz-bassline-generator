@@ -72,6 +72,9 @@ COMFORTABLE_HIGH = 50  # D3
 REGISTER_SPREAD = 8.0  # semitones from CENTER; smaller keeps closer to the middle
 AWKWARD = 0.02  # weight factor for going above COMFORTABLE_HIGH, or leaping over a 5th
 PERFECT_5TH = 7
+# How often a rising pattern drops an octave after beat 1 when it doesn't have to. It
+# always does when it would otherwise go above COMFORTABLE_HIGH.
+OCTAVE_DROP_RATE = 0.1
 
 MAX_INTO_BEAT_4 = 4  # a triad ends at most a major 3rd from beat 4
 
@@ -182,6 +185,21 @@ def _quality(notes: list[int], target: int, leaps: list[int]) -> float:
     return quality
 
 
+def _registers(notes: list[int], highest: int) -> list[tuple[list[int], float]]:
+    """A pattern as written and, if it rises, with an octave drop after beat 1.
+
+    After the drop the line carries on rising: C3 D2 Eb2 E2. Each comes with its share
+    of the pattern's quality. `highest` is the highest note the pattern reaches or
+    leads to.
+    """
+    if notes != sorted(notes) or notes[1] - 12 < LOW:
+        return [(notes, 1.0)]
+    dropped = [notes[0], *(m - 12 for m in notes[1:])]
+    if highest > COMFORTABLE_HIGH:
+        return [(notes, AWKWARD), (dropped, 1.0)]
+    return [(notes, 1.0 - OCTAVE_DROP_RATE), (dropped, OCTAVE_DROP_RATE)]
+
+
 def _landings(last: int, targets: list[int]) -> list[int]:
     """The targets that `last` leads to: the one a step away, or else as its 5th."""
     steps = [t for t in targets if 0 < abs(t - last) <= 2]
@@ -211,25 +229,33 @@ def _candidates(chord: Chord, start: int, targets: list[int]) -> list[Candidate]
     """Every pattern that gets from `start` to one of `targets`."""
     found = []
 
-    def add(name: str, notes: list[int], target: int, weight: float) -> None:
+    def add(
+        name: str, notes: list[int], target: int, weight: float, share: float | None
+    ) -> None:
+        """Add a bar. `share` is for fixed patterns, whose leaps are all intended."""
         path = [*notes, target]
         if _playable(path):
-            leaps = [b - a for a, b in itertools.pairwise(path)]
-            quality = _quality(notes, target, leaps)
+            leaps = (
+                [b - a for a, b in itertools.pairwise(path)] if share is None else []
+            )
+            quality = _quality(notes, target, leaps) * (1.0 if share is None else share)
             found.append(Candidate(name, notes, target, weight, quality))
 
     movement = (targets[0] - chord.root) % 12
     for pattern in PATTERNS:
-        notes = _realize(chord, pattern.degrees, start)
-        if notes and movement in pattern.movements:
-            for target in _landings(notes[-1], targets):
-                add(pattern.name, notes, target, pattern.weight)
+        written = _realize(chord, pattern.degrees, start)
+        if written and movement in pattern.movements:
+            for notes, share in _registers(written, written[-1] + 1):
+                for target in _landings(notes[-1], targets):
+                    add(pattern.name, notes, target, pattern.weight, share)
 
     triad = _realize(chord, TRIAD, start)
     if triad and movement not in (SAME, UP_4TH, UP_5TH):
-        for target, side in itertools.product(targets, (-1, 1)):
-            if abs(target + side - triad[-1]) <= MAX_INTO_BEAT_4:
-                add("triad", [*triad, target + side], target, TRIAD_WEIGHT)
+        for notes, share in _registers(triad, triad[-1] + 1):
+            for target, side in itertools.product(targets, (-1, 1)):
+                if abs(target + side - notes[-1]) <= MAX_INTO_BEAT_4:
+                    bar = [*notes, target + side]
+                    add("triad", bar, target, TRIAD_WEIGHT, share)
 
     for target in targets:
         above = 2 if (target + 2) % 12 in chord.scale else 1
@@ -240,7 +266,7 @@ def _candidates(chord: Chord, start: int, targets: list[int]) -> list[Candidate]
         ):
             second = _connector(chord, start, [*ending, target])
             if second is not None:
-                add(name, [start, second, *ending], target, weight)
+                add(name, [start, second, *ending], target, weight, None)
     return found
 
 
@@ -286,14 +312,19 @@ def _boogie_fits(spans: list[Span], i: int) -> bool:
 
 
 def _start_boogie(chord: Chord, start: int) -> list[Candidate]:
-    """The boogie's first bar from `start`, if it stays in a comfortable range."""
-    notes = _realize(chord, BOOGIE.degrees, start)
-    if notes is None:
+    """The boogie's first bar from `start`, leading up to the b7."""
+    written = _realize(chord, BOOGIE.degrees, start)
+    # A sus chord has a 4th for its 3rd, which can't lead on to a root a 4th up.
+    if written is None or (chord.third - chord.root) % 12 == UP_4TH:
         return []
-    target = start + _degree(chord, BOOGIE_BACK.degrees.split()[0])
-    if target > COMFORTABLE_HIGH:
-        return []
-    return [Candidate(BOOGIE.name, notes, target, BOOGIE.weight, 1.0)]
+    b7 = _degree(chord, BOOGIE_BACK.degrees.split()[0])
+    found = []
+    for notes, share in _registers(written, start + b7):
+        target = notes[-1] + b7 - _degree(chord, BOOGIE.degrees.split()[-1])
+        # The second bar comes back down to this root, so it has to be in range.
+        if target <= COMFORTABLE_HIGH and target - b7 >= LOW:
+            found.append(Candidate(BOOGIE.name, notes, target, BOOGIE.weight, share))
+    return found
 
 
 def _finish_boogie(chord: Chord, start: int, targets: list[int]) -> list[Candidate]:

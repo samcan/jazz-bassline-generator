@@ -186,7 +186,7 @@ def test_choruses_use_the_range(preset_id):
             wide.append(max(midis) - min(midis) >= 12)
         high += [n.midi > COMFORTABLE_HIGH for n in notes]
     assert rate(wide) >= 0.95
-    assert rate(high) <= 0.05
+    assert rate(high) <= 0.02
 
 
 # --- One chord in the bar: named patterns ---
@@ -406,3 +406,68 @@ def test_lead_in_never_repeats_the_root(quality):
             chosen = _lead_in(chord, start, _octaves(next_pc), False, rng)
             assert chosen.notes[1] % 12 != root
             assert chosen.target % 12 == next_pc
+
+
+# --- Octave drop ---
+
+
+def test_owner_octave_drop():
+    """After the C, play D, Eb, E and F in the lower octave."""
+    expected = ("walk up", tuple(pitches("C3 D2 Eb2 E2")), pitches("F2")[0])
+    assert expected in ways("C7", "C3", "F")
+
+
+def dropped(notes):
+    """Beat 1, then a rising line that starts below it."""
+    return notes[1] < notes[0] - 5 and notes[1:] == sorted(notes[1:])
+
+
+def test_walk_drops_an_octave_when_it_would_go_too_high():
+    rng = random.Random(0)
+    c7, targets = parse_chord("C7"), _octaves(note_to_pc("F"))
+
+    def drop_rate(start):
+        played = (_walk_bar(c7, start, targets, None, rng) for _ in range(1000))
+        return rate(dropped(c.notes) for c in played if c.name == "walk up")
+
+    assert drop_rate(pitches("C3")[0]) >= 0.9
+    # From the lower C there's room to climb, and none to drop.
+    assert drop_rate(pitches("C2")[0]) == 0
+
+
+def test_walk_sometimes_drops_an_octave_for_color():
+    rng = random.Random(0)
+    f7, targets = parse_chord("F7"), _octaves(note_to_pc("Bb"))
+    played = [_walk_bar(f7, pitches("F2")[0], targets, None, rng) for _ in range(2000)]
+    walks = [dropped(c.notes) for c in played if c.name == "walk up"]
+    assert 0.04 <= rate(walks) <= 0.2
+
+
+def test_boogie_drops_an_octave_to_fit():
+    f7 = parse_chord("F7")
+    (first,) = _start_boogie(f7, pitches("F2")[0])
+    assert first.notes == pitches("F2 A1 C2 D2")
+    assert first.target == pitches("Eb2")[0]
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_every_boogie_can_finish(quality):
+    for root in range(12):
+        chord = Chord(root, quality)
+        for start, movement in itertools.product(_octaves(root), (0, 5)):
+            for first in _start_boogie(chord, start):
+                targets = _octaves((root + movement) % 12)
+                assert _finish_boogie(chord, first.target, targets)
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_line_turns_back_at_the_ends_of_the_range(preset_id):
+    """Over a long line, it never stays high or low for more than a few bars."""
+    preset = get_preset(preset_id)
+    for seed in range(12):
+        notes = generate(preset, FLAT_NAMES[seed], 4, seed)
+        downbeats = [n.midi for n in notes if n.beat == 0]
+        for i in range(len(downbeats) - 7):
+            window = downbeats[i : i + 8]
+            assert min(window) <= 46
+            assert max(window) >= 34
