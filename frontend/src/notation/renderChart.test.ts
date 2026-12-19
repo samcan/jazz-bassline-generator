@@ -167,6 +167,25 @@ describe('renderChart', () => {
     }
   })
 
+  it('keeps the usual bar width on a short line, and says which line each bar is on', () => {
+    const uneven: Chart = {
+      ...rhythm,
+      sections: [
+        { label: 'A', start_bar: 0 },
+        { label: 'B', start_bar: 9 },
+      ],
+      bars: rhythm.bars.slice(0, 14),
+    }
+    const out = renderChart(container, uneven, 900)
+    expect(out.lineOfBar).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 3, 3, 3, 3, 4])
+    const staves = drawn()
+    expect(staves[8].width).toBeCloseTo(staves[4].width) // alone on its line
+    expect(staves[8].endBarType).toBe(VF.BarlineType.DOUBLE)
+    expect(staves[13].x).toBe(staves[9].x)
+    expect(new Set(staves.map((s) => s.y)).size).toBe(5)
+    expect(renderChart(container, uneven, 440).lineOfBar.slice(6, 12)).toEqual([3, 3, 4, 5, 5, 6])
+  })
+
   it('draws rehearsal letters and section/end barlines', () => {
     renderChart(container, rhythm, 800)
     const staves = drawn()

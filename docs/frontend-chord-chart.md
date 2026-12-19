@@ -10,11 +10,11 @@ Pure functions with no VexFlow import, so the layout can be unit tested.
 |---|---|
 | `BARS_PER_LINE`, `BEATS_PER_BAR` | 4 and 4 |
 | `NARROW_BARS_PER_LINE`, `FOUR_BAR_MIN_WIDTH` | 2 bars per line on a chart narrower than 480 px |
-| `barsPerLineFor(width)` | 4 bars per line for a chart at least `FOUR_BAR_MIN_WIDTH` wide, otherwise 2. Two divides both forms evenly (the 12-bar blues into 6 lines, each 8-bar section of Rhythm Changes into 4), so every section still starts a line |
+| `barsPerLineFor(width)` | 4 bars per line for a chart at least `FOUR_BAR_MIN_WIDTH` wide, otherwise 2 |
 | `chordsOnBeats(bar)` | Places each chord of a bar on the beat where it starts, with `null` on the other beats: one chord goes on beat 1, two on beats 1 and 3 |
-| `layoutChart(chart, barsPerLine = 4)` | Splits the bars into lines of `barsPerLine`. Each `BarLayout` gives the bar's `line` and `column`; whether it starts with a clef and key signature (the first bar of every line) or a 4/4 time signature (the first bar only); its rehearsal letter, if a labeled section starts there; its end barline (`double` before a new section, `end` after the last bar, otherwise `single`); and its chords on beats |
+| `layoutChart(chart, barsPerLine = 4)` | Splits the bars into lines of `barsPerLine`. A section always starts a new line, so the line before it can be shorter, and so can the last one. Each `BarLayout` gives the bar's `line` and `column`; whether it starts with a clef and key signature (the first bar of every line) or a 4/4 time signature (the first bar only); its rehearsal letter, if a labeled section starts there; its end barline (`double` before a new section, `end` after the last bar, otherwise `single`); and its chords on beats |
 | `splitChordSymbol(symbol)` | Splits a symbol for drawing: `Bbmaj7` → `{ root: 'B', accidental: 'b', quality: 'maj7' }` |
-| `slashId(bar, beat)`, `lineOfBar(bar, barsPerLine = 4)` | An id for each beat, and the line a bar is on |
+| `slashId(bar, beat)` | An id for each beat |
 | `shareWidths(total, mins)` | Shares a line's width among its bars: equal shares when every bar fits in one, otherwise each bar that needs more gets its minimum and the others share the rest |
 | `beatCells(centers, left, right)` | The highlight cell of each beat (see [Beat highlight](#beat-highlight)) |
 
@@ -24,7 +24,7 @@ Pure functions with no VexFlow import, so the layout can be unit tested.
 
 - It lays out 4 bars per line, or 2 if the container is narrower than 480 px (`barsPerLineFor`).
 - `barSpace(bar, key)` works out how wide each bar must be: the room before its first slash (clef, key and time signature), the width VexFlow's formatter needs for the slashes and chord symbols (`Formatter.preCalculateMinTotalWidth`), and the 22 px it keeps clear at the end of a bar (`Stave.defaultPadding`). A bar with two chord symbols needs more room than a bar with one, and a key signature with many sharps or flats takes room from its line. So slashes never run past the barline.
-- The bars of a line share its width with `shareWidths`: equally when they all fit, and otherwise each bar gets at least its minimum. The first bar of a line is wider by the room its clef and key signature take.
+- The bars of a line share its width with `shareWidths`: equally when they all fit, and otherwise each bar gets at least its minimum. The first bar of a line is wider by the room its clef and key signature take. The bars of a short line keep their usual width instead of stretching across the chart.
 - **Fitting a narrow screen:** if the widest line needs more than the container's width, the whole chart is drawn smaller (`ctx.scale`, which sets the SVG's `viewBox`), down to `MIN_SCALE` (80%). If it still doesn't fit at 80%, the SVG is wider than the container, which scrolls sideways. At 360 px wide (a small phone), the blues in F fits at about 85%; Rhythm Changes and keys with many flats scroll a little.
 - The SVG is `TOP_MARGIN` plus `LINE_HEIGHT` (120 px) per line tall, times the scale. VexFlow also sets the container's width to the SVG's; `renderChart` clears it, so the container keeps the width CSS gives it and scrolls a wider chart instead of pushing past the page.
 - Each bar is a VexFlow `Stave`.
@@ -33,7 +33,9 @@ Pure functions with no VexFlow import, so the layout can be unit tested.
 - Rehearsal letters and the double and end barlines come from the layout.
 - Behind each slash it draws the beat's highlight cell (see [Beat highlight](#beat-highlight)).
 
-It returns the SVG's height, the bars per line and the scale it used, and the highlight cell of each beat, keyed by `slashKey(bar, beat)` (`"bar:beat"`).
+It returns the SVG's height, the line each bar is on, the bars per line and the scale it used, and the highlight cell of each beat, keyed by `slashKey(bar, beat)` (`"bar:beat"`).
+
+**Speed.** The whole chart is drawn again after each edit. For the longest tune, 64 bars with two chords each, that took about 46 ms in Chromium on a desktop computer, and 200–300 ms with the processor slowed down 4 to 6 times to imitate a phone. Most of that is VexFlow drawing. Redrawing only the changed lines would be faster, but wasn't worth the complexity.
 
 ## Component (`components/ChordChart.tsx`)
 

@@ -41,10 +41,7 @@ export function chordsOnBeats(bar: ChartChord[]): (string | null)[] {
   return beats
 }
 
-/**
- * Bars per line for a chart this many pixels wide: four, or two on narrow
- * screens. Two divides both forms evenly, so every section starts a line.
- */
+/** Bars per line for a chart this many pixels wide: four, or two on narrow screens. */
 export function barsPerLineFor(width: number): number {
   return width >= FOUR_BAR_MIN_WIDTH ? BARS_PER_LINE : NARROW_BARS_PER_LINE
 }
@@ -73,14 +70,20 @@ export function shareWidths(total: number, mins: number[]): number[] {
   }
 }
 
+/**
+ * Split the bars into lines of `barsPerLine`. A section always starts a new
+ * line, so the line before it can be shorter, and so can the last one.
+ */
 export function layoutChart(chart: Chart, barsPerLine = BARS_PER_LINE): BarLayout[][] {
   const sectionStarts = new Map(chart.sections.map((s) => [s.start_bar, s.label]))
   const last = chart.bars.length - 1
   const lines: BarLayout[][] = []
   chart.bars.forEach((bar, index) => {
-    const line = Math.floor(index / barsPerLine)
-    const column = index % barsPerLine
     const label = sectionStarts.get(index)
+    const full = lines.at(-1)?.length === barsPerLine
+    if (index === 0 || full || label !== undefined) lines.push([])
+    const line = lines.length - 1
+    const column = lines[line].length
     let endBarline: Barline = 'single'
     if (index === last) endBarline = 'end'
     else if (sectionStarts.has(index + 1)) endBarline = 'double'
@@ -95,7 +98,6 @@ export function layoutChart(chart: Chart, barsPerLine = BARS_PER_LINE): BarLayou
       section: label ? label : null,
       beats: chordsOnBeats(bar),
     }
-    if (!lines[line]) lines[line] = []
     lines[line].push(layout)
   })
   return lines
@@ -103,10 +105,6 @@ export function layoutChart(chart: Chart, barsPerLine = BARS_PER_LINE): BarLayou
 
 export function slashId(bar: number, beat: number): string {
   return `slash-${bar}-${beat}`
-}
-
-export function lineOfBar(bar: number, barsPerLine = BARS_PER_LINE): number {
-  return Math.floor(bar / barsPerLine)
 }
 
 /** Split 'Bbmaj7' into { root: 'B', accidental: 'b', quality: 'maj7' }. */

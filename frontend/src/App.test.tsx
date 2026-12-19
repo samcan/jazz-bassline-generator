@@ -20,7 +20,7 @@ const spots = [0, 1].flatMap((bar) =>
 const slashEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
 slashEl.scrollIntoView = () => {}
 vi.mock('./notation/renderChart', () => ({
-  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), spots, height: 100 })),
+  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), spots, lineOfBar: [0, 0, 0], height: 100 })),
   slashKey: (bar: number, beat: number) => `${bar}:${beat}`,
 }))
 
