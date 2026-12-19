@@ -19,6 +19,7 @@ A local web app that plays a walking bassline with swing drums, for practicing j
   - treble clef and key signature on every line, four bars per line (two on narrow screens)
   - rehearsal letters and double barlines between sections
   - the beat being played is highlighted in time with the audio, and the page scrolls to follow it
+- Editing the chords on the chart: type any chord the app knows, over a copy of a preset, and play it
 
 ## Documentation
 
@@ -74,7 +75,7 @@ cd frontend && npm run a11y     # build, then axe-core, contrast and color blind
 
 `npm run a11y` never fails, and isn't part of CI: it lists what it finds, and **the developer decides how to address each finding**. Fix it, accept it with a reason (for example, two buttons that look alike to someone with deuteranopia but have different labels), or raise an issue.
 
-It builds the app, serves it with `vite preview`, starts the backend if it isn't already running on port 8000, and checks the page in five states: stopped, playing with the drums muted, with the third-party notices open, and with the messages for a sleeping API server and for one that never wakes. The report is printed and saved to `frontend/a11y-report.md`, which isn't committed. It has:
+It builds the app, serves it with `vite preview`, starts the backend if it isn't already running on port 8000, and checks the page in six states: stopped, playing with the drums muted, editing the chart with an unknown chord typed, with the third-party notices open, and with the messages for a sleeping API server and for one that never wakes. The report is printed and saved to `frontend/a11y-report.md`, which isn't committed. It has:
 
 - **Violations and Needs review** from [axe-core](https://github.com/dequelabs/axe-core): contrast, labels, keyboard access, ARIA and the other WCAG rules axe covers.
 - **Color blindness:** every text color axe measured, and the palette's text-on-gradient pairs that axe can't measure, simulated as seen with protanopia, deuteranopia, tritanopia and achromatopsia. Text that drops below WCAG AA is listed with its ratio before and after. Things told apart by color (Play vs Stop, a mute button on vs off, focus outlines, sliders and the chord chart's current-beat highlight against the panel) are listed with their color difference, and flagged below 10 (CIEDE2000), with the other cues that tell them apart.

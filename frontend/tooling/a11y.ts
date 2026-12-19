@@ -2,8 +2,8 @@
 //
 // Serves the built app with `vite preview`, starts the backend if it isn't
 // already running on port 8000, opens the page in headless Chromium with
-// Playwright and runs axe-core in five states: stopped, playing with the
-// drums muted, with the third-party notices open, and with the messages for a
+// Playwright and runs axe-core in six states: stopped, playing with the
+// drums muted, editing the chart with an unknown chord typed, with the third-party notices open, and with the messages for a
 // sleeping API server and for one that never wakes. Then simulates color
 // blindness on the text colors axe measured and on the palette's gradient and
 // look-alike pairs (tooling/colorblind.ts). Prints a Markdown report and saves
@@ -90,6 +90,14 @@ async function main(): Promise<void> {
     await page.getByRole('button', { name: 'Mute drums' }).click()
     results.push(await check(page, 'playing, drums muted'))
     await page.getByRole('button', { name: 'Stop' }).click()
+    await page.getByRole('button', { name: 'Edit chart' }).click()
+    await page.getByRole('button', { name: /^Bar 2, beat 1:/ }).click()
+    await page.getByRole('textbox').fill('Cfoo')
+    await page.keyboard.press('Enter')
+    await page.getByText("isn't a chord").waitFor()
+    results.push(await check(page, 'editing the chart'))
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: 'Third-party notices' }).click()
     await page
       .getByRole('dialog')

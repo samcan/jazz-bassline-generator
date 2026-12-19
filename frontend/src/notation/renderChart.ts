@@ -1,6 +1,7 @@
 // Draws a chord chart (rhythm slashes + chord symbols) with VexFlow into a container.
 import { BarlineType, ChordSymbol, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow'
 import type { Chart } from '../api'
+import { CHORD_BEATS, type Spot } from '../tune/edit'
 import {
   BEATS_PER_BAR,
   barsPerLineFor,
@@ -39,7 +40,20 @@ export function makeChordSymbol(symbol: string): ChordSymbol {
 /** Gap between neighboring highlight cells, in pixels. */
 export const CELL_GAP = 2
 
+/** How far above the staff a spot reaches, to take in its chord symbol. */
+export const SPOT_ABOVE = 48
+
+/** Where a chord can be written, in pixels from the chart's top left corner. */
+export interface SpotRegion extends Spot {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 export interface RenderedChart {
+  /** Beats 1 and 3 of every bar, in order, for editing. */
+  spots: SpotRegion[]
   /** Highlight cell (an SVG group behind the slash) for each beat, keyed by "bar:beat". */
   beats: Map<string, SVGElement>
   height: number
@@ -120,6 +134,7 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
   const ctx = renderer.getContext()
   if (scale !== 1) ctx.scale(scale, scale)
   const beats = new Map<string, SVGElement>()
+  const spots: SpotRegion[] = []
 
   lines.forEach((line, lineIdx) => {
     const y = TOP_MARGIN + lineIdx * LINE_HEIGHT
@@ -149,6 +164,17 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
       const bottom = stave.getYForLine(4)
       const centers = notes.map((n) => (n.getNoteHeadBeginX() + n.getNoteHeadEndX()) / 2)
       const cells = beatCells(centers, stave.getNoteStartX(), stave.getNoteEndX())
+      for (const beat of CHORD_BEATS) {
+        const { left } = cells[beat]
+        spots.push({
+          bar: bar.index,
+          beat,
+          left: left * scale,
+          top: (top - SPOT_ABOVE) * scale,
+          width: (cells[beat + 1].right - left) * scale,
+          height: (bottom - top + SPOT_ABOVE) * scale,
+        })
+      }
       cells.forEach((cell, beat) => {
         ctx.save()
         const group = ctx.openGroup('beat-highlight') as SVGElement
@@ -167,5 +193,5 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
     })
   })
 
-  return { beats, height, barsPerLine, scale }
+  return { beats, spots, height, barsPerLine, scale }
 }

@@ -26,6 +26,7 @@ It also tracks whether the engine is `playing`, whether a play request is `loadi
 - **On load**, it also calls `engine.preload()` so the instrument samples start downloading. Until they're ready, the Play button shows its loading state and the status line below the controls says "Loading sounds…".
 - **The status line** (`role="status"`, labelled "Sounds") then says "Sampled bass & drums (MP3)" (or "(Ogg Vorbis)"), or names the instrument that fell back to the synth, e.g. "Couldn't load drum samples — using synth drums", and turns to the warning style. The text comes from `soundStatusText()` in `src/soundStatus.ts`. The errors behind a fallback are logged to the console with `console.warn`, and the reason for using Ogg Vorbis, if it was, with `console.info`. If `preload()` itself fails unexpectedly, the error is logged with `console.error`.
 - **The chord chart** is fetched with `fetchChart()` whenever the tune or key changes, and passed to [`ChordChart`](frontend-chord-chart.md). A reply for a tune or key that has since changed is ignored. If it fails, the error says "Couldn't load the chord chart" with the reason.
+- **Editing the chart** makes a custom tune, described in [Chart editing](frontend-chart-editing.md). A custom tune's chart is built in the browser rather than fetched.
 - **While playing**, the engine reports each beat as it's heard (`onPosition`), and `App` passes it to the chart, which highlights it. Stop, the end of the song, or changing the tune or key clears it.
 - **Tempo, volume and mute** changes go straight to the engine, so they're heard immediately, even while playing.
 - **Changing the tune or key while playing** stops playback, because the current line no longer fits.
@@ -57,7 +58,7 @@ A controlled component. It shows the state it's given and reports every change t
 | **Choruses** | Number input, rounded and clamped to 1–16. Disabled while looping or playing. |
 | **Loop forever** | Checkbox. Disabled while playing. |
 | **Mixer** | A volume slider (0–100) and a mute toggle button for each of bass and drums. The mute buttons use `aria-pressed`. |
-| **Play / Stop** | One large button. It shows Stop while playing. Otherwise it shows Play, or "Loading…" and disabled while a play request is in progress. Play is also disabled until a tune is selected. |
+| **Play / Stop** | One large button. It shows Stop while playing. Otherwise it shows Play, or "Loading…" and disabled while a play request is in progress. Play is also disabled until a tune is selected, and while the tune can't play (`blocked`), with the reason below the button. |
 
 Every input has an accessible label (`aria-label` or a `<label>`), which the tests also use to find the controls.
 

@@ -44,6 +44,8 @@ It returns the SVG's height, the bars per line and the scale it used, and the hi
 - VexFlow's music font loads asynchronously, so it renders once more when `document.fonts.ready` resolves, in case the first render used a fallback font.
 - `position` is the beat being played, or `null`. See below.
 
+While the chart is being edited (`editing`), the component lays the [editing spots](frontend-chart-editing.md#on-the-chart) over it. Both are inside `.chart-scroll`, so they scroll sideways together. `toolbar` is shown above the chart.
+
 ## Beat highlight
 
 While the music plays, the [audio engine](frontend-audio-engine.md#chart-position) reports each beat as it's heard, and `App` passes it to the chart as `position`.

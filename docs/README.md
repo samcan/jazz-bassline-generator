@@ -23,7 +23,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Waking the server](server-wake.md) | `frontend/src/serverWake.ts` | Noticing that the API server is asleep, waiting for it, and repeating the request |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
 | [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/`, `components/ChordChart.tsx` | The lead-sheet chord chart: layout, drawing with VexFlow, the component |
-| [Chart editing](frontend-chart-editing.md) | `frontend/src/tune/` | Reading typed chord symbols, editing a tune's chords, undo |
+| [Chart editing](frontend-chart-editing.md) | `frontend/src/tune/`, `components/ChartSpots.tsx`, `ChartToolbar.tsx` | Editing a tune's chords on the chart: typed chord symbols, the text box, undo, the custom tune |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `components/WakeGate.tsx`, `App.css` | Page state, controls, the sleeping-server message, sound status line, chord chart panel, footer, Art Deco styling |

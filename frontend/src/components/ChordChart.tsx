@@ -1,19 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Chart } from '../api'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Chart, ChordType } from '../api'
 import type { Position } from '../audio/engine'
 import { BARS_PER_LINE, lineOfBar } from '../notation/chartLayout'
-import { renderChart, slashKey } from '../notation/renderChart'
+import { renderChart, slashKey, type SpotRegion } from '../notation/renderChart'
+import { formOf, type Form } from '../tune/edit'
+import ChartSpots from './ChartSpots'
+
+export interface ChartEditing {
+  types: ChordType[]
+  onChange: (form: Form) => void
+}
 
 export interface ChordChartProps {
   chart: Chart | null
   /** The beat being played, or null when stopped / counting in. */
   position?: Position | null
+  /** Given while the chart is being edited. */
+  editing?: ChartEditing | null
+  /** The buttons above the chart. */
+  toolbar?: ReactNode
 }
 
 const FALLBACK_WIDTH = 800
 const CURRENT = 'current'
 
-export default function ChordChart({ chart, position = null }: ChordChartProps) {
+export default function ChordChart({ chart, position = null, editing = null, toolbar }: ChordChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const beatsRef = useRef<Map<string, SVGElement>>(new Map())
   const currentRef = useRef<SVGElement | null>(null)
@@ -22,6 +33,8 @@ export default function ChordChart({ chart, position = null }: ChordChartProps) 
   const [width, setWidth] = useState(0)
   const [fontsReady, setFontsReady] = useState(false)
   const [renderCount, setRenderCount] = useState(0)
+  const [spots, setSpots] = useState<SpotRegion[]>([])
+  const form = useMemo(() => chart && formOf(chart), [chart])
 
   // Track the container width so the chart re-flows on resize.
   useEffect(() => {
@@ -58,6 +71,7 @@ export default function ChordChart({ chart, position = null }: ChordChartProps) 
       lineRef.current = null // the lines reflowed: scroll to the current one again
     }
     currentRef.current = null
+    setSpots(rendered.spots)
     setRenderCount((n) => n + 1)
   }, [chart, width, fontsReady])
 
@@ -83,7 +97,13 @@ export default function ChordChart({ chart, position = null }: ChordChartProps) 
   return (
     <section className="chart-panel" aria-label="Chord chart">
       {!chart && <p className="chart-empty">Loading chart…</p>}
-      <div ref={containerRef} className="chord-chart" data-testid="chord-chart" />
+      {toolbar}
+      <div className="chart-scroll">
+        <div ref={containerRef} className="chord-chart" data-testid="chord-chart" />
+        {editing && form && (
+          <ChartSpots form={form} regions={spots} types={editing.types} onChange={editing.onChange} />
+        )}
+      </div>
     </section>
   )
 }
