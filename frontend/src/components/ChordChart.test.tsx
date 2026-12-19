@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.mocked(renderChart).mockReset()
   vi.mocked(renderChart).mockImplementation(() => {
     slashes = fakeSlashes()
-    return { beats: slashes, height: 100, barsPerLine, scale: 1 }
+    return { beats: slashes, spots: [], height: 100, barsPerLine, scale: 1 }
   })
 })
 

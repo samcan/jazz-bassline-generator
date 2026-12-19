@@ -18,6 +18,8 @@ export interface ControlsProps {
   state: ControlsState
   playing: boolean
   loading: boolean
+  /** Why the tune can't play yet, if it can't. */
+  blocked?: string | null
   onChange: (patch: Partial<ControlsState>) => void
   onPlay: () => void
   onStop: () => void
@@ -27,7 +29,16 @@ export const MIN_TEMPO = 60
 export const MAX_TEMPO = 300
 export const MAX_CHORUSES = 16
 
-export default function Controls({ presets, state, playing, loading, onChange, onPlay, onStop }: ControlsProps) {
+export default function Controls({
+  presets,
+  state,
+  playing,
+  loading,
+  blocked,
+  onChange,
+  onPlay,
+  onStop,
+}: ControlsProps) {
   return (
     <form className="controls" onSubmit={(e) => e.preventDefault()}>
       <div className="row">
@@ -154,9 +165,20 @@ export default function Controls({ presets, state, playing, loading, onChange, o
           Stop
         </button>
       ) : (
-        <button type="button" className="transport play" onClick={onPlay} disabled={loading || !state.presetId}>
+        <button
+          type="button"
+          className="transport play"
+          onClick={onPlay}
+          disabled={loading || !state.presetId || Boolean(blocked)}
+          aria-describedby={blocked ? 'play-blocked' : undefined}
+        >
           {loading ? 'Loading…' : 'Play'}
         </button>
+      )}
+      {blocked && (
+        <p id="play-blocked" className="play-blocked">
+          {blocked}
+        </p>
       )}
     </form>
   )

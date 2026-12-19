@@ -410,9 +410,114 @@ button:disabled {
   letter-spacing: 0.1em;
 }
 
+/* Holds the chart and, while editing, the spots drawn over it, so they scroll together. */
+.chart-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
 .chord-chart {
   width: 100%;
-  overflow-x: auto;
+}
+
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.chart-hint {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.chart-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.chart-button {
+  padding: 0.4rem 0.75rem;
+  font-family: var(--deco-font);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--edge);
+}
+
+.chart-button:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--text);
+  border-color: var(--accent-dark);
+}
+
+.chart-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Where a chord can be written, over the half bar it would last. */
+.chart-spot {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  border: 1px dashed var(--edge);
+  border-radius: 4px;
+}
+
+.chart-spot:hover {
+  background: color-mix(in srgb, var(--beat-highlight) 35%, transparent);
+}
+
+.chart-spot:focus-visible {
+  outline-offset: -1px;
+}
+
+.chord-box {
+  position: absolute;
+  z-index: 1;
+  width: 7.5rem;
+  padding: 0.3rem 0.45rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem; /* smaller makes phones zoom in on it */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--accent-dark);
+  border-radius: 4px;
+}
+
+.chord-error {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: 14rem;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.85rem;
+  color: var(--error-text);
+  background: var(--bg);
+  border: 1px solid var(--stop);
+  border-radius: 4px;
+}
+
+.chord-error:empty {
+  display: none;
+}
+
+.play-blocked {
+  margin: -0.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text);
 }
 
 .chord-chart svg {
@@ -438,7 +543,18 @@ button:disabled {
  * text color thickens it slightly, and sizes and letter-spacing are set for
  * reading rather than display.
  */
-:is(.tagline, .field, .mixer legend, .check, .sound-status, .transport, .mute, .notices-head h2, .notices-group > h3) {
+:is(
+  .tagline,
+  .field,
+  .mixer legend,
+  .check,
+  .sound-status,
+  .transport,
+  .mute,
+  .chart-button,
+  .notices-head h2,
+  .notices-group > h3
+) {
   -webkit-text-stroke: 0.35px currentColor;
 }
 
@@ -652,6 +768,10 @@ button {
   }
 
   .controls > .transport {
+    grid-column: 1 / -1;
+  }
+
+  .controls > .play-blocked {
     grid-column: 1 / -1;
   }
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chart } from '../api'
 import * as VF from '../test/vexflowMock'
 import { layoutChart } from './chartLayout'
-import { CELL_GAP, MIN_SCALE, barSpace, makeChordSymbol, renderChart, slashKey } from './renderChart'
+import { CELL_GAP, MIN_SCALE, SPOT_ABOVE, barSpace, makeChordSymbol, renderChart, slashKey } from './renderChart'
 
 vi.mock('vexflow', () => import('../test/vexflowMock'))
 
@@ -200,6 +200,33 @@ describe('renderChart', () => {
     expect(el.classList.contains('beat-highlight')).toBe(true)
     expect(slashKey(11, 3)).toBe('11:3')
     expect(VF.StaveNote.instances.every((n) => n.classes.includes('slash'))).toBe(true)
+  })
+
+  it('returns a spot for beats 1 and 3 of every bar, over the chord symbol and half the staff', () => {
+    const { spots } = renderChart(container, blues, 800)
+    const { rects } = VF.Renderer.instances[0].ctx
+    const staves = drawn()
+    expect(spots).toHaveLength(24)
+    expect(spots.slice(0, 3).map((s) => [s.bar, s.beat])).toEqual([
+      [0, 0],
+      [0, 2],
+      [1, 0],
+    ])
+    spots.forEach((spot, i) => {
+      const [first, last] = [rects[i * 2], rects[i * 2 + 1]]
+      expect(spot.left).toBeCloseTo(first.x - CELL_GAP / 2)
+      expect(spot.left + spot.width).toBeCloseTo(last.x + last.w + CELL_GAP / 2)
+      expect(spot.top).toBe(staves[spot.bar].getYForLine(0) - SPOT_ABOVE)
+      expect(spot.top + spot.height).toBe(staves[spot.bar].getYForLine(4))
+    })
+  })
+
+  it('gives the spots in pixels when the chart is drawn smaller', () => {
+    const { spots, scale } = renderChart(container, blues, 340)
+    const { rects } = VF.Renderer.instances[0].ctx
+    expect(scale).toBeLessThan(1)
+    expect(spots[5].left).toBeCloseTo((rects[10].x - CELL_GAP / 2) * scale)
+    expect(spots[5].top).toBeCloseTo((rects[10].y - SPOT_ABOVE) * scale)
   })
 
   it('draws highlight cells from the top staff line to the bottom one', () => {

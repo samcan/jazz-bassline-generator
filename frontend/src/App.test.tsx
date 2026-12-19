@@ -10,18 +10,29 @@ vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
   fetchPresets: vi.fn(),
   fetchChart: vi.fn(),
+  fetchChordTypes: vi.fn(),
   fetchHealth: vi.fn(),
 }))
+/** The spots of the first two bars. */
+const spots = [0, 1].flatMap((bar) =>
+  [0, 2].map((beat) => ({ bar, beat, left: 100 * bar + 25 * beat, top: 0, width: 50, height: 70 })),
+)
 const slashEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
 slashEl.scrollIntoView = () => {}
 vi.mock('./notation/renderChart', () => ({
-  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), height: 100 })),
+  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), spots, height: 100 })),
   slashKey: (bar: number, beat: number) => `${bar}:${beat}`,
 }))
 
 const presets = [
   { id: 'blues-f', name: 'Blues', default_key: 'F', bars_count: 12 },
   { id: 'rhythm-bb', name: 'Rhythm Changes', default_key: 'Bb', bars_count: 32 },
+]
+
+const chordTypes = [
+  { quality: 'maj', suffixes: [''], notes: [0, 4, 7] },
+  { quality: '7', suffixes: ['7'], notes: [0, 4, 7, 10] },
+  { quality: '9', suffixes: ['9'], notes: [0, 4, 7, 10, 2] },
 ]
 
 const SAMPLED: SoundStatus = { bass: 'samples', drums: 'samples', format: 'mp3', errors: [] }
@@ -55,6 +66,8 @@ beforeEach(() => {
   vi.mocked(api.fetchPresets).mockResolvedValue(presets)
   vi.mocked(api.fetchHealth).mockReset()
   vi.mocked(api.fetchHealth).mockResolvedValue(true)
+  vi.mocked(api.fetchChordTypes).mockReset()
+  vi.mocked(api.fetchChordTypes).mockResolvedValue(chordTypes)
   vi.mocked(api.fetchChart).mockReset()
   vi.mocked(api.fetchChart).mockImplementation(async (p, k) => chartFor(p, k))
 })
@@ -198,6 +211,154 @@ describe('App', () => {
     expect(slashEl.classList.contains('current')).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(slashEl.classList.contains('current')).toBe(false)
+  })
+})
+
+describe('editing the chart', () => {
+  const twoBars = (presetId: string, key: string) => ({
+    ...chartFor(presetId, key),
+    bars: [[{ symbol: `${key}7`, beats: 4 }], [{ symbol: 'C7', beats: 4 }]],
+  })
+  const tune = () => screen.getByLabelText('Tune')
+  const button = (name: string) => screen.getByRole('button', { name })
+
+  beforeEach(() => {
+    vi.mocked(api.fetchChart).mockImplementation(async (p, k) => twoBars(p, k))
+  })
+
+  async function setup() {
+    const engine = fakeEngine()
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() => expect(button('Edit chart')).toBeEnabled())
+    return engine
+  }
+
+  async function write(bar: number, beat: number, text: string) {
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Bar ${bar}, beat ${beat}:`) }))
+    const box = screen.getByRole('textbox')
+    await userEvent.clear(box)
+    await userEvent.type(box, `${text}{Enter}`)
+  }
+
+  it('shows the spots only while editing', async () => {
+    await setup()
+    expect(screen.queryByRole('group', { name: 'Chords' })).not.toBeInTheDocument()
+    await userEvent.click(button('Edit chart'))
+    expect(screen.getByRole('group', { name: 'Chords' })).toBeInTheDocument()
+    await userEvent.click(button('Done'))
+    expect(screen.queryByRole('group', { name: 'Chords' })).not.toBeInTheDocument()
+    expect(tune()).toHaveValue('blues-f') // nothing was edited
+  })
+
+  it('makes a custom tune at the first edit and plays its chords', async () => {
+    const engine = await setup()
+    await userEvent.click(button('Edit chart'))
+    await write(1, 3, 'd9')
+    expect(tune()).toHaveValue('custom')
+    expect(screen.getByRole('option', { name: 'Custom (2 bars)' })).toBeInTheDocument()
+    await userEvent.click(button('Play'))
+    const [opts] = engine.play.mock.calls[0]
+    expect(opts).toMatchObject({ presetId: 'custom', key: 'F' })
+    expect(opts.bars).toEqual([
+      [
+        { symbol: 'F7', beats: 2 },
+        { symbol: 'D9', beats: 2 },
+      ],
+      [{ symbol: 'C7', beats: 4 }],
+    ])
+    expect(screen.queryByRole('group', { name: 'Chords' })).not.toBeInTheDocument() // Play ends editing
+  })
+
+  it('copies a preset in the key it is shown in, then changes only the key signature', async () => {
+    const engine = await setup()
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'Bb')
+    await waitFor(() => expect(button('Edit chart')).toBeEnabled())
+    await userEvent.click(button('Edit chart'))
+    await write(2, 1, 'G7')
+    vi.mocked(api.fetchChart).mockClear()
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'D')
+    expect(button('Bar 1, beat 1: Bb7')).toBeInTheDocument() // still editing, not transposed
+    await userEvent.click(button('Play'))
+    expect(engine.play.mock.calls[0][0]).toMatchObject({
+      key: 'D',
+      bars: [[{ symbol: 'Bb7', beats: 4 }], [{ symbol: 'G7', beats: 4 }]],
+    })
+    expect(api.fetchChart).not.toHaveBeenCalled()
+  })
+
+  it('undoes the edits one at a time', async () => {
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    expect(button('Undo')).toHaveAttribute('aria-disabled', 'true')
+    await write(1, 1, 'G7')
+    await write(2, 1, 'D7')
+    await userEvent.click(button('Undo'))
+    expect(button('Bar 1, beat 1: G7')).toBeInTheDocument()
+    expect(button('Bar 2, beat 1: C7')).toBeInTheDocument()
+    await userEvent.click(button('Undo'))
+    expect(button('Bar 1, beat 1: F7')).toBeInTheDocument()
+    expect(button('Undo')).toHaveAttribute('aria-disabled', 'true')
+    expect(button('Undo')).toHaveFocus()
+  })
+
+  it('cannot play without a first chord, and says why', async () => {
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    await write(1, 1, ' ')
+    expect(button('Play')).toBeDisabled()
+    expect(button('Play')).toHaveAccessibleDescription('Bar 1 needs a chord on beat 1 before this can play.')
+    await write(1, 1, 'F')
+    expect(button('Play')).toBeEnabled()
+  })
+
+  it('stops playback when editing starts', async () => {
+    const engine = await setup()
+    await userEvent.click(button('Play'))
+    await screen.findByRole('button', { name: 'Stop' })
+    engine.stop.mockClear()
+    await userEvent.click(button('Edit chart'))
+    expect(engine.stop).toHaveBeenCalled()
+    expect(button('Play')).toBeInTheDocument()
+  })
+
+  it('leaves the presets alone, and goes back to the custom tune in its own key', async () => {
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    await write(1, 1, 'G7')
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'G')
+    await userEvent.selectOptions(tune(), 'blues-f')
+    expect(screen.getByLabelText('Key')).toHaveValue('F')
+    expect(button('Edit chart')).toBeInTheDocument() // another tune ends editing
+    await userEvent.selectOptions(tune(), 'custom')
+    expect(screen.getByLabelText('Key')).toHaveValue('G')
+    await userEvent.click(button('Edit chart'))
+    expect(button('Bar 1, beat 1: G7')).toBeInTheDocument()
+  })
+
+  it('asks before an edited preset replaces the custom tune', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    await write(1, 1, 'G7')
+    expect(confirm).not.toHaveBeenCalled()
+    await userEvent.selectOptions(tune(), 'blues-f')
+    await waitFor(() => expect(button('Edit chart')).toBeEnabled())
+    await userEvent.click(button('Edit chart'))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(button('Edit chart')).toBeInTheDocument()
+    confirm.mockReturnValue(true)
+    await userEvent.click(button('Edit chart'))
+    await write(2, 1, 'D7')
+    expect(button('Bar 1, beat 1: F7')).toBeInTheDocument()
+    confirm.mockRestore()
+  })
+
+  it("says so when the chord types can't be loaded, and can still play", async () => {
+    vi.mocked(api.fetchChordTypes).mockRejectedValue(new api.ApiError(404, 'gone'))
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent("The chart can't be edited")
+    expect(button('Edit chart')).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled()
   })
 })
 
