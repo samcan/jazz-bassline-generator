@@ -41,6 +41,7 @@ The form is A1, A2, B, A2. Its sections are labeled A, A, B, A and start at bars
 - `get_preset(preset_id)` returns one preset, or raises `KeyError` for an unknown id.
 - `chords_in_key(preset, key)` parses every chord symbol and transposes it from the preset's default key to `key`. It returns a list of bars, each a list of `(Chord, beats)`. An invalid key raises `ValueError`.
 - `chart_in_key(preset, key)` returns the chord symbols for the chord chart, transposed to `key` and spelled for it with [`spell_chord`](backend-theory.md#spelling-for-a-key). It returns a list of bars, each a list of `(symbol, beats)`. An invalid key raises `ValueError`.
+- `custom_preset(bars, key)` makes a preset from the chords of a custom tune, for the generator. The chords are taken as entered in `key`, so nothing is transposed. Each bar is a list of `(symbol, beats)`, and a symbol of `None` is a blank: the chord before it carries on, and within a bar the two are joined into one longer chord. A blank at the very start raises `ValueError`.
 
 ## Adding a preset
 

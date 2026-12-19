@@ -105,6 +105,77 @@ def test_missing_fields():
     assert client.post("/api/bassline", json={}).status_code == 422
 
 
+# --- custom tunes --------------------------------------------------------------
+
+
+def chord(symbol, beats=4):
+    return {"symbol": symbol, "beats": beats}
+
+
+def post_bars(bars, **body):
+    payload = {"key": "Bb", "bars": bars, **body}
+    return client.post("/api/bassline", json=payload)
+
+
+def test_custom_bassline():
+    bars = [[chord("Cm9", 2), chord("F13", 2)], [chord("Bb")], [chord(None)]]
+    r = post_bars(bars, choruses=2, seed=5)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["preset_id"] == "custom"
+    assert data["form_bars"] == 3
+    assert len(data["notes"]) == 24
+    roots = [(n["midi"] % 12) for n in data["notes"] if n["chorus"] == 0]
+    assert (roots[0], roots[2], roots[4]) == (0, 5, 10)  # C, F, Bb
+    assert post_bars(bars, choruses=2, seed=5).json() == data
+
+
+def test_custom_chords_are_not_transposed():
+    """The key only names the key signature."""
+    bars = [[chord("F7")], [chord("Bb7")]]
+    lines = [post_bars(bars, key=k, seed=1).json()["notes"] for k in ("F", "D")]
+    assert lines[0] == lines[1]
+
+
+def test_custom_tune_can_repeat_a_preset():
+    bars = client.get("/api/chart", params={"preset_id": "rhythm-bb", "key": "Eb"})
+    custom = post_bars(bars.json()["bars"], key="Eb", seed=3).json()
+    preset = post(preset_id="rhythm-bb", key="Eb", choruses=1, seed=3).json()
+    assert custom["notes"] == preset["notes"]
+
+
+@pytest.mark.parametrize("count", [1, 2, 64])
+def test_custom_tune_lengths(count):
+    r = post_bars([[chord("F7")]] * count, choruses=3)
+    assert r.status_code == 200
+    assert len(r.json()["notes"]) == count * 12
+
+
+@pytest.mark.parametrize(
+    "bars",
+    [
+        [],
+        [[]],
+        [[chord("F7")]] * 65,
+        [[chord("Cfoo")]],
+        [[chord("C" * 21)]],
+        [[chord("")]],
+        [[chord("F7", 2)]],  # two beats missing
+        [[chord("F7"), chord("C7")]],  # eight beats
+        [[chord("F7", 1), chord("C7", 3)]],  # not on beat 1 or 3
+        [[chord(None)], [chord("F7")]],
+        [[chord(None, 2), chord("F7", 2)]],
+    ],
+)
+def test_invalid_custom_tunes(bars):
+    assert post_bars(bars).status_code == 422
+
+
+def test_a_request_needs_a_preset_or_bars_but_not_both():
+    assert post(bars=[[chord("F7")]]).status_code == 422
+    assert client.post("/api/bassline", json={"key": "F"}).status_code == 422
+
+
 # --- chord chart ---------------------------------------------------------------
 
 

@@ -72,18 +72,32 @@ Returns a preset's chord chart in a key, with the chords spelled for that key. I
 
 ## `POST /api/bassline`
 
-Generates a walking bassline.
+Generates a walking bassline over a preset, or over the bars of a custom tune.
 
 **Request body** (`BasslineRequest`):
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `preset_id` | string | yes | Must name a preset |
+| `preset_id` | string | this or `bars` | Must name a preset |
+| `bars` | array | this or `preset_id` | The chords of a custom tune, 1–64 bars (see below) |
 | `key` | string | yes | A note name such as `F`, `Bb` or `C#` |
 | `choruses` | integer | no, default 1 | 1–16 |
 | `seed` | integer | no | Random if omitted |
 
-**Response** (`BasslineResponse`):
+**Custom tunes.** `bars` has the same form as in the chart: for each bar, its chords with the beats they last. Each chord lasts 2 or 4 beats, and a bar has 4 beats, so chords start on beat 1 or 3. A `symbol` of `null` is a blank, where the chord before it carries on; the first bar needs a chord on beat 1. The chords are played as given, never transposed to `key`.
+
+```json
+{
+  "key": "Bb",
+  "bars": [
+    [{ "symbol": "Cm9", "beats": 2 }, { "symbol": "F13", "beats": 2 }],
+    [{ "symbol": "Bb", "beats": 4 }],
+    [{ "symbol": null, "beats": 4 }]
+  ]
+}
+```
+
+**Response** (`BasslineResponse`, whose `preset_id` is `custom` for a custom tune):
 
 ```json
 {
@@ -107,6 +121,6 @@ Generates a walking bassline.
 | Status | When |
 |---|---|
 | 404 | Unknown `preset_id`. The body is `{"detail": "Unknown preset: <id>"}`. |
-| 422 | Validation failed: a missing field or query parameter, an invalid key (e.g. `H` or an empty string), or `choruses` outside 1–16 or not a number. FastAPI's standard validation body lists the problems. |
+| 422 | Validation failed: a missing field or query parameter, an invalid key (e.g. `H` or an empty string), `choruses` outside 1–16 or not a number, both or neither of `preset_id` and `bars`, or a custom tune with an unknown chord, a bar without 4 beats, no first chord or more than 64 bars. FastAPI's standard validation body lists the problems. |
 
 The key is validated with the theory module's `note_to_pc`, so the API accepts exactly the note names the generator can use.

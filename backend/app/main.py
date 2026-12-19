@@ -20,7 +20,7 @@ from .models import (
     NoteEventOut,
     PresetInfo,
 )
-from .presets import Preset, chart_in_key, get_preset, list_presets
+from .presets import Preset, chart_in_key, custom_preset, get_preset, list_presets
 from .theory import CHORD_INTERVALS, QUALITY_ALIASES, note_to_pc
 
 app = FastAPI(title="Jazz Bassline Generator")
@@ -63,7 +63,7 @@ def chord_types() -> list[ChordType]:
     ]
 
 
-def _preset_or_404(preset_id: str) -> Preset:
+def _preset_or_404(preset_id: str | None) -> Preset:
     try:
         return get_preset(preset_id)
     except KeyError:
@@ -92,7 +92,11 @@ def chart(preset_id: str, key: str) -> ChartResponse:
 
 @app.post("/api/bassline", response_model=BasslineResponse)
 def bassline(req: BasslineRequest) -> BasslineResponse:
-    preset = _preset_or_404(req.preset_id)
+    if req.bars is not None:
+        bars = [[(chord.symbol, chord.beats) for chord in bar] for bar in req.bars]
+        preset = custom_preset(bars, req.key)
+    else:
+        preset = _preset_or_404(req.preset_id)
     seed = req.seed if req.seed is not None else random.randrange(2**31)
     notes = generate(preset, req.key, req.choruses, seed)
     return BasslineResponse(
