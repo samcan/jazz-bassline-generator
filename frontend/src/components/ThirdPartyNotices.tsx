@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { fetchThirdPartyNotices } from '../api'
 import type { NoticesFile } from '../thirdPartyNotices'
+import IconButton from './IconButton'
 
 type Load =
   | { status: 'idle' }
@@ -14,7 +15,7 @@ export interface ThirdPartyNoticesProps {
 
 /**
  * A small "Third-party notices" link that opens a modal listing the
- * open-source packages bundled into the app, and the sample libraries the
+ * open-source packages bundled into the app (the icons and fonts too), and the sample libraries the
  * instrument sounds come from, with their license texts.
  * The notices are downloaded the first time the modal opens.
  */
@@ -40,9 +41,7 @@ export default function ThirdPartyNotices({ load = fetchThirdPartyNotices }: Thi
       <dialog ref={dialog} className="notices" aria-labelledby="notices-title">
         <div className="notices-head">
           <h2 id="notices-title">Third-party notices</h2>
-          <button type="button" className="notices-close" aria-label="Close" onClick={() => dialog.current?.close()}>
-            ×
-          </button>
+          <IconButton icon="close" label="Close" className="notices-close" onClick={() => dialog.current?.close()} />
         </div>
         {/* Focusable, so keyboard users can scroll it with the arrow and Page keys. */}
         <div className="notices-body" tabIndex={0} role="region" aria-label="License notices">

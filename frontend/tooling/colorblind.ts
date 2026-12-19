@@ -172,17 +172,17 @@ export interface PaletteVars {
 /** Pairs on the page's gradients, which axe can't measure. Colors are palette variable names from `App.css`. */
 export const GRADIENT_PAIRS = [
   { label: 'Title, lightest part, on the page glow', fg: '--accent-light', bg: '--bg-glow', min: 3 },
-  { label: 'Play text on the light top of its gradient', fg: '--on-accent', bg: '--accent-light', min: 4.5 },
-  { label: 'Play text on the middle of its gradient', fg: '--on-accent', bg: '--accent', min: 4.5 },
-  { label: 'Stop text on the light top of its gradient', fg: '--on-stop', bg: '--stop-light', min: 4.5 },
-  { label: 'Stop text on red', fg: '--on-stop', bg: '--stop', min: 4.5 },
+  { label: 'Play icon on the light top of its gradient', fg: '--on-accent', bg: '--accent-light', min: 4.5 },
+  { label: 'Play icon on the middle of its gradient', fg: '--on-accent', bg: '--accent', min: 4.5 },
+  { label: 'Stop icon on the light top of its gradient', fg: '--on-stop', bg: '--stop-light', min: 4.5 },
+  { label: 'Stop icon on red', fg: '--on-stop', bg: '--stop', min: 4.5 },
   { label: 'Tagline and status line on the page glow', fg: '--muted', bg: '--bg-glow', min: 4.5 },
   { label: 'Tagline and status line on the page', fg: '--muted', bg: '--bg', min: 4.5 },
 ] as const
 
 /** Things told apart partly by color. Colors are palette variable names from `App.css`. */
 export const DISTINCT_PAIRS = [
-  { label: 'Play button vs Stop button', a: '--accent', b: '--stop', otherCues: 'their labels (PLAY, STOP)' },
+  { label: 'Play button vs Stop button', a: '--accent', b: '--stop', otherCues: 'their icons (a triangle, a square)' },
   {
     label: 'Mute button on vs off',
     a: '--stop',

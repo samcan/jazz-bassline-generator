@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import IconButton from './IconButton'
 
 export interface ChartToolbarProps {
   editing: boolean
@@ -40,17 +41,29 @@ export default function ChartToolbar({
         <div className="chart-buttons">
           {editing ? (
             // aria-disabled rather than disabled, which would drop the keyboard focus after the last undo.
-            <button type="button" className="chart-button" aria-disabled={!canUndo} onClick={() => canUndo && onUndo()}>
-              Undo
-            </button>
+            <IconButton
+              icon="undo"
+              label="Undo"
+              className="chart-button"
+              aria-disabled={!canUndo}
+              onClick={() => canUndo && onUndo()}
+            />
           ) : (
-            <button type="button" className="chart-button" disabled={!canCreate} onClick={onNew}>
-              New tune
-            </button>
+            <IconButton
+              icon="new-tune"
+              label="New tune"
+              className="chart-button"
+              disabled={!canCreate}
+              onClick={onNew}
+            />
           )}
-          <button type="button" className="chart-button" disabled={!canEdit} onClick={editing ? onDone : onEdit}>
-            {editing ? 'Done' : 'Edit chart'}
-          </button>
+          <IconButton
+            icon={editing ? 'done' : 'edit'}
+            label={editing ? 'Done' : 'Edit chart'}
+            className="chart-button"
+            disabled={!canEdit}
+            onClick={editing ? onDone : onEdit}
+          />
         </div>
       </div>
     </>

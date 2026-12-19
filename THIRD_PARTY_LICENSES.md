@@ -1,6 +1,6 @@
 # Third-party licenses
 
-This project includes audio samples from two third-party sample libraries. Both are released under the [Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public-domain dedication. The full license text is included next to the files.
+This project includes audio samples from two third-party sample libraries. It also includes icons from Google, credited [at the end](#material-symbols). Both sample libraries are released under the [Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public-domain dedication. The full license text is included next to the samples.
 
 The app's third-party notices are built from this file: each library section below needs its `**Authors:**` and `**License:**` lines, with the License line naming the samples folder's `LICENSE` file. See [`docs/third-party-notices.md`](docs/third-party-notices.md#sample-libraries).
 
@@ -70,3 +70,10 @@ In this table, `<take>` is 1 to 4 and `<mic>` is each of the five microphone pos
 | `frontend/public/samples/bass/rr4/Gb4.mp3`, `.ogg` | `pizz/gb3_vl3_rr4.wav` |
 
 The files in this project are produced by `scripts/prepare_samples.py`. MP3 and Ogg Vorbis are lossy formats, so the files are close to the originals but not identical to them.
+
+## Material Symbols
+
+- **Author:** Google
+- **License:** Apache License 2.0 ([text](https://www.apache.org/licenses/LICENSE-2.0)). The full text is in the package's `LICENSE` file and in the app's third-party notices.
+- **Source:** [fonts.google.com/icons](https://fonts.google.com/icons), through the npm package [`@material-symbols/svg-400`](https://github.com/marella/material-symbols)
+- **Files used:** the outlined icons listed in `frontend/src/components/icons.ts`. The files aren't changed. The app sets their size and color with CSS.

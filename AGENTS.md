@@ -20,6 +20,7 @@ A web app that plays walking jazz basslines with drums, so the user can improvis
 
 - Do not generate graphics: no image files of any kind (PNG, JPG, SVG assets, icons, logos, illustrations).
 - Stylized CSS is fine.
+- Google's Material Symbols icons are allowed on buttons, from the npm package `@material-symbols/svg-400`. Use them as provided; don't change or redraw them.
 - Music notation is allowed, but only when it is generated with VexFlow.
 
 ## Planning a feature
@@ -137,12 +138,18 @@ Built as four features, each on its own branch and pull request: `chord-types`, 
 
 ### Visual style (branch `font-trial`)
 
-- Art Deco style. The title is in Fascinate Inline; labels and buttons are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).
+- Art Deco style. The title is in Fascinate Inline; labels are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).
 - The palette is Ivory & Ink: ink on ivory with antique gold and a lacquer-red Stop. Every text color meets WCAG AA contrast.
-- On screens at least 60 rem wide, the controls panel is a horizontal box (controls on the left, mixer on the right, Play/Stop across the bottom); narrower screens keep the single column.
+- On screens at least 60 rem wide, the controls panel is a horizontal box (controls on the left, mixer on the right, Play/Stop centered below them); narrower screens keep the single column.
 - The mute buttons and volume sliders line up.
 - The fonts are bundled from npm (`@fontsource`), not loaded from Google Fonts, and credited in the third-party notices.
 - An automated accessibility check, `npm run a11y` (Playwright and axe-core, as dev dependencies), is run by hand and documented in the README. It checks axe-core's rules, contrast and color blindness. It only reports: it never fails, and it isn't part of CI. All accessibility checks are run at build, and the developer decides how to address the findings.
+
+### Button icons (branch `button-icons`)
+
+- Buttons show Material Symbols icons (outlined) instead of text, except the footer links. "Delete bar" is the `cancel` icon (an X in a circle).
+- The Play/Stop button is narrow and centered, not as wide as the panel.
+- The icons' license is in the third-party notices and in `THIRD_PARTY_LICENSES.md`.
 
 ## Conventions in use
 

@@ -32,12 +32,13 @@ describe('contrast', () => {
 
   it.each([
     ['labels on the panel', '--accent', '--panel', 4.5],
-    ['Play text on the light top of its gradient', '--on-accent', '--accent-light', 4.5],
-    ['Play text on the middle of its gradient', '--on-accent', '--accent', 4.5],
-    ['Stop text on the light top of its gradient', '--on-stop', '--stop-light', 4.5],
-    ['Stop and mute-on text on red', '--on-stop', '--stop', 4.5],
+    ['the Play icon on the light top of its gradient', '--on-accent', '--accent-light', 4.5],
+    ['the Play icon on the middle of its gradient', '--on-accent', '--accent', 4.5],
+    ['the Stop icon on the light top of its gradient', '--on-stop', '--stop-light', 4.5],
+    ['the Stop and mute-on icons on red', '--on-stop', '--stop', 4.5],
     ['muted text on the page', '--muted', '--bg', 4.5],
     ['muted text on the panel', '--muted', '--panel', 4.5],
+    ['button tooltips', '--bg', '--text', 4.5],
     ['body text on the panel', '--text', '--panel', 4.5],
     ['chord symbols and slashes on the current-beat highlight', '--text', '--beat-highlight', 4.5],
     ['the server message title and diamonds on their box', '--accent', '--bg', 4.5],
@@ -61,9 +62,9 @@ describe('fonts', () => {
     expect(css).toMatch(/\nh1 \{[^}]*font-family: 'Fascinate Inline'/)
   })
 
-  it('uses Poiret One for the Art Deco labels and buttons', () => {
+  it('uses Poiret One for the Art Deco labels', () => {
     expect(rootBlock).toMatch(/--deco-font: 'Poiret One'/)
-    expect(css).toMatch(/\.transport \{[^}]*font-family: var\(--deco-font\);/)
+    expect(css).toMatch(/:is\(\.field, [^{]*\{[^}]*font-family: var\(--deco-font\);/)
   })
 
   it('keeps form values in the system font, without the hairline stroke', () => {
@@ -101,12 +102,16 @@ describe('wide layout', () => {
     expect(css).toContain('@media (min-width: 60rem) {')
   })
 
-  it('makes the controls a two-column grid with the mixer on the right and Play across the bottom', () => {
+  it('makes the controls a two-column grid with the mixer on the right and Play centered below', () => {
     expect(wide).toMatch(
       /\.controls \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/,
     )
     expect(wide).toMatch(/\.controls > \.mixer \{[^}]*grid-column: 2;[^}]*grid-row: 1 \/ span 3;/)
-    expect(wide).toMatch(/\.controls > \.transport \{[^}]*grid-column: 1 \/ -1;/)
+    expect(wide).toMatch(/\.controls > \.transport \{[^}]*grid-column: 1 \/ -1;[^}]*justify-self: center;/)
+  })
+
+  it('keeps Play and Stop from filling the panel', () => {
+    expect(css).toMatch(/\n\.transport \{[^}]*align-self: center;[^}]*width: 9rem;/)
   })
 })
 
@@ -120,7 +125,8 @@ describe('server message', () => {
     const motion = css.indexOf('@media (prefers-reduced-motion: no-preference) {')
     expect(motion).toBeGreaterThan(-1)
     expect(css.indexOf('animation: wake-pulse')).toBeGreaterThan(motion)
-    expect(css.match(/animation: /g)).toHaveLength(1)
+    expect(css.indexOf('animation: turn')).toBeGreaterThan(motion)
+    expect(css.match(/animation: /g)).toHaveLength(2)
   })
 })
 

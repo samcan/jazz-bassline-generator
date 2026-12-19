@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MAX_BARS, MAX_SECTION_LENGTH, addBar, deleteBar, sectionAt, setSection, type Form } from '../tune/edit'
+import IconButton from './IconButton'
 
 export interface BarToolsProps {
   form: Form
@@ -31,30 +32,27 @@ export default function BarTools({ form, bar, onChange }: BarToolsProps) {
         Bar {bar + 1} of {count}
         {full && ' (the most)'}
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon="add-before"
+        label="Add before"
         className="chart-button"
         aria-disabled={full}
         onClick={() => !full && onChange(addBar(form, bar), bar)}
-      >
-        Add before
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon="add-after"
+        label="Add after"
         className="chart-button"
         aria-disabled={full}
         onClick={() => !full && onChange(addBar(form, bar + 1), bar + 1)}
-      >
-        Add after
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon="delete-bar"
+        label="Delete bar"
         className="chart-button"
         aria-disabled={count <= 1}
         onClick={() => count > 1 && onChange(deleteBar(form, bar), Math.min(bar, count - 2))}
-      >
-        Delete bar
-      </button>
+      />
       <label className="section-field">
         Section
         <input

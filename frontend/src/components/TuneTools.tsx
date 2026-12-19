@@ -1,3 +1,5 @@
+import IconButton from './IconButton'
+
 /** preset: a built-in tune. new: never saved. edited: saved, but changed since. */
 export type TuneStatus = 'preset' | 'new' | 'edited' | 'saved'
 
@@ -29,23 +31,21 @@ export default function TuneTools({ status, canSave, onSave, onSaveAs, onRename,
       </span>
       {status !== 'preset' && (
         // aria-disabled rather than disabled, which would drop the keyboard focus after saving.
-        <button type="button" className="chart-button" aria-disabled={isSaved} onClick={() => !isSaved && onSave()}>
-          Save
-        </button>
+        <IconButton
+          icon="save"
+          label="Save"
+          className="chart-button"
+          aria-disabled={isSaved}
+          onClick={() => !isSaved && onSave()}
+        />
       )}
       {status !== 'new' && (
-        <button type="button" className="chart-button" disabled={!canSave} onClick={onSaveAs}>
-          Save as
-        </button>
+        <IconButton icon="save-as" label="Save as" className="chart-button" disabled={!canSave} onClick={onSaveAs} />
       )}
       {inList && (
         <>
-          <button type="button" className="chart-button" onClick={onRename}>
-            Rename
-          </button>
-          <button type="button" className="chart-button" onClick={onDelete}>
-            Delete tune
-          </button>
+          <IconButton icon="rename" label="Rename" className="chart-button" onClick={onRename} />
+          <IconButton icon="delete" label="Delete tune" className="chart-button" onClick={onDelete} />
         </>
       )}
     </div>
