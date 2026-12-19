@@ -40,9 +40,18 @@ A chord whose symbol is `null` is a **blank**, where the chord before it carries
 | `moveSpot(form, spot, steps)` | The spot a number of steps away, or `null` past either end |
 | `isPlayable(form)` | Whether bar 1 has a chord on beat 1. Without one, nothing can carry on |
 | `formOf(chart)` | The bars and sections of a chart |
+| `blankForm()` | 12 blank bars without sections, to start a tune from |
+| `addBar(form, index)` | Puts a blank bar before the one at `index`, up to `MAX_BARS` (64) |
+| `deleteBar(form, index)` | Deletes a bar, unless it's the only one |
+| `sectionAt(form, bar)`, `setSection(form, bar, text)` | The letter of the section that starts on a bar, and adding, changing or removing it. Letters are upper case, up to 3 characters |
 | `startHistory`, `change`, `undo` | A form with the ones before it, for the Undo button |
 
 Every edit returns a new form and leaves the old one as it was. An edit that changes nothing returns the same object, and `change` then doesn't add an undo step.
+
+**Sections move with their bars.** A section starts on a bar, so adding or deleting a bar before it moves its letter along:
+
+- A bar added just before a section's first bar belongs to the section before. At the very start of the tune, there is none, so the new bar takes the first letter.
+- When a section's first bar is deleted, its letter moves to the section's next bar. When its only bar is deleted, the letter goes too.
 
 ## On the chart
 

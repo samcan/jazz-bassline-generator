@@ -14,6 +14,7 @@ Times are Tone.js "bars:quarters:sixteenths" strings, e.g. `"5:2:0"` for beat 3 
 | `chorusStartBar(chorus, formBars)` | First bar of a chorus on the transport: the count-in, plus `chorus × formBars` |
 | `endTime(choruses, formBars)` | Where playback ends: the start of the chorus after the last one |
 | `prefetchTime(chorus, formBars)` | Halfway through a chorus, rounded down to a bar. In loop mode, the next chorus is fetched here. |
+| `loopBatch(formBars)` | How many choruses to fetch at a time in loop mode: one, or enough for `MIN_LOOP_BARS` (8) bars if the tune is shorter |
 
 For example, with the 12-bar blues the count-in is bar 0, chorus 1 is bars 1–12, chorus 2 starts at bar 13, and two choruses end at `"25:0:0"`.
 

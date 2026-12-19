@@ -51,7 +51,7 @@ await engine.play({ presetId, bars?, key, tempo, choruses, loop, onEnd?, onError
 
 1. Stops anything already playing.
 2. Starts browser audio (`Tone.start()`).
-3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode. The request goes through `sendFirst`, if given, which `App` uses to [wait for a sleeping server](server-wake.md).
+3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode (several for a [very short tune](#loop-mode)). The request goes through `sendFirst`, if given, which `App` uses to [wait for a sleeping server](server-wake.md).
 4. Sets up the transport: tempo, swing 0.6 on eighth notes, position 0.
 5. Schedules three kinds of `Tone.Part`, using the [scheduling helpers](frontend-schedule.md):
    - the count-in hi-hat clicks, in bar 0;
@@ -71,7 +71,7 @@ Halfway through each chorus (`prefetchTime`), the engine:
 3. schedules it as the next chorus;
 4. schedules the same step for that chorus.
 
-Each chorus therefore gets a fresh line, fetched well before it's needed. If a fetch fails, `onError(err)` is called; `App` then stops playback and shows the error.
+Each chorus therefore gets a fresh line, fetched well before it's needed. A custom tune can be as short as one bar, which would leave no time to fetch the next one, so a tune shorter than 8 bars is fetched several choruses at a time (`loopBatch`), and the steps above then work on that batch. If a fetch fails, `onError(err)` is called; `App` then stops playback and shows the error.
 
 ### Chart position
 
