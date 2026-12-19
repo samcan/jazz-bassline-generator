@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { fetchChart, fetchChordTypes, fetchPresets, type Chart, type ChordType, type Preset } from './api'
 import { AudioEngine, type Position, type SoundStatus } from './audio/engine'
+import BarTools from './components/BarTools'
 import ChartToolbar from './components/ChartToolbar'
 import ChordChart from './components/ChordChart'
 import Controls, { type ControlsState } from './components/Controls'
@@ -9,7 +10,19 @@ import ThirdPartyNotices from './components/ThirdPartyNotices'
 import WakeGate from './components/WakeGate'
 import { ServerWake } from './serverWake'
 import { soundStatusText } from './soundStatus'
-import { CUSTOM_ID, change, formOf, isPlayable, startHistory, undo, type Form, type History } from './tune/edit'
+import {
+  CUSTOM_ID,
+  START,
+  blankForm,
+  change,
+  formOf,
+  isPlayable,
+  startHistory,
+  undo,
+  type Form,
+  type History,
+  type Spot,
+} from './tune/edit'
 
 const INITIAL: ControlsState = {
   presetId: '',
@@ -49,6 +62,8 @@ export default function App({ engine: injected, wake: injectedWake }: AppProps) 
   const [chordTypes, setChordTypes] = useState<ChordType[] | null>(null)
   const [custom, setCustom] = useState<CustomTune | null>(null)
   const [editing, setEditing] = useState(false)
+  const [selected, setSelected] = useState<Spot>(START)
+  const [focusChart, setFocusChart] = useState(false)
   const [sounds, setSounds] = useState<SoundStatus | null>(null)
   const [position, setPosition] = useState<Position | null>(null)
 
@@ -120,6 +135,8 @@ export default function App({ engine: injected, wake: injectedWake }: AppProps) 
   const chart = customChart ?? presetChart
   // Until a new preset or key has loaded, the chart is still the old one.
   const chartReady = chart?.preset_id === state.presetId && chart.key === state.keyName
+  // Undo can take away the selected bar.
+  const spot = chart && selected.bar >= chart.bars.length ? { ...selected, bar: chart.bars.length - 1 } : selected
   const tunes = custom
     ? [
         ...presets,
@@ -127,10 +144,23 @@ export default function App({ engine: injected, wake: injectedWake }: AppProps) 
       ]
     : presets
 
+  const startEditing = (focus: boolean) => {
+    if (playing) onStop()
+    setSelected(START)
+    setFocusChart(focus)
+    setEditing(true)
+  }
+
   const onEdit = () => {
     if (!isCustom && custom && !window.confirm('Editing this tune replaces your custom tune. Carry on?')) return
-    if (playing) onStop()
-    setEditing(true)
+    startEditing(false)
+  }
+
+  const onNew = () => {
+    if (custom && !window.confirm('Starting a new tune replaces your custom tune. Carry on?')) return
+    setCustom({ key: state.keyName, history: startHistory(blankForm()) })
+    setState((s) => ({ ...s, presetId: CUSTOM_ID }))
+    startEditing(true) // the New button goes away, so move the focus to the chart
   }
 
   const onEditForm = (form: Form) => {
@@ -224,16 +254,39 @@ export default function App({ engine: injected, wake: injectedWake }: AppProps) 
           <ChordChart
             chart={chart}
             position={position}
-            editing={editing && chartReady && chordTypes ? { types: chordTypes, onChange: onEditForm } : null}
+            editing={
+              editing && chartReady && chordTypes
+                ? {
+                    types: chordTypes,
+                    selected: spot,
+                    onSelect: setSelected,
+                    autoFocus: focusChart,
+                    onChange: onEditForm,
+                  }
+                : null
+            }
             toolbar={
               <ChartToolbar
                 editing={editing}
                 canEdit={editing || (chartReady && chordTypes !== null && !loading)}
+                canCreate={chordTypes !== null && !loading}
                 canUndo={isCustom && custom.history.past.length > 0}
+                onNew={onNew}
                 onEdit={onEdit}
                 onDone={() => setEditing(false)}
                 onUndo={() => isCustom && setCustom({ ...custom, history: undo(custom.history) })}
-              />
+              >
+                {chart && chartReady && (
+                  <BarTools
+                    form={chart}
+                    bar={spot.bar}
+                    onChange={(form, bar) => {
+                      onEditForm({ bars: form.bars, sections: form.sections })
+                      setSelected({ bar, beat: 0 })
+                    }}
+                  />
+                )}
+              </ChartToolbar>
             }
           />
         </WakeGate>

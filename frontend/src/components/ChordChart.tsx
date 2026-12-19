@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Chart, ChordType } from '../api'
+import type { Chart } from '../api'
 import type { Position } from '../audio/engine'
 import { BARS_PER_LINE } from '../notation/chartLayout'
 import { renderChart, slashKey, type SpotRegion } from '../notation/renderChart'
-import { formOf, type Form } from '../tune/edit'
-import ChartSpots from './ChartSpots'
+import { formOf } from '../tune/edit'
+import ChartSpots, { type ChartSpotsProps } from './ChartSpots'
 
-export interface ChartEditing {
-  types: ChordType[]
-  onChange: (form: Form) => void
-}
+export type ChartEditing = Omit<ChartSpotsProps, 'form' | 'regions'>
 
 export interface ChordChartProps {
   chart: Chart | null
@@ -102,9 +99,7 @@ export default function ChordChart({ chart, position = null, editing = null, too
       {toolbar}
       <div className="chart-scroll">
         <div ref={containerRef} className="chord-chart" data-testid="chord-chart" />
-        {editing && form && (
-          <ChartSpots form={form} regions={spots} types={editing.types} onChange={editing.onChange} />
-        )}
+        {editing && form && <ChartSpots form={form} regions={spots} {...editing} />}
       </div>
     </section>
   )

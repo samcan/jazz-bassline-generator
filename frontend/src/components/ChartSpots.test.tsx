@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ChordType } from '../api'
 import type { SpotRegion } from '../notation/renderChart'
-import { CHORD_BEATS, chordAt, type Form } from '../tune/edit'
+import { CHORD_BEATS, START, chordAt, type Form } from '../tune/edit'
 import ChartSpots from './ChartSpots'
 
 const types: ChordType[] = [
@@ -42,11 +42,14 @@ const onChange = vi.fn()
 
 function Editor() {
   const [current, setCurrent] = useState(form)
+  const [selected, setSelected] = useState(START)
   return (
     <ChartSpots
       form={current}
       regions={regions}
       types={types}
+      selected={selected}
+      onSelect={setSelected}
       onChange={(next) => {
         onChange(next)
         setCurrent(next)
@@ -183,6 +186,26 @@ describe('ChartSpots', () => {
     expect(document.body).toHaveFocus()
     await user.tab({ shift: true })
     expect(spot('Bar 1, beat 3: blank')).toHaveFocus() // comes back to the same spot
+  })
+
+  it('marks both halves of the selected bar', async () => {
+    const user = setup()
+    const marked = () => screen.getAllByRole('button').filter((b) => b.classList.contains('selected'))
+    expect(marked()).toEqual([spot('Bar 1, beat 1: F7'), spot('Bar 1, beat 3: blank')])
+    await user.click(spot('Bar 3, beat 3: blank'))
+    await user.keyboard('{Escape}')
+    expect(marked()).toEqual([spot('Bar 3, beat 1: blank'), spot('Bar 3, beat 3: blank')])
+  })
+
+  it('drops an error once the chart has been edited', async () => {
+    const user = setup()
+    await user.click(spot('Bar 1, beat 1: F7'))
+    await user.keyboard('nope')
+    await user.click(document.body)
+    expect(screen.getByRole('alert')).toHaveTextContent('“nope”')
+    act(() => spot('Bar 4, beat 1: Bb7').focus())
+    await user.keyboard('{Delete}')
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
   })
 
   it('clears the focused spot with Delete or Backspace', async () => {
