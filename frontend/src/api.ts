@@ -73,6 +73,15 @@ async function handle<T>(res: Response): Promise<T> {
   return (await res.json()) as T
 }
 
+/**
+ * Whether the API server is awake. Only the API's own reply counts: while the
+ * server wakes up, the host may answer with an error or a page of its own.
+ */
+export async function fetchHealth(signal?: AbortSignal): Promise<boolean> {
+  const body = await handle<{ status?: unknown } | null>(await fetch('/api/health', { cache: 'no-store', signal }))
+  return body?.status === 'ok'
+}
+
 export async function fetchPresets(): Promise<Preset[]> {
   return handle<Preset[]>(await fetch('/api/presets'))
 }

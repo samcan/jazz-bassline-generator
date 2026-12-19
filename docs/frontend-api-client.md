@@ -1,6 +1,6 @@
 # Frontend API client (`frontend/src/api.ts`)
 
-Typed wrappers around `fetch` for the three backend endpoints and for the third-party notices file. The rest of the frontend uses only these functions, never `fetch` directly.
+Typed wrappers around `fetch` for the four backend endpoints and for the third-party notices file. The rest of the frontend uses only these functions, never `fetch` directly.
 
 ## Types
 
@@ -19,6 +19,7 @@ The notices types, `NoticesFile` and `PackageNotice`, are defined in `frontend/s
 
 ## Functions
 
+- `fetchHealth(signal?)` sends `GET /api/health`, bypassing the browser cache, and returns whether the reply is the API's own `{"status": "ok"}`. Only [waking the server](server-wake.md) uses it.
 - `fetchPresets()` sends `GET /api/presets` and returns `Preset[]`.
 - `fetchBassline(req)` sends `POST /api/bassline` with a JSON body, converting the request to the backend's snake_case (`preset_id`). The `seed` is included only when it's given.
 - `fetchChart(presetId, key)` sends `GET /api/chart` with `preset_id` and `key` as URL-encoded query parameters, so `F#` arrives intact, and returns a `Chart`.
@@ -29,9 +30,9 @@ The backend calls use relative `/api` URLs, which the Vite dev server proxies to
 
 ## Errors
 
-For all four functions, a response that isn't 2xx throws an `ApiError`. It extends `Error` and adds the HTTP `status`. Its message is `API error <status>: <detail>`:
+For all five functions, a response that isn't 2xx throws an `ApiError`. It extends `Error` and adds the HTTP `status`. Its message is `API error <status>: <detail>`:
 
 - `<detail>` is the backend's `detail` field when the body is JSON. Validation details, which are objects, are shown as JSON.
 - Otherwise it's the response's status text.
 
-Network failures reject with the browser's own error. The UI shows the message from either kind of error.
+A successful response that isn't JSON, such as a host's own loading page, rejects with the browser's JSON error. Network failures reject with the browser's own error. The UI shows the message from either kind of error.

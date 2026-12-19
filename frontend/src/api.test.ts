@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchBassline, fetchChart, fetchPresets, fetchThirdPartyNotices } from './api'
+import { ApiError, fetchBassline, fetchChart, fetchHealth, fetchPresets, fetchThirdPartyNotices } from './api'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -14,6 +14,27 @@ function mockFetch(status: number, body: unknown) {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('fetchHealth', () => {
+  it('GETs /api/health, uncached, and recognizes the reply', async () => {
+    const fn = mockFetch(200, { status: 'ok' })
+    const { signal } = new AbortController()
+    await expect(fetchHealth(signal)).resolves.toBe(true)
+    expect(fn).toHaveBeenCalledWith('/api/health', { cache: 'no-store', signal })
+  })
+
+  it.each([{ status: 'starting' }, {}, null])('is false for other JSON: %j', async (body) => {
+    mockFetch(200, body)
+    await expect(fetchHealth()).resolves.toBe(false)
+  })
+
+  it('rejects for an HTML page, even with status 200, and for an error status', async () => {
+    mockFetch(200, '<!doctype html><title>Loading</title>')
+    await expect(fetchHealth()).rejects.toThrow()
+    mockFetch(503, '')
+    await expect(fetchHealth()).rejects.toMatchObject({ status: 503 })
+  })
+})
 
 describe('fetchPresets', () => {
   it('GETs /api/presets and returns the list', async () => {
