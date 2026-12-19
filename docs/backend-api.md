@@ -12,6 +12,16 @@ FastAPI's interactive docs are at http://localhost:8000/docs while it runs.
 
 CORS allows requests from `http://localhost:5173` and `http://127.0.0.1:5173` (the Vite dev server). In normal development the frontend goes through Vite's `/api` proxy, so CORS only matters if the frontend calls the backend's port directly.
 
+## `GET /api/health`
+
+Says that the server is awake. It does no work, and it's sent with `Cache-Control: no-store` so that a cached copy can't stand in for a sleeping server.
+
+```json
+{ "status": "ok" }
+```
+
+The frontend recognizes a running server by this exact body, because a free host may answer with its own page while the server wakes up.
+
 ## `GET /api/presets`
 
 Lists the available chord forms.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from dataclasses import asdict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .generator import generate
@@ -15,6 +15,7 @@ from .models import (
     ChartChord,
     ChartResponse,
     ChartSection,
+    Health,
     NoteEventOut,
     PresetInfo,
 )
@@ -29,6 +30,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/health", response_model=Health)
+def health(response: Response) -> Health:
+    """Says that the server is awake. The frontend polls it while a host wakes it."""
+    response.headers["Cache-Control"] = "no-store"
+    return Health()
 
 
 @app.get("/api/presets", response_model=list[PresetInfo])
