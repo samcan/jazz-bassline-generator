@@ -429,8 +429,58 @@ button:disabled {
   margin-bottom: 0.75rem;
 }
 
+/* While editing, the buttons stay in view above a long chart. */
+.chart-toolbar.editing {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  justify-content: space-between;
+  padding-block: 0.6rem;
+  background: var(--panel);
+}
+
+.bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bar-number {
+  min-width: 6rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.section-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--deco-font);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+.section-box {
+  width: 3.5rem;
+  padding: 0.3rem 0.45rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
 .chart-hint {
-  flex: 1 1 16rem;
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 0.9rem;
@@ -471,6 +521,13 @@ button:disabled {
   background: transparent;
   border: 1px dashed var(--edge);
   border-radius: 4px;
+  scroll-margin-block: 11rem 2rem; /* clear of the buttons that stay at the top */
+}
+
+/* Both halves of the selected bar, which the bar tools work on. */
+.chart-spot.selected {
+  background: color-mix(in srgb, var(--beat-highlight) 25%, transparent);
+  border: 1px solid var(--accent-dark);
 }
 
 .chart-spot:hover {

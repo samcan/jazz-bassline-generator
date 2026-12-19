@@ -19,7 +19,7 @@ A local web app that plays a walking bassline with swing drums, for practicing j
   - treble clef and key signature on every line, four bars per line (two on narrow screens)
   - rehearsal letters and double barlines between sections
   - the beat being played is highlighted in time with the audio, and the page scrolls to follow it
-- Editing the chords on the chart: type any chord the app knows, over a copy of a preset, and play it
+- Editing on the chart: start from a copy of a preset or a blank chart, type any chord the app knows, add and delete bars (1–64), and mark sections
 
 ## Documentation
 

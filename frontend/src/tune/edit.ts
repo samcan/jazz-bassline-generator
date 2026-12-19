@@ -20,6 +20,8 @@ export interface Spot {
   beat: ChordBeat
 }
 
+export const START: Spot = { bar: 0, beat: 0 }
+
 /** The chord written at a spot, or null if it's blank. */
 export function chordAt(form: Form, { bar, beat }: Spot): string | null {
   let start = 0

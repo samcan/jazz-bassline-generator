@@ -13,14 +13,19 @@ vi.mock('./api', async (orig) => ({
   fetchChordTypes: vi.fn(),
   fetchHealth: vi.fn(),
 }))
-/** The spots of the first two bars. */
-const spots = [0, 1].flatMap((bar) =>
-  [0, 2].map((beat) => ({ bar, beat, left: 100 * bar + 25 * beat, top: 0, width: 50, height: 70 })),
-)
+const spotsOf = (chart: api.Chart) =>
+  chart.bars.flatMap((_, bar) =>
+    [0, 2].map((beat) => ({ bar, beat, left: 100 * bar + 25 * beat, top: 0, width: 50, height: 70 })),
+  )
 const slashEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
 slashEl.scrollIntoView = () => {}
 vi.mock('./notation/renderChart', () => ({
-  renderChart: vi.fn(() => ({ beats: new Map([['2:1', slashEl]]), spots, lineOfBar: [0, 0, 0], height: 100 })),
+  renderChart: vi.fn((_container: HTMLElement, chart: api.Chart) => ({
+    beats: new Map([['2:1', slashEl]]),
+    spots: spotsOf(chart),
+    lineOfBar: [0, 0, 0],
+    height: 100,
+  })),
   slashKey: (bar: number, beat: number) => `${bar}:${beat}`,
 }))
 
@@ -235,7 +240,7 @@ describe('editing the chart', () => {
 
   async function write(bar: number, beat: number, text: string) {
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Bar ${bar}, beat ${beat}:`) }))
-    const box = screen.getByRole('textbox')
+    const box = screen.getByRole('textbox', { name: /^Chord for/ })
     await userEvent.clear(box)
     await userEvent.type(box, `${text}{Enter}`)
   }
@@ -350,6 +355,75 @@ describe('editing the chart', () => {
     await userEvent.click(button('Edit chart'))
     await write(2, 1, 'D7')
     expect(button('Bar 1, beat 1: F7')).toBeInTheDocument()
+    confirm.mockRestore()
+  })
+
+  const bars = () =>
+    screen.getAllByRole('button', { name: /, beat 1:/ }).map((b) => b.getAttribute('aria-label')!.split(': ')[1])
+  const selectedBar = () => screen.getByRole('status', { name: 'Selected bar' }).textContent
+
+  it('adds and deletes bars around the selected one', async () => {
+    const engine = await setup()
+    await userEvent.click(button('Edit chart'))
+    expect(selectedBar()).toBe('Bar 1 of 2')
+    await userEvent.click(button('Add after'))
+    expect(bars()).toEqual(['F7', 'blank', 'C7'])
+    expect(selectedBar()).toBe('Bar 2 of 3') // the new one
+    await userEvent.click(button('Add before'))
+    expect(selectedBar()).toBe('Bar 2 of 4')
+    await write(4, 1, 'D7')
+    expect(selectedBar()).toBe('Bar 4 of 4')
+    await userEvent.click(button('Delete bar'))
+    expect(selectedBar()).toBe('Bar 3 of 3')
+    expect(screen.getByRole('option', { name: 'Custom (3 bars)' })).toBeInTheDocument()
+    await userEvent.click(button('Play'))
+    expect(engine.play.mock.calls[0][0].bars).toEqual(['F7', null, null].map((symbol) => [{ symbol, beats: 4 }]))
+  })
+
+  it('keeps a chord typed just before a bar is added', async () => {
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    await userEvent.click(button('Bar 2, beat 1: C7'))
+    await userEvent.keyboard('A7')
+    await userEvent.click(button('Add after'))
+    expect(bars()).toEqual(['F7', 'A7', 'blank'])
+  })
+
+  it('undoes bars, and stays on a bar that exists', async () => {
+    await setup()
+    await userEvent.click(button('Edit chart'))
+    await userEvent.click(button('Bar 2, beat 1: C7'))
+    await userEvent.click(button('Add after'))
+    expect(selectedBar()).toBe('Bar 3 of 3')
+    await userEvent.click(button('Undo'))
+    expect(bars()).toEqual(['F7', 'C7'])
+    expect(selectedBar()).toBe('Bar 2 of 2')
+  })
+
+  it('starts a tune from a blank chart', async () => {
+    const engine = await setup()
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'Eb')
+    await userEvent.click(button('New tune'))
+    expect(tune()).toHaveValue('custom')
+    expect(screen.getByLabelText('Key')).toHaveValue('Eb')
+    expect(bars()).toEqual(Array(12).fill('blank'))
+    expect(button('Bar 1, beat 1: blank')).toHaveFocus()
+    expect(button('Play')).toBeDisabled()
+    await write(1, 1, 'F')
+    await userEvent.click(button('Play'))
+    expect(engine.play.mock.calls[0][0]).toMatchObject({ presetId: 'custom', key: 'Eb' })
+  })
+
+  it('asks before a new tune replaces the custom one', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await setup()
+    await userEvent.click(button('New tune'))
+    await write(1, 1, 'G7')
+    await userEvent.click(button('Done'))
+    expect(confirm).not.toHaveBeenCalled()
+    await userEvent.click(button('New tune'))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(button('New tune')).toBeInTheDocument() // not editing
     confirm.mockRestore()
   })
 

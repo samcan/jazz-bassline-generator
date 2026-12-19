@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     await page.getByRole('button', { name: 'Stop' }).click()
     await page.getByRole('button', { name: 'Edit chart' }).click()
     await page.getByRole('button', { name: /^Bar 2, beat 1:/ }).click()
-    await page.getByRole('textbox').fill('Cfoo')
+    await page.getByRole('textbox', { name: 'Chord for' }).fill('Cfoo')
     await page.keyboard.press('Enter')
     await page.getByText("isn't a chord").waitFor()
     results.push(await check(page, 'editing the chart'))
