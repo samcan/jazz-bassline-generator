@@ -1,5 +1,6 @@
 import pytest
 from app.main import app
+from app.theory import QUALITY_ALIASES, parse_chord
 from fastapi.testclient import TestClient
 
 client = TestClient(app)
@@ -31,6 +32,28 @@ def test_list_presets():
     }
     assert data["rhythm-bb"]["bars_count"] == 32
     assert data["rhythm-bb"]["default_key"] == "Bb"
+
+
+def test_chord_types():
+    r = client.get("/api/chord-types")
+    assert r.status_code == 200
+    types = {t["quality"]: t for t in r.json()}
+    assert types["13"] == {
+        "quality": "13",
+        "suffixes": ["13"],
+        "notes": [0, 4, 7, 10, 2, 9],
+    }
+    assert types["maj"]["suffixes"] == ["", "maj", "M"]
+    assert types["maj"]["notes"] == [0, 4, 7]
+
+
+def test_chord_types_list_every_suffix_the_parser_accepts():
+    types = client.get("/api/chord-types").json()
+    suffixes = [s for t in types for s in t["suffixes"]]
+    assert sorted(suffixes) == sorted(QUALITY_ALIASES)
+    for t in types:
+        for suffix in t["suffixes"]:
+            assert list(parse_chord("C" + suffix).notes) == t["notes"]
 
 
 def test_bassline_ok():

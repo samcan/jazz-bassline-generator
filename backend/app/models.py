@@ -18,6 +18,12 @@ class PresetInfo(BaseModel):
     bars_count: int
 
 
+class ChordType(BaseModel):
+    quality: str
+    suffixes: list[str]  # what can follow the root in a chord symbol
+    notes: list[int]  # semitones above the root, 0-11
+
+
 class BasslineRequest(BaseModel):
     preset_id: str
     key: str
