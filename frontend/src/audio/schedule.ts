@@ -92,6 +92,14 @@ export function countInPattern(countInBars = COUNT_IN_BARS): DrumHit[] {
   return hits
 }
 
+/** The fewest bars fetched at a time in loop mode, so a very short tune has time to fetch the next ones. */
+export const MIN_LOOP_BARS = 8
+
+/** How many choruses to fetch at a time in loop mode. */
+export function loopBatch(formBars: number): number {
+  return Math.max(1, Math.ceil(MIN_LOOP_BARS / formBars))
+}
+
 /** When to fetch the next chorus in loop mode: halfway through the current one. */
 export function prefetchTime(chorusIndex: number, formBars: number, countInBars = COUNT_IN_BARS): string {
   return transportTime(chorusStartBar(chorusIndex, formBars, countInBars) + Math.floor(formBars / 2), 0)

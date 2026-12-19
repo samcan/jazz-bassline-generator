@@ -83,3 +83,61 @@ export function undo(history: History): History {
   const previous = history.past.at(-1)
   return previous ? { form: previous, past: history.past.slice(0, -1) } : history
 }
+
+/** The longest tune, which is also the API's limit. */
+export const MAX_BARS = 64
+export const BLANK_BARS = 12
+/** Room for names such as A or B2. */
+export const MAX_SECTION_LENGTH = 3
+
+const blankBar = (): ChartChord[] => [{ symbol: null, beats: 4 }]
+
+/** A form with no chords, to start a tune from. */
+export function blankForm(): Form {
+  return { bars: Array.from({ length: BLANK_BARS }, blankBar), sections: [] }
+}
+
+/**
+ * Put a blank bar at `index`, before the bar that is there now. Section
+ * letters move with their bars, so a bar added before a section joins the
+ * one before it. At the very start, the new bar takes the first bar's letter.
+ */
+export function addBar(form: Form, index: number): Form {
+  if (form.bars.length >= MAX_BARS) return form
+  return {
+    bars: [...form.bars.slice(0, index), blankBar(), ...form.bars.slice(index)],
+    sections: form.sections.map((s) =>
+      s.start_bar >= index && s.start_bar > 0 ? { ...s, start_bar: s.start_bar + 1 } : s,
+    ),
+  }
+}
+
+/**
+ * Delete a bar, unless it's the only one. If a section starts on it, its
+ * letter moves to the section's next bar, or goes if that was its only one.
+ */
+export function deleteBar(form: Form, index: number): Form {
+  if (form.bars.length <= 1 || index < 0 || index >= form.bars.length) return form
+  const starts = new Set(form.sections.map((s) => s.start_bar))
+  const onlyBar = starts.has(index + 1) || index === form.bars.length - 1
+  return {
+    bars: form.bars.filter((_, i) => i !== index),
+    sections: form.sections
+      .filter((s) => s.start_bar !== index || !onlyBar)
+      .map((s) => (s.start_bar > index ? { ...s, start_bar: s.start_bar - 1 } : s)),
+  }
+}
+
+/** The letter of the section that starts on this bar, or "". */
+export function sectionAt(form: Form, bar: number): string {
+  return form.sections.find((s) => s.start_bar === bar)?.label ?? ''
+}
+
+/** Start a section on this bar, rename the one that starts there, or remove its letter with "". */
+export function setSection(form: Form, bar: number, text: string): Form {
+  const label = text.trim().toUpperCase().slice(0, MAX_SECTION_LENGTH)
+  if (label === sectionAt(form, bar)) return form
+  const others = form.sections.filter((s) => s.start_bar !== bar)
+  const sections = label ? [...others, { label, start_bar: bar }] : others
+  return { ...form, sections: sections.toSorted((a, b) => a.start_bar - b.start_bar) }
+}

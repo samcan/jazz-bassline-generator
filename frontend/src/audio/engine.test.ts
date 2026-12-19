@@ -121,12 +121,34 @@ describe('AudioEngine.play (loop forever)', () => {
   it('asks for the bars of a custom tune in every chorus', async () => {
     const fetcher = makeFetcher()
     const engine = new AudioEngine(fetcher)
-    const bars = [[{ symbol: 'F7', beats: 4 }]]
+    const bars = Array(12).fill([{ symbol: 'F7', beats: 4 }])
     await engine.play({ ...baseOpts, presetId: 'custom', bars, loop: true })
     transport.scheduleOnce.mock.calls[0][0](0)
     await flush()
     const request = { presetId: 'custom', bars, key: 'F', choruses: 1 }
     expect(fetcher.mock.calls).toEqual([[request], [request]])
+  })
+
+  it('fetches several choruses at a time of a very short tune', async () => {
+    const fetcher = vi.fn(async (req: BasslineRequest) => bassline(3, req.choruses))
+    const engine = new AudioEngine(fetcher)
+    const bars = Array(3).fill([{ symbol: 'F7', beats: 4 }])
+    await engine.play({ ...baseOpts, presetId: 'custom', bars, loop: true })
+    const start = (i: number) => (Part.instances[i].events[0] as { time: string }).time
+    expect(fetcher.mock.lastCall![0].choruses).toBe(3) // 9 bars
+    expect(Part.instances[2].events).toHaveLength(36)
+    expect(transport.scheduleOnce.mock.calls[0][1]).toBe('5:0:0') // halfway through them
+
+    transport.scheduleOnce.mock.calls[0][0](0)
+    await flush()
+    expect(fetcher.mock.lastCall![0].choruses).toBe(3)
+    expect(start(3)).toBe('10:0:0')
+    expect(transport.scheduleOnce.mock.calls[1][1]).toBe('14:0:0')
+
+    transport.scheduleOnce.mock.calls[1][0](0)
+    await flush()
+    expect(Part.instances[2].dispose).toHaveBeenCalled()
+    expect(start(4)).toBe('19:0:0')
   })
 
   it('sends only the first request through sendFirst', async () => {

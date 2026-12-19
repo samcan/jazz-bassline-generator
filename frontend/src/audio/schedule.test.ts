@@ -7,6 +7,7 @@ import {
   countInPattern,
   drumPattern,
   endTime,
+  loopBatch,
   midiToNoteName,
   prefetchTime,
   scheduleNotes,
@@ -134,6 +135,10 @@ describe('prefetchTime and endTime', () => {
     expect(prefetchTime(0, 12)).toBe('7:0:0')
     expect(prefetchTime(1, 12)).toBe('19:0:0')
     expect(prefetchTime(0, 32)).toBe('17:0:0')
+  })
+
+  it('fetches at least 8 bars at a time in loop mode', () => {
+    expect([1, 2, 3, 7, 8, 12, 64].map(loopBatch)).toEqual([8, 4, 3, 2, 1, 1, 1])
   })
 
   it('ends after the last chorus', () => {

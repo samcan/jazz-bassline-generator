@@ -6,6 +6,7 @@ import {
   countInPattern,
   drumPattern,
   endTime,
+  loopBatch,
   prefetchTime,
   scheduleNotes,
   transportTime,
@@ -159,28 +160,33 @@ export class AudioEngine {
     this.chorusParts.set(chorusOffset, part)
   }
 
-  private schedulePrefetch(chorusIndex: number, opts: PlayOptions, formBars: number, token: number) {
+  /**
+   * In loop mode, fetch the choruses after batch `index` while it plays. A
+   * batch is one chorus, or several if the tune is very short.
+   */
+  private schedulePrefetch(index: number, opts: PlayOptions, formBars: number, token: number) {
+    const batch = loopBatch(formBars)
     Tone.getTransport().scheduleOnce(
       () => {
         if (token !== this.token) return
-        // Free the chorus before the one now playing.
-        const old = this.chorusParts.get(chorusIndex - 1)
+        // Free the batch before the one now playing.
+        const old = this.chorusParts.get((index - 1) * batch)
         if (old) {
           old.dispose()
-          this.chorusParts.delete(chorusIndex - 1)
+          this.chorusParts.delete((index - 1) * batch)
           this.parts = this.parts.filter((p) => p !== old)
         }
-        this.fetcher({ presetId: opts.presetId, bars: opts.bars, key: opts.key, choruses: 1 })
+        this.fetcher({ presetId: opts.presetId, bars: opts.bars, key: opts.key, choruses: batch })
           .then((next) => {
             if (token !== this.token) return
-            this.scheduleChorus(next, chorusIndex + 1)
-            this.schedulePrefetch(chorusIndex + 1, opts, formBars, token)
+            this.scheduleChorus(next, (index + 1) * batch)
+            this.schedulePrefetch(index + 1, opts, formBars, token)
           })
           .catch((err) => {
             if (token === this.token) opts.onError?.(err)
           })
       },
-      prefetchTime(chorusIndex, formBars),
+      prefetchTime(index, formBars * batch),
     )
   }
 
@@ -196,7 +202,8 @@ export class AudioEngine {
         presetId: opts.presetId,
         bars: opts.bars,
         key: opts.key,
-        choruses: opts.loop ? 1 : opts.choruses,
+        // The built-in tunes are long enough to fetch one chorus at a time.
+        choruses: !opts.loop ? opts.choruses : opts.bars ? loopBatch(opts.bars.length) : 1,
       })
     const [first] = await Promise.all([opts.sendFirst ? opts.sendFirst(fetchFirst) : fetchFirst(), this.preload()])
     if (token !== this.token) return // stopped while fetching or loading
