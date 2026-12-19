@@ -1,6 +1,20 @@
 # Jazz Bassline Generator
 
-A local web app that plays a walking bassline with swing drums, for practicing jazz improvisation. It uses recorded bass and drum samples, with synthesized fallbacks.
+## ▶ [Try the live demo](https://jazz-bassline-generator-ww0h.onrender.com/)
+
+**<https://jazz-bassline-generator-ww0h.onrender.com/>**
+
+There's nothing to install and no account to create:
+
+1. Open the link above in your browser.
+2. If you see "Waking up the API server…", wait about a minute. The demo's free server sleeps when nobody is using it.
+3. Choose a tune and key, turn your sound on, and press the **Play** button (▶).
+
+To run the app on your own computer instead, see [Setup](#setup).
+
+## About
+
+A web app that plays a walking bassline with swing drums, for practicing jazz improvisation. It uses recorded bass and drum samples, with synthesized fallbacks.
 
 - **Backend:** Python + FastAPI. Builds a fresh walking line for each chorus from preset chord forms.
 - **Frontend:** React + TypeScript (Vite). Plays the line in the browser with Tone.js (Web Audio), and draws the chord chart with VexFlow.
@@ -27,6 +41,8 @@ A local web app that plays a walking bassline with swing drums, for practicing j
 How each part of the app works is described in [`docs/`](docs/README.md): the music theory, presets and bassline generator, the HTTP API, the frontend's audio scheduling and engine, the UI, chart editing and saved tunes, the third-party notices, testing, static analysis, and tooling.
 
 ## Requirements
+
+These are only for running the app on your own computer. The [live demo](https://jazz-bassline-generator-ww0h.onrender.com/) needs just a browser.
 
 - Python 3.11+
 - Node.js 20+
