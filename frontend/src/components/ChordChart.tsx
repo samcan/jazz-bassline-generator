@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Chart, ChordType } from '../api'
 import type { Position } from '../audio/engine'
-import { BARS_PER_LINE, lineOfBar } from '../notation/chartLayout'
+import { BARS_PER_LINE } from '../notation/chartLayout'
 import { renderChart, slashKey, type SpotRegion } from '../notation/renderChart'
 import { formOf, type Form } from '../tune/edit'
 import ChartSpots from './ChartSpots'
@@ -29,6 +29,7 @@ export default function ChordChart({ chart, position = null, editing = null, too
   const beatsRef = useRef<Map<string, SVGElement>>(new Map())
   const currentRef = useRef<SVGElement | null>(null)
   const lineRef = useRef<number | null>(null)
+  const linesRef = useRef<number[]>([])
   const barsPerLineRef = useRef(BARS_PER_LINE)
   const [width, setWidth] = useState(0)
   const [fontsReady, setFontsReady] = useState(false)
@@ -66,6 +67,7 @@ export default function ChordChart({ chart, position = null, editing = null, too
     if (!el || !chart || width === 0) return
     const rendered = renderChart(el, chart, width)
     beatsRef.current = rendered.beats
+    linesRef.current = rendered.lineOfBar
     if (rendered.barsPerLine !== barsPerLineRef.current) {
       barsPerLineRef.current = rendered.barsPerLine
       lineRef.current = null // the lines reflowed: scroll to the current one again
@@ -87,7 +89,7 @@ export default function ChordChart({ chart, position = null, editing = null, too
     if (!el) return
     el.classList.add(CURRENT)
     currentRef.current = el
-    const line = lineOfBar(position.bar, barsPerLineRef.current)
+    const line = linesRef.current[position.bar]
     if (line !== lineRef.current) {
       lineRef.current = line
       el.scrollIntoView?.({ block: 'center', behavior: 'smooth' })

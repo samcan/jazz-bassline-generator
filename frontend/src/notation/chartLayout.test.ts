@@ -6,7 +6,6 @@ import {
   beatCells,
   chordsOnBeats,
   layoutChart,
-  lineOfBar,
   shareWidths,
   slashId,
   splitChordSymbol,
@@ -89,6 +88,23 @@ describe('layoutChart', () => {
     ).toBe(true)
   })
 
+  it('starts every section on a new line, leaving a short line before it', () => {
+    const uneven: Chart = {
+      ...rhythm,
+      sections: [
+        { label: 'A', start_bar: 0 },
+        { label: 'B', start_bar: 5 },
+        { label: 'C', start_bar: 6 },
+      ],
+      bars: rhythm.bars.slice(0, 12),
+    }
+    const lines = layoutChart(uneven)
+    expect(lines.map((l) => l.map((b) => b.index))).toEqual([[0, 1, 2, 3], [4], [5], [6, 7, 8, 9], [10, 11]])
+    expect(lines.every((l, line) => l.every((b, column) => b.line === line && b.column === column))).toBe(true)
+    expect(lines.map((l) => l[0].clef && l[0].keySignature)).toEqual([true, true, true, true, true])
+    expect(layoutChart(uneven, 2).map((l) => l.length)).toEqual([2, 2, 1, 1, 2, 2, 2])
+  })
+
   it('puts clef and key signature at the start of each line, time signature only first', () => {
     const bars = layoutChart(blues).flat()
     expect(bars.filter((b) => b.clef).map((b) => b.index)).toEqual([0, 4, 8])
@@ -126,17 +142,13 @@ describe('layoutChart', () => {
   })
 })
 
-describe('slashId and lineOfBar', () => {
+describe('slashId', () => {
   it('identifies each beat uniquely', () => {
     expect(slashId(0, 0)).toBe('slash-0-0')
     expect(slashId(31, 3)).toBe('slash-31-3')
     const ids = new Set<string>()
     for (let b = 0; b < 32; b++) for (let beat = 0; beat < 4; beat++) ids.add(slashId(b, beat))
     expect(ids.size).toBe(128)
-  })
-  it('maps bars to lines', () => {
-    expect([0, 3, 4, 7, 8, 31].map((b) => lineOfBar(b))).toEqual([0, 0, 1, 1, 2, 7])
-    expect([0, 1, 2, 3, 31].map((b) => lineOfBar(b, 2))).toEqual([0, 0, 1, 1, 15])
   })
 })
 

@@ -57,6 +57,8 @@ export interface RenderedChart {
   /** Highlight cell (an SVG group behind the slash) for each beat, keyed by "bar:beat". */
   beats: Map<string, SVGElement>
   height: number
+  /** The line each bar is on. */
+  lineOfBar: number[]
   /** 4, or 2 when the chart is narrow (see `barsPerLineFor`). */
   barsPerLine: number
   /** 1, or less when the chart is drawn smaller to fit a narrow screen. */
@@ -108,7 +110,8 @@ export function barSpace(bar: BarLayout, key: string): { start: number; min: num
 
 /**
  * Render `chart` into `container` (replacing its contents) at the given pixel width.
- * Every line has 4 bars, or 2 when the chart is narrow. Each bar gets at least
+ * Every line has 4 bars, or 2 when the chart is narrow, or fewer at the end of
+ * a section: those bars keep their usual width. Each bar gets at least
  * the width its contents need (`barSpace`); the first bar of a line is wider,
  * for the clef and key signature. If a line doesn't fit, the whole chart is
  * drawn smaller, down to `MIN_SCALE`, and beyond that it is wider than `width`
@@ -120,6 +123,8 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
   const lines = layoutChart(chart, barsPerLine)
   const spaces = lines.map((line) => line.map((bar) => barSpace(bar, chart.key)))
   const needed = Math.max(...spaces.map((line) => 2 * SIDE_MARGIN + line.reduce((sum, b) => sum + b.min, 0)))
+
+  const plainStart = Math.min(...spaces.flat().map((b) => b.start)) // of a bar without a clef
 
   // Lay the chart out in drawing units, then scale it to the pixels available.
   const scale = needed <= width ? 1 : Math.max(MIN_SCALE, width / needed)
@@ -139,13 +144,14 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
   lines.forEach((line, lineIdx) => {
     const y = TOP_MARGIN + lineIdx * LINE_HEIGHT
     let x = SIDE_MARGIN
-    // Share the line's width among its bars, past the room for each bar's clef and key signature.
+    // Share the line's width among its bars and any missing from a short line, past the room for each bar's clef and key signature.
     const space = spaces[lineIdx]
-    const starts = space.reduce((sum, b) => sum + b.start, 0)
-    const shares = shareWidths(
-      drawWidth - 2 * SIDE_MARGIN - starts,
-      space.map((b) => b.min - b.start),
-    )
+    const missing = barsPerLine - line.length
+    const starts = space.reduce((sum, b) => sum + b.start, missing * plainStart)
+    const shares = shareWidths(drawWidth - 2 * SIDE_MARGIN - starts, [
+      ...space.map((b) => b.min - b.start),
+      ...Array<number>(missing).fill(0),
+    ])
 
     line.forEach((bar, i) => {
       const w = space[i].start + shares[i]
@@ -193,5 +199,5 @@ export function renderChart(container: HTMLDivElement, chart: Chart, width: numb
     })
   })
 
-  return { beats, spots, height, barsPerLine, scale }
+  return { beats, spots, height, lineOfBar: lines.flat().map((bar) => bar.line), barsPerLine, scale }
 }
