@@ -40,6 +40,7 @@ describe('contrast', () => {
     ['muted text on the panel', '--muted', '--panel', 4.5],
     ['body text on the panel', '--text', '--panel', 4.5],
     ['chord symbols and slashes on the current-beat highlight', '--text', '--beat-highlight', 4.5],
+    ['the server message title and diamonds on their box', '--accent', '--bg', 4.5],
     ['form values on their background', '--text', '--bg', 4.5],
     ['control borders on the panel', '--edge', '--panel', 3],
     ['the lightest part of the title on the page glow', '--accent-light', '--bg-glow', 3],
@@ -106,6 +107,20 @@ describe('wide layout', () => {
     )
     expect(wide).toMatch(/\.controls > \.mixer \{[^}]*grid-column: 2;[^}]*grid-row: 1 \/ span 3;/)
     expect(wide).toMatch(/\.controls > \.transport \{[^}]*grid-column: 1 \/ -1;/)
+  })
+})
+
+describe('server message', () => {
+  it('covers the panel', () => {
+    expect(css).toMatch(/\n\.panel \{[^}]*position: relative;/)
+    expect(css).toMatch(/\n\.wake-cover \{[^}]*position: absolute;[^}]*inset: 0;/)
+  })
+
+  it('moves only when the visitor has not asked for reduced motion', () => {
+    const motion = css.indexOf('@media (prefers-reduced-motion: no-preference) {')
+    expect(motion).toBeGreaterThan(-1)
+    expect(css.indexOf('animation: wake-pulse')).toBeGreaterThan(motion)
+    expect(css.match(/animation: /g)).toHaveLength(1)
   })
 })
 

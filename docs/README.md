@@ -25,18 +25,18 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/`, `components/ChordChart.tsx` | The lead-sheet chord chart: layout, drawing with VexFlow, the component |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
-| [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css` | Page state, controls, sound status line, chord chart panel, footer, Art Deco styling |
+| [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `components/WakeGate.tsx`, `App.css` | Page state, controls, the sleeping-server message, sound status line, chord chart panel, footer, Art Deco styling |
 | [Instrument samples](instrument-samples.md) | `frontend/public/samples/`, `scripts/prepare_samples.py` | Which recordings are used, how they're prepared and encoded, the sound settings, and how they were chosen |
 | [Third-party notices](third-party-notices.md) | `frontend/plugins/thirdPartyNotices.ts`, `components/ThirdPartyNotices.tsx` | The license list of npm packages and sample libraries, built at build time, and the modal that shows it |
 | [Testing](testing.md) | `backend/tests/`, `frontend/**/*.test.*` | What the test suites cover and how they're built |
 | [Frontend static analysis](frontend-static-analysis.md) | `frontend/.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig*.json` | oxlint, oxfmt and type checking: rules, commands, common fixes |
 | [Tooling and CI](tooling-and-ci.md) | `pyproject.toml`, `.github/workflows/ci.yml`, … | Linters, formatters, build, GitHub Actions |
-| [Deployment plan](deployment.md) | Not built yet | The plan for putting the app online: hosting, phases, what to check |
+| [Deployment plan](deployment.md) | Partly built, not deployed | The plan for putting the app online: hosting, phases, what to check |
 
 ## What happens when you press Play
 
 1. **Controls → App.** The Play button calls `App`'s `onPlay`, which passes the selected tune, key, tempo, chorus count and loop setting to `AudioEngine.play()`.
-2. **Engine → API client.** The engine starts the browser's audio (`Tone.start()`) and calls `fetchBassline()`. The instruments were already loading since the page opened (`preload()`); the engine waits for them as well. It asks for every chorus at once, or for just one chorus in loop mode.
+2. **Engine → API client.** The engine starts the browser's audio (`Tone.start()`) and calls `fetchBassline()`. The instruments were already loading since the page opened (`preload()`); the engine waits for them as well. It asks for every chorus at once, or for just one chorus in loop mode. If the server is asleep, the page says so and [waits for it](server-wake.md).
 3. **API client → backend.** `POST /api/bassline` with the preset id, key and number of choruses.
 4. **Backend.** The API looks up the preset, transposes its chords to the requested key, and runs the generator with a random seed. It returns one quarter-note event per beat: chorus, bar, beat and MIDI pitch.
 5. **Engine scheduling.** The scheduling helpers turn each event into a Tone.js transport time and note name. The engine schedules a one-bar hi-hat count-in, a looping one-bar swing drum pattern, and the bass notes. Then it starts the transport with swing.

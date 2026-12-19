@@ -1,4 +1,4 @@
-# User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `App.css`)
+# User interface (`frontend/src/App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `components/WakeGate.tsx`, `App.css`)
 
 A single page: a title, one panel of controls, an error message area, the chord chart, and a footer with "Third-party notices" and "Source" links. `main.tsx` mounts `App` into `#root` in `index.html`, inside React's `StrictMode`.
 
@@ -22,7 +22,7 @@ It also tracks whether the engine is `playing`, whether a play request is `loadi
 
 **Behavior:**
 
-- **On load**, it fetches the presets and selects the first, with its default key. If that fails, it shows "Couldn't load tunes. Is the backend running?" with the reason.
+- **On load**, it fetches the presets and selects the first, with its default key. If that fails, it shows "Couldn't load the tunes. Reload the page to try again." with the reason.
 - **On load**, it also calls `engine.preload()` so the instrument samples start downloading. Until they're ready, the Play button shows its loading state and the status line below the controls says "Loading sounds…".
 - **The status line** (`role="status"`, labelled "Sounds") then says "Sampled bass & drums (MP3)" (or "(Ogg Vorbis)"), or names the instrument that fell back to the synth, e.g. "Couldn't load drum samples — using synth drums", and turns to the warning style. The text comes from `soundStatusText()` in `src/soundStatus.ts`. The errors behind a fallback are logged to the console with `console.warn`, and the reason for using Ogg Vorbis, if it was, with `console.info`. If `preload()` itself fails unexpectedly, the error is logged with `console.error`.
 - **The chord chart** is fetched with `fetchChart()` whenever the tune or key changes, and passed to [`ChordChart`](frontend-chord-chart.md). A reply for a tune or key that has since changed is ignored. If it fails, the error says "Couldn't load the chord chart" with the reason.
@@ -30,10 +30,20 @@ It also tracks whether the engine is `playing`, whether a play request is `loadi
 - **Tempo, volume and mute** changes go straight to the engine, so they're heard immediately, even while playing.
 - **Changing the tune or key while playing** stops playback, because the current line no longer fits.
 - **Play** clears any error, shows the loading state, and calls `engine.play()` with the current settings. Errors from the first fetch, or from a later chorus in loop mode, stop playback and are shown.
+- **If the API server is asleep** when the app loads the tunes, loads a chart or starts playing, a message covers the panel until it's awake, and then the request is repeated, so music starts without pressing Play again. `App` sends these requests through [`ServerWake`](server-wake.md); tests can pass their own through the `wake` prop. Later choruses in loop mode aren't covered.
 - **The end:** when a fixed number of choruses finishes, the engine calls back and the button returns to Play.
 - **Unmounting** the page stops the engine.
 
 **Layout:** inside `<main>`, `App` renders the title, one panel (`.panel`) holding `Controls`, the error and, below them, the `ChordChart`, and then the samples status line below the panel. On wide screens the controls lay out horizontally, and the chart still spans the panel below them. A `<footer>` after `<main>` holds the `ThirdPartyNotices` component.
+
+## `WakeGate`: the server message
+
+`WakeGate` draws the panel (`.panel`) around the controls, the error and the chart. While the server's [status](server-wake.md#serverwake) isn't `awake`, it covers them:
+
+- **`waking`:** "Waking up the API server… This can take about a minute.", with three diamonds that light up in turn. They stay still for visitors who prefer reduced motion.
+- **`failed`:** "The API server didn't respond. It may be busy, or you may be offline.", with a "Try again" button.
+
+The covered contents are `inert`, so they can't be clicked, reached with Tab or read out. The message is in a `role="status"` region (labelled "API server") that is always on the page, so screen readers announce it when its text changes. When the cover goes away, focus returns to the control that had it, unless the visitor has moved it elsewhere.
 
 ## `Controls`: the form
 
@@ -87,4 +97,5 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
 - **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
 - **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It has four bars per line, or two when the panel is narrower than 480 px. Each bar is at least as wide as its slashes and chord symbols need; on a phone, if a line still doesn't fit, the chart is drawn smaller, down to 80%, and then scrolls sideways. The beat being played is filled light gold (`--beat-highlight`) behind its slash; the black slash and chord symbol stay readable on it.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
+- **Server message:** a see-through veil in the panel color covers the panel, with an ivory box in a double gold border on it. The box sticks near the top of the screen while a tall panel scrolls.
 - **Footer and modal:** the notices and source links are small, muted and underlined, and turn gold on hover. The modal uses the panel color, a double gold border and a dimmed backdrop; its headings are in Poiret One capitals. Its body scrolls under a fixed header with the × close button, which is a text character; the body can be focused with the keyboard and shows a gold outline when it is.
