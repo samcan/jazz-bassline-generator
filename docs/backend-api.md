@@ -33,6 +33,20 @@ Lists the available chord forms.
 ]
 ```
 
+## `GET /api/chord-types`
+
+Lists every chord type the app knows, so that the frontend can check a chord symbol without asking the server. It comes from the tables in [the theory module](backend-theory.md#qualities), shortened here:
+
+```json
+[
+  { "quality": "maj", "suffixes": ["", "maj", "M"], "notes": [0, 4, 7] },
+  { "quality": "13", "suffixes": ["13"], "notes": [0, 4, 7, 10, 2, 9] }
+]
+```
+
+- `suffixes` are the spellings that can follow the root. The empty one is a plain major triad, such as `C`.
+- `notes` are all the notes of the chord, in semitones above the root, with extensions an octave down.
+
 ## `GET /api/chart`
 
 Returns a preset's chord chart in a key, with the chords spelled for that key. It takes two query parameters: `preset_id`, which must name a preset, and `key`, a note name as for the bassline. For example, `GET /api/chart?preset_id=rhythm-bb&key=D` returns (`ChartResponse`, shortened):

@@ -15,12 +15,13 @@ from .models import (
     ChartChord,
     ChartResponse,
     ChartSection,
+    ChordType,
     Health,
     NoteEventOut,
     PresetInfo,
 )
 from .presets import Preset, chart_in_key, get_preset, list_presets
-from .theory import note_to_pc
+from .theory import CHORD_INTERVALS, QUALITY_ALIASES, note_to_pc
 
 app = FastAPI(title="Jazz Bassline Generator")
 
@@ -46,6 +47,19 @@ def presets() -> list[PresetInfo]:
             id=p.id, name=p.name, default_key=p.default_key, bars_count=p.bars_count
         )
         for p in list_presets()
+    ]
+
+
+@app.get("/api/chord-types", response_model=list[ChordType])
+def chord_types() -> list[ChordType]:
+    """Every chord type the app knows, so the chart can check what is typed."""
+    return [
+        ChordType(
+            quality=quality,
+            suffixes=[s for s, q in QUALITY_ALIASES.items() if q == quality],
+            notes=list(notes),
+        )
+        for quality, notes in CHORD_INTERVALS.items()
     ]
 
 
