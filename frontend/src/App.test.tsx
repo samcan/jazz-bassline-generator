@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as api from './api'
 import type { AudioEngine, PlayOptions, SoundStatus } from './audio/engine'
@@ -10,6 +10,7 @@ vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
   fetchPresets: vi.fn(),
   fetchChart: vi.fn(),
+  fetchHealth: vi.fn(),
 }))
 const slashEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
 slashEl.scrollIntoView = () => {}
@@ -50,7 +51,10 @@ const chartFor = (presetId: string, key: string) => ({
 })
 
 beforeEach(() => {
+  vi.mocked(api.fetchPresets).mockReset()
   vi.mocked(api.fetchPresets).mockResolvedValue(presets)
+  vi.mocked(api.fetchHealth).mockReset()
+  vi.mocked(api.fetchHealth).mockResolvedValue(true)
   vi.mocked(api.fetchChart).mockReset()
   vi.mocked(api.fetchChart).mockImplementation(async (p, k) => chartFor(p, k))
 })
@@ -132,7 +136,9 @@ describe('App', () => {
   it('shows an error when presets fail to load', async () => {
     vi.mocked(api.fetchPresets).mockRejectedValue(new Error('down'))
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(/backend running/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the tunes. Reload the page to try again. (down)",
+    )
   })
 
   it('shows an error when playback fails', async () => {
@@ -192,6 +198,96 @@ describe('App', () => {
     expect(slashEl.classList.contains('current')).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(slashEl.classList.contains('current')).toBe(false)
+  })
+})
+
+describe('a sleeping API server', () => {
+  const asleep = () => vi.mocked(api.fetchHealth).mockRejectedValue(new api.ApiError(503, 'asleep'))
+  const wakeUp = () => vi.mocked(api.fetchHealth).mockResolvedValue(true)
+  const serverStatus = () => screen.getByRole('status', { name: 'API server' })
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('says nothing when the server answers promptly', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await advance(10_000)
+    expect(serverStatus()).toBeEmptyDOMElement()
+    expect(screen.getByLabelText('Tune').closest('[inert]')).toBeNull()
+    expect(api.fetchHealth).not.toHaveBeenCalled()
+  })
+
+  it('covers the panel on page load, then loads the tunes and chart', async () => {
+    asleep()
+    vi.mocked(api.fetchPresets).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await advance(20_000)
+    expect(serverStatus()).toHaveTextContent(/Waking up the API server…\s*This can take about a minute\./)
+    expect(screen.getByLabelText('Tune').closest('[inert]')).not.toBeNull()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    wakeUp()
+    await advance(3000)
+    expect(serverStatus()).toBeEmptyDOMElement()
+    expect(screen.getByLabelText('Tune').closest('[inert]')).toBeNull()
+    expect(screen.getByLabelText('Tune')).toHaveValue('blues-f')
+    expect(api.fetchChart).toHaveBeenCalledWith('blues-f', 'F')
+  })
+
+  it('offers to try again when the server never answers', async () => {
+    asleep()
+    vi.mocked(api.fetchPresets).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await advance(90_000)
+    expect(serverStatus()).toHaveTextContent("The API server didn't respond.")
+    wakeUp()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await advance(0)
+    expect(serverStatus()).toBeEmptyDOMElement()
+    expect(screen.getByLabelText('Tune')).toHaveValue('blues-f')
+  })
+
+  it('wakes the server for a new key', async () => {
+    render(<App engine={fakeEngine() as unknown as AudioEngine} />)
+    await advance(0)
+    asleep()
+    vi.mocked(api.fetchChart).mockRejectedValueOnce(new api.ApiError(503, 'asleep'))
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'D' } })
+    await advance(5000)
+    expect(serverStatus()).toHaveTextContent('Waking up')
+    wakeUp()
+    await advance(3000)
+    expect(serverStatus()).toBeEmptyDOMElement()
+    expect(api.fetchChart).toHaveBeenLastCalledWith('blues-f', 'D')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('plays by itself once the server wakes after Play, and returns focus', async () => {
+    const engine = fakeEngine()
+    const fetchLine = vi.fn().mockRejectedValueOnce(new api.ApiError(503, 'asleep')).mockResolvedValue('line')
+    engine.play.mockImplementation(async (opts) => {
+      await opts.sendFirst!(fetchLine)
+      engine.playing = true
+    })
+    render(<App engine={engine as unknown as AudioEngine} />)
+    await advance(0)
+    asleep()
+    const play = screen.getByRole('button', { name: 'Play' })
+    act(() => play.focus())
+    fireEvent.click(play)
+    await advance(5000)
+    expect(serverStatus()).toHaveTextContent('Waking up')
+    act(() => play.blur()) // as browsers do to an inert or disabled control
+    wakeUp()
+    await advance(3000)
+    expect(engine.play).toHaveBeenCalledTimes(1)
+    expect(fetchLine).toHaveBeenCalledTimes(2)
+    expect(serverStatus()).toBeEmptyDOMElement()
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus()
   })
 })
 

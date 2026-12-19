@@ -2,8 +2,9 @@
 //
 // Serves the built app with `vite preview`, starts the backend if it isn't
 // already running on port 8000, opens the page in headless Chromium with
-// Playwright and runs axe-core in three states: stopped, playing with the
-// drums muted, and with the third-party notices open. Then simulates color
+// Playwright and runs axe-core in five states: stopped, playing with the
+// drums muted, with the third-party notices open, and with the messages for a
+// sleeping API server and for one that never wakes. Then simulates color
 // blindness on the text colors axe measured and on the palette's gradient and
 // look-alike pairs (tooling/colorblind.ts). Prints a Markdown report and saves
 // it to a11y-report.md.
@@ -95,6 +96,17 @@ async function main(): Promise<void> {
       .getByRole('heading', { name: /instrument samples/i })
       .waitFor()
     results.push(await check(page, 'notices open'))
+
+    // A sleeping server, with a clock we control to skip the 90-second wait.
+    const asleep = await page.context().newPage()
+    await asleep.clock.install()
+    await asleep.route('**/api/**', (route) => route.fulfill({ status: 503, body: '' }))
+    await asleep.goto(url)
+    await asleep.getByText('Waking up the API server…').waitFor()
+    results.push(await check(asleep, 'server waking'))
+    for (let i = 0; i < 40; i++) await asleep.clock.runFor(3000)
+    await asleep.getByRole('button', { name: 'Try again' }).waitFor()
+    results.push(await check(asleep, 'server not responding'))
 
     const palette = resolvePairs(paletteFromCss(readFileSync(path.join(FRONTEND, 'src', 'App.css'), 'utf8')))
     const colorBlindness = formatColorBlindness(

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { fetchChart, fetchPresets, type Chart, type Preset } from './api'
 import { AudioEngine, type Position, type SoundStatus } from './audio/engine'
 import ChordChart from './components/ChordChart'
 import Controls, { type ControlsState } from './components/Controls'
 import ThirdPartyNotices from './components/ThirdPartyNotices'
+import WakeGate from './components/WakeGate'
+import { ServerWake } from './serverWake'
 import { soundStatusText } from './soundStatus'
 
 const INITIAL: ControlsState = {
@@ -23,10 +25,13 @@ const SOURCE_URL = 'https://github.com/samcan/jazz-bassline-generator'
 
 export interface AppProps {
   engine?: AudioEngine
+  wake?: ServerWake
 }
 
-export default function App({ engine: injected }: AppProps) {
+export default function App({ engine: injected, wake: injectedWake }: AppProps) {
   const [engine] = useState<AudioEngine>(() => injected ?? new AudioEngine())
+  const [wake] = useState<ServerWake>(() => injectedWake ?? new ServerWake())
+  const wakeStatus = useSyncExternalStore(wake.subscribe, wake.getStatus)
   const [presets, setPresets] = useState<Preset[]>([])
   const [state, setState] = useState<ControlsState>(INITIAL)
   const [playing, setPlaying] = useState(false)
@@ -56,15 +61,16 @@ export default function App({ engine: injected }: AppProps) {
   }, [engine])
 
   useEffect(() => {
-    fetchPresets()
+    wake
+      .run(fetchPresets)
       .then((list) => {
         setPresets(list)
         if (list.length) {
           setState((s) => (s.presetId ? s : { ...s, presetId: list[0].id, keyName: list[0].default_key }))
         }
       })
-      .catch((e) => setError(`Couldn't load tunes. Is the backend running? (${e.message})`))
-  }, [])
+      .catch((e) => setError(`Couldn't load the tunes. Reload the page to try again. (${e.message})`))
+  }, [wake])
 
   useEffect(() => () => engine.stop(), [engine])
 
@@ -72,7 +78,8 @@ export default function App({ engine: injected }: AppProps) {
   useEffect(() => {
     if (!state.presetId) return
     let cancelled = false
-    fetchChart(state.presetId, state.keyName)
+    wake
+      .run(() => fetchChart(state.presetId, state.keyName))
       .then((c) => {
         if (!cancelled) setChart(c)
       })
@@ -82,7 +89,7 @@ export default function App({ engine: injected }: AppProps) {
     return () => {
       cancelled = true
     }
-  }, [state.presetId, state.keyName])
+  }, [wake, state.presetId, state.keyName])
 
   const onChange = (patch: Partial<ControlsState>) => {
     if (patch.tempo !== undefined) engine.setTempo(patch.tempo)
@@ -108,6 +115,7 @@ export default function App({ engine: injected }: AppProps) {
         tempo: state.tempo,
         choruses: state.choruses,
         loop: state.loop,
+        sendFirst: wake.run,
         onEnd: () => setPlaying(false),
         onPosition: setPosition,
         onError: (e) => {
@@ -139,7 +147,7 @@ export default function App({ engine: injected }: AppProps) {
           <h1>Jazz Bassline Generator</h1>
           <p className="tagline">Walking bass &amp; swing drums to solo over</p>
         </header>
-        <div className="panel">
+        <WakeGate status={wakeStatus} onRetry={wake.retry}>
           <Controls
             presets={presets}
             state={state}
@@ -155,7 +163,7 @@ export default function App({ engine: injected }: AppProps) {
             </p>
           )}
           <ChordChart chart={chart} position={position} />
-        </div>
+        </WakeGate>
         <p className={`sound-status${sounds?.errors.length ? ' fallback' : ''}`} role="status" aria-label="Sounds">
           {soundStatusText(sounds)}
         </p>

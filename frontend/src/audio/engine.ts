@@ -31,6 +31,8 @@ export interface PlayOptions {
   tempo: number
   choruses: number
   loop: boolean
+  /** Sends the first request for notes, e.g. to wait for a sleeping server. Later choruses are fetched directly. */
+  sendFirst?: <T>(request: () => Promise<T>) => Promise<T>
   /** Called when a fixed number of choruses finishes on its own. */
   onEnd?: () => void
   /** Called if fetching a later chorus fails in loop mode. */
@@ -187,14 +189,13 @@ export class AudioEngine {
     await Tone.start()
     this.tempo = opts.tempo
 
-    const [first] = await Promise.all([
+    const fetchFirst = () =>
       this.fetcher({
         presetId: opts.presetId,
         key: opts.key,
         choruses: opts.loop ? 1 : opts.choruses,
-      }),
-      this.preload(),
-    ])
+      })
+    const [first] = await Promise.all([opts.sendFirst ? opts.sendFirst(fetchFirst) : fetchFirst(), this.preload()])
     if (token !== this.token) return // stopped while fetching or loading
 
     const transport = Tone.getTransport()

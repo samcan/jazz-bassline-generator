@@ -46,12 +46,12 @@ The defaults are bass 0.8 and drums 0.6. Settings made before the first play are
 ## Playback
 
 ```ts
-await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError?, onPosition? })
+await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError?, onPosition?, sendFirst? })
 ```
 
 1. Stops anything already playing.
 2. Starts browser audio (`Tone.start()`).
-3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode.
+3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode. The request goes through `sendFirst`, if given, which `App` uses to [wait for a sleeping server](server-wake.md).
 4. Sets up the transport: tempo, swing 0.6 on eighth notes, position 0.
 5. Schedules three kinds of `Tone.Part`, using the [scheduling helpers](frontend-schedule.md):
    - the count-in hi-hat clicks, in bar 0;

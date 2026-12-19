@@ -1,6 +1,10 @@
 # Waking the server (`frontend/src/serverWake.ts`)
 
-The API is planned to run on Render's free plan, which [stops a web service](https://render.com/docs/free) after 15 minutes without traffic and takes about a minute to start it again at the next request. `ServerWake` notices that the server is asleep, waits for it, and then repeats the request, so the page can say what's happening instead of showing an error.
+The API is planned to run on Render's free plan, which [stops a web service](https://render.com/docs/free) after 15 minutes without traffic and takes about a minute to start it again at the next request. `ServerWake` notices that the server is asleep, waits for it, and then repeats the request, so the page can say what's happening instead of showing an error. The message itself is [`WakeGate`](frontend-ui.md#wakegate-the-server-message).
+
+`App` uses it to load the tunes and charts, and for the first request after Play (the engine's `sendFirst` option). It doesn't cover the later choruses of loop mode: while music plays, regular requests keep the server awake.
+
+Locally, stopping the backend shows the same message.
 
 ## What counts as awake
 

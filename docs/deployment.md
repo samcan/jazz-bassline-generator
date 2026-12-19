@@ -1,6 +1,8 @@
 # Deployment plan
 
-How the app will go from running locally to a small online demo (issue #18). This is a plan: nothing in it is built yet. Once it is, this document becomes the deployment guide.
+How the app will go from running locally to a small online demo (issue #18). This is a plan, and nothing is deployed yet. Once it is, this document becomes the deployment guide.
+
+**Progress:** the health endpoint (phase 1) and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). Ticked items below are done.
 
 ## Decisions
 
@@ -8,11 +10,12 @@ How the app will go from running locally to a small online demo (issue #18). Thi
 |---|---|---|
 | Audience | A demo for a few people, with no password. A `robots.txt` asks crawlers to stay away. | Decided |
 | Budget | Free, or low-cost with a hard limit | Decided |
-| Sleeping when idle | Fine, as long as the page says that the server is starting | Decided |
+| Sleeping when idle | Fine, as long as the page says that the server is waking up | Decided |
 | Releases | Every merge to `main` goes live once CI passes. No staging site. | Decided |
 | Monitoring | None for now: no uptime check, error tracking or analytics | Decided |
 | Launch scope | Issues #9, #10 and #26 don't need to ship first | Decided |
-| Host | Render's free plan, with no payment card on file | Assumed |
+| Host | Render's free plan | Decided |
+| Payment card | None on file | Assumed |
 | Address | A free `onrender.com` address, no custom domain | Assumed |
 | Repository | Will be made public (phase 4) | Decided |
 | License for our own code | MIT suggested; the owner chooses before the repository goes public | Open |
@@ -54,7 +57,7 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 - [ ] Sign up without a payment card.
 - [ ] Render can clone this repository. It uses SHA-256 object IDs, which some Git tools don't support.
 - [ ] The static site's rewrite forwards `/api/*` to the web service, including `POST` requests with a body.
-- [ ] Record what `/api` returns through the rewrite while the service sleeps: the status, the body, and how long it waits. Phase 2 depends on this.
+- [ ] Record what `/api` returns through the rewrite while the service sleeps: the status, the body, and how long it waits. The message from phase 2 is built to cope with network errors, 5xx errors, HTML pages and no reply. A 4xx reply would show an error instead of waiting, and would need a fix.
 - [ ] Requesting a 16-chorus Rhythm Changes line is fast enough on 0.1 CPU. It took about 60 ms on the development machine.
 
 **If it fails:** stop and choose again with the owner. Vercel's Hobby plan is the backup; the backend would need adapting to run as functions.
@@ -63,26 +66,29 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 
 - [ ] Split `requirements.txt` into runtime and development dependencies, with pinned versions. pytest, HTTPX, Ruff and soundfile are development only.
 - [ ] Pin the Python version to match CI (3.14).
-- [ ] Add `GET /api/health`, which returns a small JSON body that the frontend can recognize.
+- [x] Add `GET /api/health`, which returns a small JSON body that the frontend can recognize: `{"status": "ok"}`.
 - [ ] Read settings from environment variables. Allow the localhost CORS origins and serve `/docs`, `/redoc` and `/openapi.json` only in development.
 - [ ] Define the production start command: Uvicorn without `--reload`, listening on `0.0.0.0` and the host's `PORT`, with proxy headers.
 - [ ] Update CI, the README and the docs for the new requirements files.
 
-**Tests:** the health endpoint; CORS and the API docs on in development and off in production.
+**Tests:** the health endpoint (done); CORS and the API docs on in development and off in production.
 
 ### Phase 2: Sleeping server and network problems
 
-- [ ] Show "Starting the server…" when the server doesn't answer promptly: on page load, and later if it has gone back to sleep when someone presses Play or changes the tune or key.
-- [ ] Keep retrying for about 90 seconds, then show an error with a "Try again" button.
-- [ ] Count the server as awake only when `/api/health` returns the expected JSON. Render may answer with its own loading page.
-- [ ] Give every API request a timeout, and retry network and server errors. Don't retry 4xx errors.
+- [x] Show "Waking up the API server…" over the controls and chart when the server doesn't answer promptly: on page load, and later if it has gone back to sleep when someone presses Play or changes the tune or key.
+- [x] Keep checking for about 90 seconds, then show an error with a "Try again" button.
+- [x] Count the server as awake only when the API itself answers: the expected JSON from `/api/health`, or a reply to the request. Render may answer with its own loading page.
+- [x] Repeat a request once after a network or server error, when the server is awake. Don't repeat 4xx errors. This covers the tunes, the chart and the first request after Play.
+- [ ] Give every API request a timeout. Today only the health checks have one: a repeated request, or a later chorus in loop mode, can wait forever.
 - [ ] In loop mode, retry fetching the next chorus. Today one failed request stops the music. If no new chorus arrives in time, repeat the last one instead of stopping.
 - [ ] Fix the stuck Play button: if `engine.preload()` rejects, `App.tsx` only logs it and the button stays on "Loading…". Show an error instead.
-- [ ] Replace "Is the backend running?" with wording for visitors.
+- [x] Replace "Is the backend running?" with wording for visitors.
 - [ ] Add a React error boundary, so a crash shows a message and not a blank page.
-- [ ] Announce the message to screen readers.
+- [x] Announce the message to screen readers.
 
-**Tests:** retries, timeouts and giving up, with fake timers; an HTML reply isn't taken for a healthy server; the message appears and clears; "Try again" works; loop mode survives a failed request; a failed preload shows an error; the error boundary.
+**Tests done:** repeated requests, waiting and giving up, with fake timers; replies that don't count as a healthy server; the message appears and clears; "Try again" works.
+
+**Tests to add:** request timeouts; loop mode survives a failed request; a failed preload shows an error; the error boundary.
 
 ### Phase 3: Site files and download size
 
@@ -111,6 +117,7 @@ Before:
 
 After:
 
+- [ ] Check the footer's "Source" link while signed out of GitHub. While the repository is private, visitors get a "not found" page.
 - [ ] Protect `main`: require a pull request and both CI jobs. GitHub doesn't offer this for the repository while it's private on the current plan.
 - [ ] Require approval before workflows run on pull requests from outside contributors.
 - [ ] Turn on secret scanning with push protection, and Dependabot alerts.
@@ -135,7 +142,7 @@ The services deploy separately, so for a short time the new page can meet the ol
 
 - [ ] Test on every device in the table above: samples load, the sound is in time, the chart follows the beat, and playback works after the server has slept.
 - [ ] On phones, also test the iPhone's silent switch, and what happens when the screen locks during a tune.
-- [ ] Check the live site: HTTPS, `robots.txt`, the headers, the third-party notices, and the "Starting the server…" message.
+- [ ] Check the live site: HTTPS, `robots.txt`, the headers, the third-party notices, and the "Waking up the API server…" message.
 - [ ] Practice a rollback. Free services can return to the two most recent deploys.
 - [ ] Turn this document into the deployment guide: how to deploy, roll back, read the logs and check usage.
 - [ ] Update the README and the docs that describe the app as local, and correct "Node.js 20+" (the tools need 20.19 or 22.12, and the accessibility check 22.18).

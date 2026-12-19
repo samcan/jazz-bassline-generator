@@ -118,6 +118,23 @@ describe('AudioEngine.play (loop forever)', () => {
     expect((Part.instances[4].events[0] as { time: string }).time).toBe('25:0:0')
   })
 
+  it('sends only the first request through sendFirst', async () => {
+    const fetcher = makeFetcher()
+    const engine = new AudioEngine(fetcher)
+    let sent = 0
+    const sendFirst = <T>(request: () => Promise<T>) => {
+      sent++
+      return request()
+    }
+    await engine.play({ ...baseOpts, loop: true, sendFirst })
+    expect(sent).toBe(1)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    transport.scheduleOnce.mock.calls[0][0](0)
+    await flush()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(sent).toBe(1)
+  })
+
   it('reports fetch errors for later choruses', async () => {
     const fetcher = makeFetcher()
     const onError = vi.fn()
