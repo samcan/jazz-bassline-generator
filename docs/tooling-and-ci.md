@@ -2,7 +2,7 @@
 
 ## Python
 
-- **Dependencies:** `requirements.txt` lists FastAPI, Uvicorn, Pydantic, pytest, HTTPX (needed by FastAPI's test client), Ruff, and soundfile (which brings NumPy). soundfile reads the source recordings and encodes the MP3 and Ogg Vorbis samples for `scripts/prepare_samples.py`, and decodes them for the sample tests. Install them into a local `venv/` as the main README describes. Python 3.11 or newer is required.
+- **Dependencies:** `backend/requirements.txt` lists what the API needs to run: FastAPI, Uvicorn and Pydantic. A host installs only that file. `requirements.txt` in the root is for development: it includes the backend's file and adds pytest, HTTPX (needed by FastAPI's test client), Ruff, and soundfile (which brings NumPy). soundfile reads the source recordings and encodes the MP3 and Ogg Vorbis samples for `scripts/prepare_samples.py`, and decodes them for the sample tests. Both files pin exact versions, so that local setups, CI and the host match; the packages that those depend on, such as Starlette, are not pinned. To update one, change its version and run the full check. Install them into a local `venv/` as the main README describes. Python 3.11 or newer is required.
 - **Ruff** lints and formats the Python code. It's configured in `pyproject.toml`:
   - targets Python 3.11, with an 88-character line length;
   - lints with Ruff's default rules plus bugbear (`B`, likely bugs) and pyupgrade (`UP`, modern syntax);
@@ -54,7 +54,7 @@ It is for information and exits 0 whatever it finds. It exits 1 only when it can
 
 | Job | Steps |
 |---|---|
-| **Backend tests (pytest)** | Python 3.14: install `requirements.txt`, `ruff check`, `ruff format --check`, `pytest` |
+| **Backend tests (pytest)** | Python 3.14: install `requirements.txt` (which includes `backend/requirements.txt`), `ruff check`, `ruff format --check`, `pytest` |
 | **Frontend tests (vitest + build)** | Node 24: `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` |
 
 A pull request should only be merged when both jobs pass. Merging isn't blocked automatically: required status checks aren't available for this private repository on its current GitHub plan.

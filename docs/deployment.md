@@ -2,7 +2,7 @@
 
 How the app will go from running locally to a small online demo (issue #18). This is a plan, and nothing is deployed yet. Once it is, this document becomes the deployment guide.
 
-**Progress:** the health endpoint (phase 1) and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). Ticked items below are done.
+**Progress:** the health endpoint and the split and pinned requirements files (phase 1), and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). Ticked items below are done.
 
 ## Decisions
 
@@ -64,14 +64,15 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 
 ### Phase 1: Backend readiness
 
-- [ ] Split `requirements.txt` into runtime and development dependencies, with pinned versions. pytest, HTTPX, Ruff and soundfile are development only.
+- [x] Split the requirements into runtime (`backend/requirements.txt`) and development (`requirements.txt`, which includes the runtime file). pytest, HTTPX, Ruff and soundfile are development only.
+- [x] Pin the versions in both files. The packages that these depend on, such as Starlette, are not pinned.
 - [ ] Pin the Python version to match CI (3.14).
 - [x] Add `GET /api/health`, which returns a small JSON body that the frontend can recognize: `{"status": "ok"}`.
 - [ ] Read settings from environment variables. Allow the localhost CORS origins and serve `/docs`, `/redoc` and `/openapi.json` only in development.
 - [ ] Define the production start command: Uvicorn without `--reload`, listening on `0.0.0.0` and the host's `PORT`, with proxy headers.
-- [ ] Update CI, the README and the docs for the new requirements files.
+- [x] Update the docs for the new requirements files. CI and the README still install `requirements.txt`, which covers both.
 
-**Tests:** the health endpoint (done); CORS and the API docs on in development and off in production.
+**Tests:** the health endpoint (done); the requirements files (done); CORS and the API docs on in development and off in production.
 
 ### Phase 2: Sleeping server and network problems
 
@@ -129,7 +130,7 @@ After:
 
 - [ ] Describe both services in a `render.yaml` file, so that the setup is reviewed and versioned. Confirm that it supports the rewrite and the headers; otherwise set them in the dashboard and record them here.
 - [ ] Build the static site from the repository root, not from `frontend/`: the third-party notices are built from `THIRD_PARTY_LICENSES.md`, which is in the root.
-- [ ] Use the production requirements file for the web service, and `/api/health` as its health check.
+- [ ] Use `backend/requirements.txt` for the web service, and `/api/health` as its health check.
 - [ ] Set both services to deploy [after CI checks pass](https://render.com/docs/deploys).
 - [ ] Add a CI job that serves the built site with the API, loads the page in headless Chromium, presses Play and checks that the beat highlight moves.
 - [ ] Merge a small change, and check that it goes live, and that a commit with failing checks doesn't.
