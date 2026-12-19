@@ -2,7 +2,7 @@
 
 How the app will go from running locally to a small online demo (issue #18). This is a plan, and nothing is deployed yet. Once it is, this document becomes the deployment guide.
 
-**Progress:** the health endpoint and the split and pinned requirements files (phase 1), and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). Ticked items below are done.
+**Progress:** the health endpoint and the split and pinned requirements files (phase 1), and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). `robots.txt` (phase 3) is in place. Ticked items below are done.
 
 ## Decisions
 
@@ -93,13 +93,13 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 
 ### Phase 3: Site files and download size
 
-- [ ] Add `frontend/public/robots.txt`, which disallows everything for all crawlers. It's a request, not a lock: the address can still appear in search results if another site links to it.
+- [x] Add `frontend/public/robots.txt`, which disallows everything for all crawlers. It's a request, not a lock: the address can still appear in search results if another site links to it.
 - [ ] Import `vexflow/bravura` in place of `vexflow`, which bundles fonts that the chart doesn't use. A trial build went from 914 kB to 611 kB gzipped. Compare the chart before and after.
 - [ ] Add a page description, and an empty favicon entry that avoids a 404. No image files.
 - [ ] Caching: long-term for the hashed files in `assets/`; always revalidate `index.html`; a shorter time for `samples/`, whose names don't change when their contents do.
 - [ ] Security headers: a content security policy, `X-Content-Type-Options`, `Referrer-Policy`, and protection against framing. Tone.js and VexFlow may need `blob:` workers, `data:` fonts and inline styles, so test the policy with playback and the chart.
 
-**Tests:** `robots.txt` disallows everything; the page has its description and favicon entry; the chart tests pass with the new import. If the headers are kept in a file, check their values too.
+**Tests:** `robots.txt` disallows everything (done); the page has its description and favicon entry; the chart tests pass with the new import. If the headers are kept in a file, check their values too.
 
 ### Phase 4: Make the repository public
 

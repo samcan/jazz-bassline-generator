@@ -1,0 +1,3 @@
+# A small demo: ask all crawlers to stay away.
+User-agent: *
+Disallow: /
