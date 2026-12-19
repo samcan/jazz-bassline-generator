@@ -1,12 +1,15 @@
-"""Built-in chord forms. Each bar is a list of (chord symbol, beats) in 4/4."""
+"""Chord forms, built in or custom. Each bar is a list of (chord symbol, beats) in 4/4."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .theory import Chord, note_to_pc, parse_chord, spell_chord, transpose
 
 Bar = tuple[tuple[str, int], ...]
+
+CUSTOM_ID = "custom"
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,27 @@ def get_preset(preset_id: str) -> Preset:
         return PRESETS[preset_id]
     except KeyError:
         raise KeyError(f"Unknown preset: {preset_id!r}") from None
+
+
+def custom_preset(bars: Sequence[Sequence[tuple[str | None, int]]], key: str) -> Preset:
+    """A form from chords entered in `key`, so that they aren't transposed.
+
+    Where the symbol is None, the chord before it carries on. The first one can't be.
+    """
+    current: str | None = None
+    filled = []
+    for bar in bars:
+        out: list[tuple[str, int]] = []
+        for symbol, beats in bar:
+            if symbol is None and out:
+                out[-1] = (out[-1][0], out[-1][1] + beats)  # the same chord, longer
+                continue
+            current = symbol if symbol is not None else current
+            if current is None:
+                raise ValueError("The first bar needs a chord on beat 1")
+            out.append((current, beats))
+        filled.append(tuple(out))
+    return Preset(id=CUSTOM_ID, name="Custom", default_key=key, bars=tuple(filled))
 
 
 def chords_in_key(preset: Preset, key: str) -> list[list[tuple[Chord, int]]]:

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, field_validator
+from typing import Literal, Self
 
-from .theory import note_to_pc
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from .theory import note_to_pc, parse_chord
+
+MAX_BARS = 64
+BEATS_PER_BAR = 4
 
 
 class Health(BaseModel):
@@ -24,8 +29,27 @@ class ChordType(BaseModel):
     notes: list[int]  # semitones above the root, 0-11
 
 
+class CustomChord(BaseModel):
+    """A chord of a custom tune. With no symbol, the chord before it carries on."""
+
+    symbol: str | None = Field(max_length=20)
+    beats: Literal[2, 4]  # so chords start on beat 1 or 3
+
+    @field_validator("symbol")
+    @classmethod
+    def known_chord(cls, v: str | None) -> str | None:
+        if v is not None:
+            parse_chord(v)  # raises ValueError -> 422
+        return v
+
+
 class BasslineRequest(BaseModel):
-    preset_id: str
+    """Asks for a preset's bassline, or for one over a custom tune's bars."""
+
+    preset_id: str | None = None
+    bars: list[list[CustomChord]] | None = Field(
+        default=None, min_length=1, max_length=MAX_BARS
+    )
     key: str
     choruses: int = Field(default=1, ge=1, le=16)
     seed: int | None = None
@@ -35,6 +59,18 @@ class BasslineRequest(BaseModel):
     def valid_key(cls, v: str) -> str:
         note_to_pc(v)  # raises ValueError -> 422
         return v
+
+    @model_validator(mode="after")
+    def valid_tune(self) -> Self:
+        if (self.preset_id is None) == (self.bars is None):
+            raise ValueError("Give either preset_id or bars")
+        if self.bars is not None:
+            for number, bar in enumerate(self.bars, start=1):
+                if sum(chord.beats for chord in bar) != BEATS_PER_BAR:
+                    raise ValueError(f"Bar {number} must have {BEATS_PER_BAR} beats")
+            if self.bars[0][0].symbol is None:
+                raise ValueError("The first bar needs a chord on beat 1")
+        return self
 
 
 class NoteEventOut(BaseModel):

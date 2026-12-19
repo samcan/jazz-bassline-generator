@@ -1,5 +1,12 @@
 import pytest
-from app.presets import PRESETS, chart_in_key, chords_in_key, get_preset, list_presets
+from app.presets import (
+    PRESETS,
+    chart_in_key,
+    chords_in_key,
+    custom_preset,
+    get_preset,
+    list_presets,
+)
 from app.theory import FLAT_NAMES, note_to_pc, parse_chord
 
 ALL_KEYS = FLAT_NAMES
@@ -128,3 +135,37 @@ def test_chart_spelling_examples():
 def test_chart_invalid_key():
     with pytest.raises(ValueError):
         chart_in_key(get_preset("blues-f"), "H")
+
+
+# --- custom tunes -----------------------------------------------------------------
+
+
+def test_custom_preset_keeps_chords_as_entered():
+    preset = custom_preset([[("Cm7", 2), ("F7", 2)], [("Bb", 4)]], "Eb")
+    assert preset.bars == ((("Cm7", 2), ("F7", 2)), (("Bb", 4),))
+    assert chart_in_key(preset, "Eb") == [[("Cm7", 2), ("F7", 2)], [("Bb", 4)]]
+
+
+def test_blanks_carry_on_the_last_chord():
+    preset = custom_preset(
+        [
+            [("Cm7", 2), ("F7", 2)],
+            [(None, 4)],
+            [(None, 2), ("Bb", 2)],
+            [("G7", 2), (None, 2)],
+            [(None, 2), (None, 2)],
+        ],
+        "Bb",
+    )
+    assert preset.bars == (
+        (("Cm7", 2), ("F7", 2)),
+        (("F7", 4),),
+        (("F7", 2), ("Bb", 2)),
+        (("G7", 4),),
+        (("G7", 4),),
+    )
+
+
+def test_custom_preset_needs_a_first_chord():
+    with pytest.raises(ValueError, match="first bar"):
+        custom_preset([[(None, 2), ("F7", 2)]], "F")
