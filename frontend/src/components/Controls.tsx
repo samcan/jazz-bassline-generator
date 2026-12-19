@@ -13,8 +13,17 @@ export interface ControlsState {
   drumsMuted: boolean
 }
 
+/** One of the user's own tunes, in the Tune menu. */
+export interface MyTune {
+  id: string
+  name: string
+  /** e.g. "12 bars" */
+  detail: string
+}
+
 export interface ControlsProps {
   presets: Preset[]
+  myTunes?: MyTune[]
   state: ControlsState
   playing: boolean
   loading: boolean
@@ -31,6 +40,7 @@ export const MAX_CHORUSES = 16
 
 export default function Controls({
   presets,
+  myTunes = [],
   state,
   playing,
   loading,
@@ -42,9 +52,10 @@ export default function Controls({
   return (
     <form className="controls" onSubmit={(e) => e.preventDefault()}>
       <div className="row">
-        <label className="field">
+        <label className="field tune-field">
           <span>Tune</span>
           <select
+            id="tune"
             aria-label="Tune"
             value={state.presetId}
             onChange={(e) => {
@@ -57,6 +68,15 @@ export default function Controls({
                 {p.name} ({p.bars_count} bars)
               </option>
             ))}
+            {myTunes.length > 0 && (
+              <optgroup label="My tunes">
+                {myTunes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.detail})
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
 

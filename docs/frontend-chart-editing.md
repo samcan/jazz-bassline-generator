@@ -25,7 +25,7 @@ The bar of the last spot chosen is **selected**: it's shaded, and the tools abov
 
 "New tune" starts from a blank chart of 12 bars, in the current key.
 
-**The custom tune.** Presets are never changed. The first edit of a preset makes a copy, in the key it's shown in, which appears in the Tune menu as "Custom". Changing its key changes only the key signature. There is one custom tune, kept until the page is reloaded; editing a preset again, or starting a new tune, asks before replacing it. If bar 1 has no chord on beat 1, Play is disabled and a note says why.
+**Presets are never changed.** The first edit of a preset makes a copy, in the key it's shown in, which appears in the Tune menu as e.g. "My Blues (12 bars, not saved)". Changing the key of a tune of your own changes only the key signature. [Saving it](frontend-saved-tunes.md) is described separately. If bar 1 has no chord on beat 1, Play is disabled and a note says why.
 
 ## Chord symbols (`tune/symbols.ts`)
 
@@ -67,4 +67,4 @@ Every edit returns a new form and leaves the old one as it was. An edit that cha
 - **`ChartSpots`** lays a button over each region, labeled for screen readers, e.g. "Bar 2, beat 1: Cm7" or "Bar 2, beat 3: blank". The buttons are one stop for the Tab key. The arrow keys move between them (up and down go to the nearest spot on the next line), Enter opens the box, and Delete or Backspace clears the chord. When a box closes, focus returns to its spot. The box and the error message stay inside the chart's width.
 - **`BarTools`** has the buttons for the selected bar and the Section box. A letter is written on Enter or when focus leaves the box, and Esc cancels it. At the limits, the buttons use `aria-disabled`, so they keep the focus.
 - **`ChartToolbar`** has the New tune, Edit chart/Done and Undo buttons and a hint. Undo uses `aria-disabled` when there is nothing to undo, so it keeps the keyboard focus.
-- **`App`** holds the custom tune (its key and edit history) and the selected spot, and passes its bars to the [audio engine](frontend-audio-engine.md#playback). The Edit button is disabled until the chart and the chord types have loaded.
+- **`App`** holds the open tune (`OwnTune`: its name, edit history and last saved version) and the selected spot, and passes its bars to the [audio engine](frontend-audio-engine.md#playback). The Edit button is disabled until the chart and the chord types have loaded.
