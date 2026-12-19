@@ -118,6 +118,17 @@ describe('AudioEngine.play (loop forever)', () => {
     expect((Part.instances[4].events[0] as { time: string }).time).toBe('25:0:0')
   })
 
+  it('asks for the bars of a custom tune in every chorus', async () => {
+    const fetcher = makeFetcher()
+    const engine = new AudioEngine(fetcher)
+    const bars = [[{ symbol: 'F7', beats: 4 }]]
+    await engine.play({ ...baseOpts, presetId: 'custom', bars, loop: true })
+    transport.scheduleOnce.mock.calls[0][0](0)
+    await flush()
+    const request = { presetId: 'custom', bars, key: 'F', choruses: 1 }
+    expect(fetcher.mock.calls).toEqual([[request], [request]])
+  })
+
   it('sends only the first request through sendFirst', async () => {
     const fetcher = makeFetcher()
     const engine = new AudioEngine(fetcher)

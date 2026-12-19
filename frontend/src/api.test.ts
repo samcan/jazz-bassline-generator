@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchBassline, fetchChart, fetchHealth, fetchPresets, fetchThirdPartyNotices } from './api'
+import {
+  ApiError,
+  fetchBassline,
+  fetchChart,
+  fetchChordTypes,
+  fetchHealth,
+  fetchPresets,
+  fetchThirdPartyNotices,
+} from './api'
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -50,6 +58,15 @@ describe('fetchPresets', () => {
   })
 })
 
+describe('fetchChordTypes', () => {
+  it('GETs /api/chord-types and returns the list', async () => {
+    const types = [{ quality: 'maj', suffixes: ['', 'maj'], notes: [0, 4, 7] }]
+    const fn = mockFetch(200, types)
+    await expect(fetchChordTypes()).resolves.toEqual(types)
+    expect(fn).toHaveBeenCalledWith('/api/chord-types')
+  })
+})
+
 describe('fetchBassline', () => {
   const response = {
     preset_id: 'blues-f',
@@ -70,6 +87,13 @@ describe('fetchBassline', () => {
     expect(init.method).toBe('POST')
     expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
     expect(JSON.parse(init.body)).toEqual({ preset_id: 'blues-f', key: 'F', choruses: 2, seed: 7 })
+  })
+
+  it('sends the bars of a custom tune instead of a preset', async () => {
+    const fn = mockFetch(200, response)
+    const bars = [[{ symbol: 'F9', beats: 4 }], [{ symbol: null, beats: 4 }]]
+    await fetchBassline({ presetId: 'custom', bars, key: 'F', choruses: 1 })
+    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ bars, key: 'F', choruses: 1 })
   })
 
   it('omits the seed when not given', async () => {
