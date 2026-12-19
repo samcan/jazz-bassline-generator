@@ -13,7 +13,8 @@ The basic harmony the rest of the backend is built on: note names, chord symbols
 
 | Property or method | Returns |
 |---|---|
-| `chord_tones` | Pitch classes of the root, 3rd, 5th and 7th (or 6th), in that order |
+| `notes` | Pitch classes of every note of the chord: root, 3rd, 5th and 7th (or 6th), then any extensions. `C13` is C E G B♭ D A, and `C` is C E G |
+| `chord_tones` | The four notes the bass patterns are built on: the first four of `notes`. A triad has only three, so its 6th is added as the fourth: C E G A for `C` |
 | `third`, `fifth` | The 2nd and 3rd chord tones |
 | `scale` | Pitch classes of the chord's scale, starting on the root (used for passing tones) |
 | `symbol(prefer_flats=True)` | A chord symbol such as `Bb7` |
@@ -22,20 +23,29 @@ The basic harmony the rest of the backend is built on: note names, chord symbols
 
 `parse_chord(symbol)` splits a symbol such as `Bb7`, `Em7b5` or `C#dim7` into a root and a suffix. It maps the suffix to a canonical quality through `QUALITY_ALIASES`, and raises `ValueError` for an unknown suffix.
 
-| Quality | Accepted suffixes | Chord tones (semitones) | Scale for passing tones |
+| Quality | Accepted suffixes | Notes (semitones) | Scale for passing tones |
 |---|---|---|---|
+| `maj` | none, `maj`, `M` | 0 4 7 | Ionian |
+| `m` | `m`, `min`, `-` | 0 3 7 | Melodic minor |
 | `maj7` | `maj7`, `M7`, `^7` | 0 4 7 11 | Ionian |
 | `6` | `6` | 0 4 7 9 | Ionian |
 | `7` | `7` | 0 4 7 10 | Mixolydian |
 | `m7` | `m7`, `-7`, `min7` | 0 3 7 10 | Dorian |
 | `m6` | `m6`, `-6` | 0 3 7 9 | Melodic minor |
+| `m(maj7)` | `m(maj7)`, `mMaj7`, `mmaj7`, `mM7`, `minmaj7`, `-maj7` | 0 3 7 11 | Melodic minor |
 | `m7b5` | `m7b5`, `-7b5`, `ø` | 0 3 6 10 | Locrian |
 | `dim7` | `dim7`, `o7` | 0 3 6 9 | Whole-half diminished |
-| `7b9` | `7b9` | 0 4 7 10 | Half-whole diminished |
-| `7alt` | `7alt` | 0 4 8 10 | Altered |
+| `maj9` | `maj9`, `M9`, `^9` | 0 4 7 11 2 | Ionian |
+| `9` | `9` | 0 4 7 10 2 | Mixolydian |
+| `13` | `13` | 0 4 7 10 2 9 | Mixolydian |
+| `m9` | `m9`, `min9`, `-9` | 0 3 7 10 2 | Dorian |
+| `7b9` | `7b9` | 0 4 7 10 1 | Half-whole diminished |
+| `7alt` | `7alt` | 0 4 8 10 1 3 6 | Altered |
 | `sus7` | `7sus`, `7sus4`, `sus7` | 0 5 7 10 | Mixolydian |
 
-Every scale contains the root and all of its chord's tones. A test checks this.
+Extensions (9ths, 11ths and 13ths) are written an octave down, since these are pitch classes. The bass doesn't use them on purpose, but its passing notes often land on them.
+
+Every scale contains the root and all of its chord's notes. A test checks this.
 
 ## Transposition
 

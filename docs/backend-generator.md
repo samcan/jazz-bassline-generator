@@ -47,7 +47,7 @@ Two more fit every movement. They choose beats 3 and 4 to close in on the target
 - **enclosure**: a step above the target, then a half step below it: `F Eb C A → Bb`;
 - **double chromatic**: two half steps into the target, from below (`Ab A → Bb`) or above.
 
-Beat 4 is always a step from the target, or its 5th. The 3rd, 5th and 7th are the chord's own, and a 6 chord uses its 6th as the 7th. The walk up is 1 2 b3 3 over every chord, so it plays `G A Bb B → C` over Gm7.
+Beat 4 is always a step from the target, or its 5th. The 3rd, 5th and 7th are the chord's own, and a 6 chord uses its 6th as the 7th. So does a plain triad: `C` is played like `C6`. The 9th and 13th of an extended chord don't change the patterns, so `C13` is played like `C7`. The walk up is 1 2 b3 3 over every chord, so it plays `G A Bb B → C` over Gm7.
 
 **The boogie** takes two bars, `F A C D | Eb D C A`. It's used only where one chord lasts two bars of the same chorus and then moves to the same root or up a 4th. There, it starts on about a quarter of the bars (`BOOGIE_RATE`).
 

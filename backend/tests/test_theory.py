@@ -2,6 +2,7 @@ import pytest
 from app.theory import (
     CHORD_INTERVALS,
     FLAT_NAMES,
+    QUALITY_ALIASES,
     SCALE_INTERVALS,
     Chord,
     note_to_pc,
@@ -75,6 +76,18 @@ def test_invalid_note(bad):
         ("Cm6", "C", "m6"),
         ("G7sus", "G", "sus7"),
         ("A-7", "A", "m7"),
+        ("C", "C", "maj"),
+        ("Bb", "Bb", "maj"),
+        ("Cmaj", "C", "maj"),
+        ("F#m", "F#", "m"),
+        ("Cmin", "C", "m"),
+        ("C-", "C", "m"),
+        ("Cm(maj7)", "C", "m(maj7)"),
+        ("CmMaj7", "C", "m(maj7)"),
+        ("Ebmaj9", "Eb", "maj9"),
+        ("C9", "C", "9"),
+        ("C13", "C", "13"),
+        ("Am9", "A", "m9"),
     ],
 )
 def test_parse_chord(symbol, root, quality):
@@ -83,7 +96,7 @@ def test_parse_chord(symbol, root, quality):
     assert chord.quality == quality
 
 
-@pytest.mark.parametrize("bad", ["", "X7", "Cfoo", "7", "Cmaj9", "bb7"])
+@pytest.mark.parametrize("bad", ["", "X7", "Cfoo", "7", "C11", "C/E", "bb7"])
 def test_parse_invalid_chord(bad):
     with pytest.raises(ValueError):
         parse_chord(bad)
@@ -102,10 +115,39 @@ def test_parse_invalid_chord(bad):
         ("G7b9", ("G", "B", "D", "F")),
         ("G7alt", ("G", "B", "Eb", "F")),
         ("G7sus", ("G", "C", "D", "F")),
+        # A triad's fourth tone is its 6th; a 9 or 13 chord leaves out the extensions.
+        ("C", ("C", "E", "G", "A")),
+        ("Cm", ("C", "Eb", "G", "A")),
+        ("Cm(maj7)", ("C", "Eb", "G", "B")),
+        ("Cmaj9", ("C", "E", "G", "B")),
+        ("C9", ("C", "E", "G", "Bb")),
+        ("C13", ("C", "E", "G", "Bb")),
+        ("Cm9", ("C", "Eb", "G", "Bb")),
     ],
 )
 def test_chord_tones(symbol, tones):
     assert parse_chord(symbol).chord_tones == pcs(*tones)
+
+
+@pytest.mark.parametrize(
+    "symbol,notes",
+    [
+        ("C", ("C", "E", "G")),
+        ("Cm", ("C", "Eb", "G")),
+        ("C6", ("C", "E", "G", "A")),
+        ("C7", ("C", "E", "G", "Bb")),
+        ("Cm(maj7)", ("C", "Eb", "G", "B")),
+        ("Cmaj9", ("C", "E", "G", "B", "D")),
+        ("C9", ("C", "E", "G", "Bb", "D")),
+        ("C13", ("C", "E", "G", "Bb", "D", "A")),
+        ("Bb13", ("Bb", "D", "F", "Ab", "C", "G")),
+        ("Cm9", ("C", "Eb", "G", "Bb", "D")),
+        ("C7b9", ("C", "E", "G", "Bb", "Db")),
+        ("C7alt", ("C", "E", "G#", "Bb", "Db", "D#", "Gb")),
+    ],
+)
+def test_notes_include_the_extensions(symbol, notes):
+    assert parse_chord(symbol).notes == pcs(*notes)
 
 
 @pytest.mark.parametrize(
@@ -132,6 +174,15 @@ def test_every_quality_has_tones_and_scale_containing_root():
         assert len(chord.chord_tones) == 4
         assert chord.chord_tones[0] == 0
         assert chord.scale[0] == 0
+        assert set(chord.notes) | set(chord.chord_tones) <= set(chord.scale)
+
+
+def test_every_quality_can_be_typed():
+    """Its own name is a suffix, so `symbol()` parses back to the same chord."""
+    assert set(QUALITY_ALIASES.values()) == set(CHORD_INTERVALS)
+    for quality in CHORD_INTERVALS:
+        chord = Chord(10, quality)
+        assert parse_chord(chord.symbol()) == chord
 
 
 def test_transpose():
@@ -163,6 +214,8 @@ def test_chord_validation():
         ("Am7", "F", "Bb", "Dm7"),
         ("Cm7", "F", "F", "Cm7"),  # same key is unchanged
         ("Bb6", "Bb", "Eb", "Eb6"),
+        ("Bb", "Bb", "Eb", "Eb"),
+        ("Gm(maj7)", "Bb", "C", "Am(maj7)"),
     ],
 )
 def test_spell_chord(symbol, from_key, to_key, expected):

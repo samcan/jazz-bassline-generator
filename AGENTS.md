@@ -123,6 +123,18 @@ Decisions the owner made while planning features. Some are on branches that have
 - Don't rely on what Render replies while waking, which isn't documented. Only the API's own reply, such as `{"status": "ok"}` from `GET /api/health`, counts as awake.
 - The overlay also appears for Play or a new tune or key after the server went back to sleep, and the request is then repeated automatically. After about 90 seconds it offers "Try again".
 
+### Custom chord progressions and saved tunes (issues #10 and #9)
+
+Built as four features, each on its own branch and pull request: `chord-types`, `edit-chords`, `edit-bars` and `saved-tunes`. The full plan is in a comment on issue #10.
+
+- Edit chords by clicking or tapping a beat on the chart and typing in a small box there. The chart is editable only after pressing "Edit chart", which stops playback. An unrecognized chord shows an error, and the old chord stays. One Undo button steps back through the edits.
+- One chord per bar, or two of 2 beats each. Chords of 1 and 3 beats need bass patterns first (issue #41).
+- New chord types: major and minor triads, `9`, `13`, `maj9`, `m9` and `m(maj7)`. The chart shows what was typed. Every chord carries its full set of notes, but the bass patterns still use the root, 3rd, 5th and 7th, with the 6th as a triad's fourth note.
+- A blank spot means that the last chord carries on. New bars are blank.
+- 1 to 64 bars. Section letters move with their bars, and can be added, changed and removed. Each section starts on a new line.
+- Major keys only. Custom tunes never transpose: changing the key changes only the key signature. The built-in tunes still transpose.
+- Tunes are saved in the browser's storage: chords, key, tempo and choruses or loop, but not the mixer.
+
 ### Visual style (branch `font-trial`)
 
 - Art Deco style. The title is in Fascinate Inline; labels and buttons are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).
