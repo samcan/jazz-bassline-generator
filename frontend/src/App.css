@@ -80,6 +80,16 @@ header {
   min-width: 0;
 }
 
+/* A long tune name doesn't push the Key menu onto the next line, unless the screen is narrow. */
+.row > .tune-field {
+  flex-basis: 15rem;
+}
+
+.tune-field select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
 .row select {
   max-width: 100%;
 }
@@ -478,6 +488,89 @@ button:disabled {
   background: var(--bg);
   border: 1px solid var(--edge);
   border-radius: 6px;
+}
+
+.tune-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.chart-toolbar:not(.editing) {
+  justify-content: space-between;
+}
+
+.tune-status {
+  min-width: 8rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.chart-panel > .tune-tools {
+  margin-bottom: 0.75rem;
+}
+
+.name-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--panel);
+  border: 4px double var(--accent-dark);
+  border-radius: 16px;
+  corner-shape: bevel;
+  box-shadow: 0 20px 60px var(--modal-shadow);
+}
+
+.name-dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.name-dialog h2 {
+  margin: 0 0 1rem;
+  font-family: var(--deco-font);
+  font-weight: normal;
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  -webkit-text-stroke: 0.35px currentColor;
+}
+
+.name-box {
+  padding: 0.55rem 0.7rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  letter-spacing: normal;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.name-problem {
+  min-height: 1.4em;
+  margin: 0.5rem 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.9rem;
+  color: var(--error-text);
+}
+
+.name-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.chart-button.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent-dark);
+}
+
+.chart-button.primary:hover:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent-dark);
 }
 
 .chart-hint {

@@ -67,6 +67,7 @@ const chartFor = (presetId: string, key: string) => ({
 })
 
 beforeEach(() => {
+  localStorage.clear()
   vi.mocked(api.fetchPresets).mockReset()
   vi.mocked(api.fetchPresets).mockResolvedValue(presets)
   vi.mocked(api.fetchHealth).mockReset()
@@ -260,7 +261,7 @@ describe('editing the chart', () => {
     await userEvent.click(button('Edit chart'))
     await write(1, 3, 'd9')
     expect(tune()).toHaveValue('custom')
-    expect(screen.getByRole('option', { name: 'Custom (2 bars)' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'My Blues (2 bars, not saved)' })).toBeInTheDocument()
     await userEvent.click(button('Play'))
     const [opts] = engine.play.mock.calls[0]
     expect(opts).toMatchObject({ presetId: 'custom', key: 'F' })
@@ -326,38 +327,6 @@ describe('editing the chart', () => {
     expect(button('Play')).toBeInTheDocument()
   })
 
-  it('leaves the presets alone, and goes back to the custom tune in its own key', async () => {
-    await setup()
-    await userEvent.click(button('Edit chart'))
-    await write(1, 1, 'G7')
-    await userEvent.selectOptions(screen.getByLabelText('Key'), 'G')
-    await userEvent.selectOptions(tune(), 'blues-f')
-    expect(screen.getByLabelText('Key')).toHaveValue('F')
-    expect(button('Edit chart')).toBeInTheDocument() // another tune ends editing
-    await userEvent.selectOptions(tune(), 'custom')
-    expect(screen.getByLabelText('Key')).toHaveValue('G')
-    await userEvent.click(button('Edit chart'))
-    expect(button('Bar 1, beat 1: G7')).toBeInTheDocument()
-  })
-
-  it('asks before an edited preset replaces the custom tune', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    await setup()
-    await userEvent.click(button('Edit chart'))
-    await write(1, 1, 'G7')
-    expect(confirm).not.toHaveBeenCalled()
-    await userEvent.selectOptions(tune(), 'blues-f')
-    await waitFor(() => expect(button('Edit chart')).toBeEnabled())
-    await userEvent.click(button('Edit chart'))
-    expect(confirm).toHaveBeenCalledTimes(1)
-    expect(button('Edit chart')).toBeInTheDocument()
-    confirm.mockReturnValue(true)
-    await userEvent.click(button('Edit chart'))
-    await write(2, 1, 'D7')
-    expect(button('Bar 1, beat 1: F7')).toBeInTheDocument()
-    confirm.mockRestore()
-  })
-
   const bars = () =>
     screen.getAllByRole('button', { name: /, beat 1:/ }).map((b) => b.getAttribute('aria-label')!.split(': ')[1])
   const selectedBar = () => screen.getByRole('status', { name: 'Selected bar' }).textContent
@@ -375,7 +344,7 @@ describe('editing the chart', () => {
     expect(selectedBar()).toBe('Bar 4 of 4')
     await userEvent.click(button('Delete bar'))
     expect(selectedBar()).toBe('Bar 3 of 3')
-    expect(screen.getByRole('option', { name: 'Custom (3 bars)' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'My Blues (3 bars, not saved)' })).toBeInTheDocument()
     await userEvent.click(button('Play'))
     expect(engine.play.mock.calls[0][0].bars).toEqual(['F7', null, null].map((symbol) => [{ symbol, beats: 4 }]))
   })
@@ -414,25 +383,226 @@ describe('editing the chart', () => {
     expect(engine.play.mock.calls[0][0]).toMatchObject({ presetId: 'custom', key: 'Eb' })
   })
 
-  it('asks before a new tune replaces the custom one', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    await setup()
-    await userEvent.click(button('New tune'))
-    await write(1, 1, 'G7')
-    await userEvent.click(button('Done'))
-    expect(confirm).not.toHaveBeenCalled()
-    await userEvent.click(button('New tune'))
-    expect(confirm).toHaveBeenCalledTimes(1)
-    expect(button('New tune')).toBeInTheDocument() // not editing
-    confirm.mockRestore()
-  })
-
   it("says so when the chord types can't be loaded, and can still play", async () => {
     vi.mocked(api.fetchChordTypes).mockRejectedValue(new api.ApiError(404, 'gone'))
     render(<App engine={fakeEngine() as unknown as AudioEngine} />)
     expect(await screen.findByRole('alert')).toHaveTextContent("The chart can't be edited")
     expect(button('Edit chart')).toBeDisabled()
     expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled()
+  })
+})
+
+describe('my tunes', () => {
+  const tune = () => screen.getByLabelText('Tune')
+  const button = (name: string) => screen.getByRole('button', { name })
+  const options = () =>
+    within(tune())
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+  const status = () => screen.getByRole('status', { name: 'Tune status' }).textContent
+  const confirm = vi.spyOn(window, 'confirm')
+
+  beforeEach(() => {
+    confirm.mockReset()
+    confirm.mockReturnValue(true)
+  })
+
+  async function setup() {
+    const engine = fakeEngine()
+    const view = render(<App engine={engine as unknown as AudioEngine} />)
+    await waitFor(() => expect(button('Edit chart')).toBeEnabled())
+    return { engine, reload: () => (view.unmount(), setup()) }
+  }
+
+  async function write(text: string) {
+    if (!screen.queryByRole('button', { name: 'Done' })) await userEvent.click(button('Edit chart'))
+    await userEvent.click(screen.getByRole('button', { name: /^Bar 1, beat 1:/ }))
+    const box = screen.getByRole('textbox', { name: /^Chord for/ })
+    await userEvent.clear(box)
+    await userEvent.type(box, `${text}{Enter}`)
+  }
+
+  /** Press a button that asks for a name, and give one. */
+  async function nameIt(opener: string, name: string) {
+    await userEvent.click(button(opener))
+    const box = screen.getByRole('textbox', { name: 'Name' })
+    await userEvent.clear(box)
+    await userEvent.type(box, name)
+    await userEvent.click(within(screen.getByRole('dialog', { name: /tune/ })).getByRole('button', { name: 'Save' }))
+  }
+
+  it('saves an edited preset as a new tune, which survives a reload', async () => {
+    const { reload } = await setup()
+    expect(status()).toBe('Built-in tune')
+    await write('G9')
+    expect(status()).toBe('Not saved yet')
+    await userEvent.click(screen.getByLabelText('Loop forever'))
+    await nameIt('Save', 'Solar')
+    expect(screen.queryByRole('dialog', { name: 'Save tune' })).not.toBeInTheDocument()
+    expect(status()).toBe('Saved')
+    expect(options()).toEqual(['Blues (12 bars)', 'Rhythm Changes (32 bars)', 'Solar (1 bar)'])
+
+    const { engine } = await reload()
+    expect(tune()).toHaveValue('blues-f')
+    await userEvent.selectOptions(tune(), screen.getByRole('option', { name: 'Solar (1 bar)' }))
+    expect(status()).toBe('Saved')
+    expect(screen.getByLabelText('Loop forever')).toBeChecked()
+    await userEvent.click(button('Play'))
+    expect(engine.play.mock.calls[0][0]).toMatchObject({
+      key: 'F',
+      loop: true,
+      bars: [[{ symbol: 'G9', beats: 4 }]],
+    })
+  })
+
+  it('loads the key, tempo and choruses, but leaves the mixer alone', async () => {
+    const { engine } = await setup()
+    await userEvent.selectOptions(screen.getByLabelText('Key'), 'D')
+    await waitFor(() => expect(button('Save as')).toBeEnabled())
+    fireEvent.change(screen.getByRole('slider', { name: 'Tempo' }), { target: { value: '200' } })
+    fireEvent.change(screen.getByLabelText('Choruses'), { target: { value: '5' } })
+    await nameIt('Save as', 'Fast blues') // a preset can be saved without editing it
+    await userEvent.selectOptions(tune(), 'blues-f')
+    fireEvent.change(screen.getByRole('slider', { name: 'Tempo' }), { target: { value: '90' } })
+    fireEvent.change(screen.getByLabelText('Choruses'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Bass volume'), { target: { value: '33' } })
+    await userEvent.selectOptions(tune(), screen.getByRole('option', { name: /Fast blues/ }))
+    expect(screen.getByLabelText('Key')).toHaveValue('D')
+    expect(screen.getByRole('slider', { name: 'Tempo' })).toHaveValue('200')
+    expect(engine.setTempo).toHaveBeenLastCalledWith(200)
+    expect(screen.getByLabelText('Choruses')).toHaveValue(5)
+    expect(screen.getByLabelText('Bass volume')).toHaveValue('33')
+    expect(localStorage.getItem('jazz-bassline-generator.tunes')).not.toContain('olume')
+  })
+
+  it('edits a saved tune and saves it again under the same name', async () => {
+    const { reload } = await setup()
+    await nameIt('Save as', 'Solar')
+    await write('G7')
+    expect(status()).toBe('Unsaved changes')
+    await userEvent.click(button('Undo'))
+    expect(status()).toBe('Saved') // back to what was saved
+    await write('D7')
+    await userEvent.click(button('Save'))
+    expect(status()).toBe('Saved')
+    expect(button('Save')).toHaveFocus()
+    await reload()
+    expect(options()).toHaveLength(3)
+    await userEvent.selectOptions(tune(), screen.getByRole('option', { name: /Solar/ }))
+    await userEvent.click(button('Edit chart'))
+    expect(button('Bar 1, beat 1: D7')).toBeInTheDocument()
+  })
+
+  it('refuses an empty or taken name, and can be cancelled', async () => {
+    await setup()
+    await nameIt('Save as', 'Solar')
+    await userEvent.click(button('Save as'))
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Solar copy')
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Name' }))
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Give the tune a name.')
+    await userEvent.keyboard('solar{Enter}')
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription(/already have a tune/)
+    await userEvent.click(button('Cancel'))
+    expect(screen.queryByRole('dialog', { name: 'Save tune' })).not.toBeInTheDocument()
+    expect(button('Save as')).toHaveFocus()
+    expect(options()).toHaveLength(3)
+  })
+
+  it('renames a tune without saving its other changes', async () => {
+    await setup()
+    await nameIt('Save as', 'Solar')
+    await write('G7')
+    await nameIt('Rename', 'Lunar')
+    expect(options()).toContain('Lunar (1 bar)')
+    expect(options()).not.toContain('Solar (1 bar)')
+    expect(status()).toBe('Unsaved changes')
+    await userEvent.selectOptions(tune(), 'blues-f') // discards them
+    await userEvent.selectOptions(tune(), screen.getByRole('option', { name: /Lunar/ }))
+    await userEvent.click(button('Edit chart'))
+    expect(button('Bar 1, beat 1: F7')).toBeInTheDocument()
+  })
+
+  it('deletes a tune after asking, and goes back to the first preset', async () => {
+    await setup()
+    await nameIt('Save as', 'Solar')
+    confirm.mockReturnValueOnce(false)
+    await userEvent.click(button('Delete tune'))
+    expect(confirm).toHaveBeenLastCalledWith("Delete “Solar”? This can't be undone.")
+    expect(options()).toHaveLength(3)
+    await userEvent.click(button('Delete tune'))
+    expect(options()).toEqual(['Blues (12 bars)', 'Rhythm Changes (32 bars)'])
+    expect(tune()).toHaveValue('blues-f')
+    expect(tune()).toHaveFocus()
+  })
+
+  it('asks before losing changes to the music, when choosing another tune or starting a new one', async () => {
+    await setup()
+    await write('G7')
+    confirm.mockReturnValue(false)
+    await userEvent.selectOptions(tune(), 'rhythm-bb')
+    expect(confirm).toHaveBeenLastCalledWith('Discard your unsaved changes to “My Blues”?')
+    expect(tune()).toHaveValue('custom')
+    expect(button('Bar 1, beat 1: G7')).toBeInTheDocument() // still editing
+    await userEvent.click(button('Done'))
+    await userEvent.click(button('New tune'))
+    expect(confirm).toHaveBeenCalledTimes(2)
+    confirm.mockReturnValue(true)
+    await userEvent.selectOptions(tune(), 'rhythm-bb')
+    expect(tune()).toHaveValue('rhythm-bb')
+    expect(options()).toHaveLength(2)
+  })
+
+  it('does not ask about a new tempo, or a tune with nothing to lose', async () => {
+    await setup()
+    await nameIt('Save as', 'Solar')
+    fireEvent.change(screen.getByRole('slider', { name: 'Tempo' }), { target: { value: '90' } })
+    expect(status()).toBe('Unsaved changes')
+    await userEvent.selectOptions(tune(), 'blues-f')
+    await userEvent.click(button('New tune'))
+    await userEvent.selectOptions(tune(), 'blues-f')
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('has the browser ask before the page closes with unsaved music', async () => {
+    await setup()
+    const leave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(leave()).toBe(false)
+    await write('G7')
+    expect(leave()).toBe(true)
+    await nameIt('Save', 'Solar')
+    expect(leave()).toBe(false)
+  })
+
+  it('says when a tune cannot be saved, and keeps it open', async () => {
+    await setup()
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    await write('G7')
+    await nameIt('Save', 'Solar')
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription(/storage is full/)
+    full.mockRestore()
+    await userEvent.keyboard('{Enter}')
+    expect(status()).toBe('Saved')
+  })
+
+  it('shows tunes saved in another tab', async () => {
+    const { reload } = await setup()
+    await nameIt('Save as', 'Solar')
+    const text = localStorage.getItem('jazz-bassline-generator.tunes')!
+    localStorage.clear()
+    await reload()
+    expect(options()).toHaveLength(2)
+    localStorage.setItem('jazz-bassline-generator.tunes', text)
+    fireEvent(window, new StorageEvent('storage', { key: 'jazz-bassline-generator.tunes' }))
+    expect(options()).toContain('Solar (1 bar)')
+  })
+
+  it('warns about saved tunes it cannot read', async () => {
+    localStorage.setItem('jazz-bassline-generator.tunes', 'not json')
+    await setup()
+    expect(screen.getByRole('alert')).toHaveTextContent("Some of your saved tunes couldn't be read")
   })
 })
 

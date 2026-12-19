@@ -23,8 +23,8 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Waking the server](server-wake.md) | `frontend/src/serverWake.ts` | Noticing that the API server is asleep, waiting for it, and repeating the request |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
 | [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/`, `components/ChordChart.tsx` | The lead-sheet chord chart: layout, drawing with VexFlow, the component |
-| [Chart editing](frontend-chart-editing.md) | `frontend/src/tune/`, `components/ChartSpots.tsx`, `ChartToolbar.tsx`, `BarTools.tsx` | Editing a tune on the chart: typed chord symbols, the text box, bars and sections, undo, the custom tune |
-| [Saved tunes](frontend-saved-tunes.md) | `frontend/src/tune/storage.ts` | Keeping the user's tunes in the browser's storage |
+| [Chart editing](frontend-chart-editing.md) | `frontend/src/tune/`, `components/ChartSpots.tsx`, `ChartToolbar.tsx`, `BarTools.tsx` | Editing a tune on the chart: typed chord symbols, the text box, bars and sections, undo |
+| [Saved tunes](frontend-saved-tunes.md) | `frontend/src/tune/storage.ts`, `components/TuneTools.tsx`, `NameDialog.tsx` | Keeping the user's tunes in the browser's storage: saving, loading, renaming, deleting |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
 | [Audio engine](frontend-audio-engine.md) | `frontend/src/audio/engine.ts` | Tone.js playback: loading the instruments, reverb, mixer, fixed and looping playback |
 | [User interface](frontend-ui.md) | `App.tsx`, `soundStatus.ts`, `components/Controls.tsx`, `components/WakeGate.tsx`, `App.css` | Page state, controls, the sleeping-server message, sound status line, chord chart panel, footer, Art Deco styling |
@@ -39,8 +39,8 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 
 1. **Controls → App.** The Play button calls `App`'s `onPlay`, which passes the selected tune, key, tempo, chorus count and loop setting to `AudioEngine.play()`.
 2. **Engine → API client.** The engine starts the browser's audio (`Tone.start()`) and calls `fetchBassline()`. The instruments were already loading since the page opened (`preload()`); the engine waits for them as well. It asks for every chorus at once, or for just one chorus in loop mode. If the server is asleep, the page says so and [waits for it](server-wake.md).
-3. **API client → backend.** `POST /api/bassline` with the preset id, key and number of choruses.
-4. **Backend.** The API looks up the preset, transposes its chords to the requested key, and runs the generator with a random seed. It returns one quarter-note event per beat: chorus, bar, beat and MIDI pitch.
+3. **API client → backend.** `POST /api/bassline` with the preset id, or the bars of the user's own tune, the key and the number of choruses.
+4. **Backend.** The API looks up the preset, transposes its chords to the requested key (a tune of the user's own is played as written), and runs the generator with a random seed. It returns one quarter-note event per beat: chorus, bar, beat and MIDI pitch.
 5. **Engine scheduling.** The scheduling helpers turn each event into a Tone.js transport time and note name. The engine schedules a one-bar hi-hat count-in, a looping one-bar swing drum pattern, and the bass notes. Then it starts the transport with swing.
 6. **During playback.** Tempo, volume and mute changes go straight to the engine and take effect immediately. In loop mode, halfway through each chorus the engine fetches and schedules the next one, so every chorus has a fresh line.
 7. **The end.** With a fixed chorus count, the engine stops itself after the last chorus and tells `App`, which switches the button back to Play.

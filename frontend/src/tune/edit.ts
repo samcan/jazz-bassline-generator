@@ -1,7 +1,7 @@
 // Editing a custom tune's chords: pure functions that return a new form.
 import type { Chart, ChartChord, ChartSection } from '../api'
 
-/** The id a custom tune has in the Tune menu and in the API's reply. */
+/** The id that a tune which was never saved has in the Tune menu. */
 export const CUSTOM_ID = 'custom'
 
 /** What can be edited, and undone. */

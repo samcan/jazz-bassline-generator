@@ -10,6 +10,8 @@ export interface ChartToolbarProps {
   onEdit: () => void
   onDone: () => void
   onUndo: () => void
+  /** The buttons that save the tune. */
+  tuneTools?: ReactNode
   /** The tools for the selected bar, shown while editing. */
   children?: ReactNode
 }
@@ -24,15 +26,17 @@ export default function ChartToolbar({
   onEdit,
   onDone,
   onUndo,
+  tuneTools,
   children,
 }: ChartToolbarProps) {
   return (
     <>
+      {editing && tuneTools}
       {editing && (
         <p className="chart-hint">Choose a beat and type a chord. Leave it empty to carry on the last one.</p>
       )}
       <div className={editing ? 'chart-toolbar editing' : 'chart-toolbar'}>
-        {editing && children}
+        {editing ? children : tuneTools}
         <div className="chart-buttons">
           {editing ? (
             // aria-disabled rather than disabled, which would drop the keyboard focus after the last undo.

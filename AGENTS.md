@@ -133,7 +133,7 @@ Built as four features, each on its own branch and pull request: `chord-types`, 
 - A blank spot means that the last chord carries on. New bars are blank.
 - 1 to 64 bars. Section letters move with their bars, and can be added, changed and removed. Each section starts on a new line.
 - Major keys only. Custom tunes never transpose: changing the key changes only the key signature. The built-in tunes still transpose.
-- Tunes are saved in the browser's storage: chords, key, tempo and choruses or loop, but not the mixer.
+- Tunes are saved in the browser's storage: chords, key, tempo and choruses or loop, but not the mixer. Built-in tunes are never overwritten. The app asks before deleting a tune or losing unsaved changes.
 
 ### Visual style (branch `font-trial`)
 
