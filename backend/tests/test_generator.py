@@ -306,6 +306,35 @@ def test_patterns_rarely_repeat_back_to_back(preset_id):
     assert rate(repeats) <= 0.05
 
 
+@pytest.mark.parametrize(
+    "symbol,bar",
+    [
+        ("Cm(maj7)", "C2 Eb2 G2 B2"),
+        ("Cmaj9", "C2 E2 G2 B2"),
+        ("C13", "C2 E2 G2 Bb2"),
+    ],
+)
+def test_arpeggio_of_the_extended_chords(symbol, bar):
+    target = pitches("C3")[0]
+    assert ("arpeggio", tuple(pitches(bar)), target) in ways(symbol, "C2", "C")
+
+
+@pytest.mark.parametrize(
+    "extended,basic",
+    [
+        ("C", "C6"),
+        ("Cm", "Cm6"),
+        ("C9", "C7"),
+        ("C13", "C7"),
+        ("Cmaj9", "Cmaj7"),
+        ("Cm9", "Cm7"),
+    ],
+)
+def test_triads_and_extended_chords_use_the_basic_chords_patterns(extended, basic):
+    for next_root in FLAT_NAMES:
+        assert ways(extended, "C2", next_root) == ways(basic, "C2", next_root)
+
+
 @pytest.mark.parametrize("quality", QUALITIES)
 def test_every_bar_can_reach_every_target(quality):
     rng = random.Random(0)

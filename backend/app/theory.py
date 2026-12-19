@@ -11,6 +11,12 @@ SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 # Chord-symbol suffix -> canonical quality.
 QUALITY_ALIASES = {
+    "": "maj",
+    "maj": "maj",
+    "M": "maj",
+    "m": "m",
+    "min": "m",
+    "-": "m",
     "maj7": "maj7",
     "M7": "maj7",
     "^7": "maj7",
@@ -21,6 +27,20 @@ QUALITY_ALIASES = {
     "min7": "m7",
     "m6": "m6",
     "-6": "m6",
+    "m(maj7)": "m(maj7)",
+    "mMaj7": "m(maj7)",
+    "mmaj7": "m(maj7)",
+    "mM7": "m(maj7)",
+    "minmaj7": "m(maj7)",
+    "-maj7": "m(maj7)",
+    "maj9": "maj9",
+    "M9": "maj9",
+    "^9": "maj9",
+    "9": "9",
+    "13": "13",
+    "m9": "m9",
+    "min9": "m9",
+    "-9": "m9",
     "m7b5": "m7b5",
     "-7b5": "m7b5",
     "ø": "m7b5",
@@ -33,29 +53,46 @@ QUALITY_ALIASES = {
     "sus7": "sus7",
 }
 
-# Chord tones as semitone intervals above the root (R, 3, 5, 7 or equivalent).
+# Every note of each chord, as semitones above the root: 1, 3, 5 and 7 (or their
+# equivalents) first, then any 9th, 11th and 13th, an octave down.
 CHORD_INTERVALS = {
+    "maj": (0, 4, 7),
+    "m": (0, 3, 7),
     "maj7": (0, 4, 7, 11),
     "6": (0, 4, 7, 9),
     "7": (0, 4, 7, 10),
     "m7": (0, 3, 7, 10),
     "m6": (0, 3, 7, 9),
+    "m(maj7)": (0, 3, 7, 11),
     "m7b5": (0, 3, 6, 10),
     "dim7": (0, 3, 6, 9),
-    "7b9": (0, 4, 7, 10),
-    "7alt": (0, 4, 8, 10),
+    "maj9": (0, 4, 7, 11, 2),
+    "9": (0, 4, 7, 10, 2),
+    "13": (0, 4, 7, 10, 2, 9),
+    "m9": (0, 3, 7, 10, 2),
+    "7b9": (0, 4, 7, 10, 1),
+    "7alt": (0, 4, 8, 10, 1, 3, 6),  # #5, b9, #9 and b5
     "sus7": (0, 5, 7, 10),
 }
+# The bass patterns need four chord tones. A triad gets its 6th as the fourth.
+TRIAD_FOURTH_TONE = 9
 
 # Scale used for passing tones over each quality.
 SCALE_INTERVALS = {
+    "maj": (0, 2, 4, 5, 7, 9, 11),  # Ionian
+    "m": (0, 2, 3, 5, 7, 9, 11),  # melodic minor
     "maj7": (0, 2, 4, 5, 7, 9, 11),  # Ionian
     "6": (0, 2, 4, 5, 7, 9, 11),  # Ionian
     "7": (0, 2, 4, 5, 7, 9, 10),  # Mixolydian
     "m7": (0, 2, 3, 5, 7, 9, 10),  # Dorian
     "m6": (0, 2, 3, 5, 7, 9, 11),  # melodic minor
+    "m(maj7)": (0, 2, 3, 5, 7, 9, 11),  # melodic minor
     "m7b5": (0, 1, 3, 5, 6, 8, 10),  # Locrian
     "dim7": (0, 2, 3, 5, 6, 8, 9, 11),  # whole-half diminished
+    "maj9": (0, 2, 4, 5, 7, 9, 11),  # Ionian
+    "9": (0, 2, 4, 5, 7, 9, 10),  # Mixolydian
+    "13": (0, 2, 4, 5, 7, 9, 10),  # Mixolydian
+    "m9": (0, 2, 3, 5, 7, 9, 10),  # Dorian
     "7b9": (0, 1, 3, 4, 6, 7, 9, 10),  # half-whole diminished
     "7alt": (0, 1, 3, 4, 6, 8, 10),  # altered
     "sus7": (0, 2, 4, 5, 7, 9, 10),  # Mixolydian
@@ -94,9 +131,15 @@ class Chord:
             raise ValueError(f"Root must be a pitch class 0-11, got {self.root}")
 
     @property
-    def chord_tones(self) -> tuple[int, ...]:
-        """Pitch classes of R, 3, 5, 7 (in that order)."""
+    def notes(self) -> tuple[int, ...]:
+        """Pitch classes of every note: R, 3, 5, 7, then any 9th, 11th and 13th."""
         return tuple((self.root + i) % 12 for i in CHORD_INTERVALS[self.quality])
+
+    @property
+    def chord_tones(self) -> tuple[int, ...]:
+        """The four the bass outlines: R, 3, 5, 7 (or 6, also added to a triad)."""
+        intervals = (*CHORD_INTERVALS[self.quality], TRIAD_FOURTH_TONE)[:4]
+        return tuple((self.root + i) % 12 for i in intervals)
 
     @property
     def scale(self) -> tuple[int, ...]:
