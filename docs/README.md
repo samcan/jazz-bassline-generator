@@ -20,6 +20,7 @@ In development, the Vite dev server (port 5173) proxies every `/api` request to 
 | [Bassline generator](backend-generator.md) | `backend/app/generator.py` | The walking-bass algorithm and the rules it follows |
 | [HTTP API](backend-api.md) | `backend/app/main.py`, `models.py` | Endpoints, request and response schemas, errors |
 | [Frontend API client](frontend-api-client.md) | `frontend/src/api.ts` | Typed `fetch` wrappers for the backend and the notices file, and error handling |
+| [Waking the server](server-wake.md) | `frontend/src/serverWake.ts` | Noticing that the API server is asleep, waiting for it, and repeating the request |
 | [Audio scheduling](frontend-schedule.md) | `frontend/src/audio/schedule.ts` | Pure timing helpers: note conversion, drum patterns, transport positions |
 | [Chord chart](frontend-chord-chart.md) | `frontend/src/notation/`, `components/ChordChart.tsx` | The lead-sheet chord chart: layout, drawing with VexFlow, the component |
 | [Instruments](frontend-instruments.md) | `frontend/src/audio/instruments.ts`, `samples.ts`, `format.ts` | Sampled bass and drums, their synth fallbacks, the sample file manifest, and choosing MP3 or Ogg Vorbis |
