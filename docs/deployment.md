@@ -1,8 +1,11 @@
 # Deployment plan
 
-How the app will go from running locally to a small online demo (issue #18). This is a plan, and nothing is deployed yet. Once it is, this document becomes the deployment guide.
+How the app will go from running locally to a small online demo (issue #18). The demo is live, but the plan isn't finished: unticked items are still open. At launch, this document becomes the deployment guide.
 
-**Progress:** the health endpoint and the split and pinned requirements files (phase 1), and the message for a sleeping server (most of phase 2) are built; see [Waking the server](server-wake.md). `robots.txt` (phase 3) is in place. Ticked items below are done.
+- **The app:** <https://jazz-bassline-generator-ww0h.onrender.com/>
+- **The API:** <https://jazz-bassline-generator.onrender.com>, which the app reaches through its own address, under `/api`
+
+**Progress (December 18, 2026):** the hosting trial (phase 0) worked. The message for a sleeping server (most of phase 2) is built; see [Waking the server](server-wake.md). The repository is public, `main` is protected (phase 4), and every merge to `main` deploys (phase 5). Phases 1 to 5 all have open items, and the launch checks (phase 6) haven't started.
 
 ## Decisions
 
@@ -16,9 +19,9 @@ How the app will go from running locally to a small online demo (issue #18). Thi
 | Launch scope | Issues #9, #10 and #26 don't need to ship first | Decided |
 | Host | Render's free plan | Decided |
 | Payment card | None on file | Assumed |
-| Address | A free `onrender.com` address, no custom domain | Assumed |
-| Repository | Will be made public (phase 4) | Decided |
-| License for our own code | MIT suggested; the owner chooses before the repository goes public | Open |
+| Address | A free `onrender.com` address, no custom domain | Decided |
+| Repository | Public (phase 4) | Done |
+| License for our own code | MIT suggested; the owner chooses | Open |
 | Devices to test | iPhone Safari, Android Chrome, and desktop Chrome, Firefox and Safari | Assumed |
 
 ## Hosting
@@ -55,10 +58,10 @@ Each phase has its own unit tests. At the end of each one, the full check in `AG
 A throwaway trial to settle the unknowns that the design depends on. It produces no app code, so it has no unit tests. The owner creates the Render account.
 
 - [ ] Sign up without a payment card.
-- [ ] Render can clone this repository. It uses SHA-256 object IDs, which some Git tools don't support.
-- [ ] The static site's rewrite forwards `/api/*` to the web service, including `POST` requests with a body.
-- [ ] Record what `/api` returns through the rewrite while the service sleeps: the status, the body, and how long it waits. The message from phase 2 is built to cope with network errors, 5xx errors, HTML pages and no reply. A 4xx reply would show an error instead of waiting, and would need a fix.
-- [ ] Requesting a 16-chorus Rhythm Changes line is fast enough on 0.1 CPU. It took about 60 ms on the development machine.
+- [x] Render can clone this repository. It uses SHA-256 object IDs, which some Git tools don't support.
+- [x] The static site's rewrite forwards `/api/*` to the web service, including `POST` requests with a body.
+- [x] Record what `/api` returns through the rewrite while the service sleeps: the status, the body, and how long it waits. **Result:** one request to `/api/health`, probably while the service was asleep, was held for 16 seconds and then answered normally (status 200, the expected JSON). The message from phase 2 is built to cope with network errors, 5xx errors, HTML pages and no reply. A 4xx reply would show an error instead of waiting, and would need a fix.
+- [x] Requesting a 16-chorus Rhythm Changes line is fast enough on 0.1 CPU. **Result:** 0.7 to 0.9 seconds, against about 60 ms on the development machine.
 
 **If it fails:** stop and choose again with the owner. Vercel's Hobby plan is the backup; the backend would need adapting to run as functions.
 
@@ -103,7 +106,7 @@ A throwaway trial to settle the unknowns that the design depends on. It produces
 
 ### Phase 4: Make the repository public
 
-This doesn't depend on the other phases, so it can happen earlier. It should come before phase 5, so that the rules protecting `main` are in place before a merge deploys the app. The owner changes the visibility.
+The repository became public in December 2026, before the items under "Before" were finished. They still need doing.
 
 A first look in December 2026 found no secrets, home-folder paths or personal email addresses in the history. Commits use GitHub's no-reply address, and every sample ever committed is credited as CC0. That was a simple pattern search, so the scan below is still needed.
 
@@ -118,22 +121,23 @@ Before:
 
 After:
 
-- [ ] Check the footer's "Source" link while signed out of GitHub. While the repository is private, visitors get a "not found" page.
-- [ ] Protect `main`: require a pull request and both CI jobs. GitHub doesn't offer this for the repository while it's private on the current plan.
+- [x] Check that the footer's "Source" link works while signed out of GitHub.
+- [x] Protect `main`: require a pull request and both CI jobs. See [Tooling and CI](tooling-and-ci.md#continuous-integration).
 - [ ] Require approval before workflows run on pull requests from outside contributors.
 - [ ] Turn on secret scanning with push protection, and Dependabot alerts.
-- [ ] Update `docs/tooling-and-ci.md`, which says that merging can't be blocked because the repository is private.
+- [x] Update `docs/tooling-and-ci.md`, which said that merging couldn't be blocked.
 
 **Tests:** `LICENSE` exists; the Claude workflow doesn't set `allowed_non_write_users`; the CI workflow has read-only permissions.
 
 ### Phase 5: Deploy from `main`
 
 - [ ] Describe both services in a `render.yaml` file, so that the setup is reviewed and versioned. Confirm that it supports the rewrite and the headers; otherwise set them in the dashboard and record them here.
-- [ ] Build the static site from the repository root, not from `frontend/`: the third-party notices are built from `THIRD_PARTY_LICENSES.md`, which is in the root.
+- [x] Build the static site from the repository root, not from `frontend/`: the third-party notices are built from `THIRD_PARTY_LICENSES.md`, which is in the root.
 - [ ] Use `backend/requirements.txt` for the web service, and `/api/health` as its health check.
-- [ ] Set both services to deploy [after CI checks pass](https://render.com/docs/deploys).
+- [x] Set both services to deploy [after CI checks pass](https://render.com/docs/deploys). Until this was set, the site was rebuilt without waiting for CI.
 - [ ] Add a CI job that serves the built site with the API, loads the page in headless Chromium, presses Play and checks that the beat highlight moves.
-- [ ] Merge a small change, and check that it goes live, and that a commit with failing checks doesn't.
+- [x] Merge a small change, and check that it goes live.
+- [ ] Check that a deploy waits for CI, and that a commit with failing checks doesn't go live.
 
 The services deploy separately, so for a short time the new page can meet the old API, or the reverse. API changes need to work with the previous frontend.
 
@@ -141,7 +145,7 @@ The services deploy separately, so for a short time the new page can meet the ol
 
 ### Phase 6: Launch
 
-- [ ] Test on every device in the table above: samples load, the sound is in time, the chart follows the beat, and playback works after the server has slept.
+- [ ] Test on every device in the table above: samples load, the sound is in time, the chart follows the beat, and playback works after the server has slept. Firefox on Android crackles after repeated plays (issue #39).
 - [ ] On phones, also test the iPhone's silent switch, and what happens when the screen locks during a tune.
 - [ ] Check the live site: HTTPS, `robots.txt`, the headers, the third-party notices, and the "Waking up the API server…" message.
 - [ ] Practice a rollback. Free services can return to the two most recent deploys.

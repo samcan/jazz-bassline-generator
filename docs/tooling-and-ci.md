@@ -57,7 +57,15 @@ It is for information and exits 0 whatever it finds. It exits 1 only when it can
 | **Backend tests (pytest)** | Python 3.14: install `requirements.txt` (which includes `backend/requirements.txt`), `ruff check`, `ruff format --check`, `pytest` |
 | **Frontend tests (vitest + build)** | Node 24: `npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` |
 
-A pull request should only be merged when both jobs pass. Merging isn't blocked automatically: required status checks aren't available for this private repository on its current GitHub plan.
+A ruleset on GitHub, "Protect main", enforces this for `main`:
+
+- Changes need a pull request, and both jobs must pass before it can be merged. No approving review is required.
+- `main` can't be force-pushed or deleted.
+- Nobody can bypass the rules, including the owner.
+
+The ruleset finds the jobs by name, so if a job in `ci.yml` is renamed, update the ruleset too. Otherwise merging waits for a check that never runs.
+
+Every merge to `main` is deployed to Render once CI passes. See the [deployment plan](deployment.md).
 
 The repository uses SHA-256 object IDs. `actions/checkout` needs version 7 or newer to clone it, so the workflows use the v7 actions throughout.
 
