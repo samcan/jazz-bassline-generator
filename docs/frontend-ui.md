@@ -58,7 +58,7 @@ A controlled component. It shows the state it's given and reports every change t
 | **Choruses** | Number input, rounded and clamped to 1–16. Disabled while looping or playing. |
 | **Loop forever** | Checkbox. Disabled while playing. |
 | **Mixer** | A volume slider (0–100) and a mute toggle button for each of bass and drums. The mute buttons use `aria-pressed`. |
-| **Play / Stop** | One large button. It shows Stop while playing. Otherwise it shows Play, or "Loading…" and disabled while a play request is in progress. Play is also disabled until a tune is selected, and while the tune can't play (`blocked`), with the reason below the button. |
+| **Play / Stop** | One button, centered below the other controls. It shows Stop (a square) while playing. Otherwise it shows Play (a triangle), or a turning arc named "Loading…" and disabled while a play request is in progress. Play is also disabled until a tune is selected, and while the tune can't play (`blocked`), with the reason below the button. |
 
 Every input has an accessible label (`aria-label` or a `<label>`), which the tests also use to find the controls.
 
@@ -68,9 +68,20 @@ The footer holds a small "Third-party notices" link (`components/ThirdPartyNotic
 
 Next to it, after a small music note character, ♪ (hidden from screen readers), a "Source" link opens the app's GitHub repository in a new tab. Its accessible name says that it opens a new tab.
 
+## Icons
+
+The buttons show an icon from Google's [Material Symbols](https://fonts.google.com/icons) (outlined) instead of text. The footer links stay as text.
+
+- The icons come from the npm package `@material-symbols/svg-400`, a runtime dependency, and are used exactly as provided. `components/icons.ts` imports the SVG files as text (`?raw`), so only the icons in that list are in the bundle. CSS sets their size and gives them the button's text color.
+- **`IconButton`** draws a button with an icon. Its `label` is the button's name for screen readers (`aria-label`), and a tooltip shown on hover and on keyboard focus. Esc hides the tooltip. Touch screens don't show it.
+- A mute button shows a speaker, crossed out while muted. Its name doesn't change; `aria-pressed` gives the state.
+- The loading icon turns only if the visitor hasn't asked for reduced motion.
+- **To add an icon**, import its file in `icons.ts` and add it to `ICONS`.
+- **License:** Apache 2.0. The package is listed with its license text in the [third-party notices](third-party-notices.md), and credited in `THIRD_PARTY_LICENSES.md`.
+
 ## Styling (`App.css`)
 
-The page is styled with CSS only; it uses no images or icon files. The look is Art Deco, in a light palette called Ivory & Ink, like a printed 1930s club program.
+The page is styled with CSS only; its only images are the [icons on the buttons](#icons), which come from npm. The look is Art Deco, in a light palette called Ivory & Ink, like a printed 1930s club program.
 
 - **Palette:** CSS variables on `:root`, and every color in `App.css` comes from one of them:
 
@@ -80,22 +91,22 @@ The page is styled with CSS only; it uses no images or icon files. The look is A
   | `--panel`, `--edge` | `#ebe0c6`, `#8c7a55` | The panel (controls and chord chart) and modal; borders of inputs and buttons |
   | `--text`, `--muted` | ink `#1a1a1a`, `#6b5e48` | Text and form values; tagline, status line, footer links |
   | `--accent`, `--accent-light`, `--accent-dark` | antique gold `#7a5719`, `#84601e`, `#5a4012` | Labels, sliders, focus outlines, rules and diamonds; the metallic gradient (`--metal`) of the title and Play |
-  | `--on-accent` | ivory | Text on Play and on a mute button that is on |
+  | `--on-accent` | ivory | The icon on Play and on a mute button that is on |
   | `--stop`, `--stop-light`, `--on-stop` | lacquer red `#9e2a2b`, `#a8393a`, ivory | Stop and mute-on buttons and their text; error borders |
   | `--beat-highlight` | light gold `#bea981` | The beat being played in the chord chart |
   | `--error-text`, `--error-bg` | | Error messages |
   | `--shadow`, `--modal-shadow`, `--backdrop` | | Panel and modal shadows; the dimmed backdrop behind the modal |
 
   `color-scheme: light` makes built-in controls such as the checkbox and scrollbars match.
-- **Contrast:** every text color meets WCAG AA against its background: 4.5:1 for labels and button text, including the lightest part of the Play and Stop gradients, and 3:1 for the large title and the borders of inputs and buttons. `style.test.ts` checks each pair. The top of the gold gradient (`--accent-light`) is dark enough that the Play text also meets AA when simulated with deuteranopia (4.66:1), and with the other types `npm run a11y` checks.
+- **Contrast:** every text color meets WCAG AA against its background: 4.5:1 for labels and icons, including the lightest part of the Play and Stop gradients, and 3:1 for the large title and the borders of inputs and buttons. `style.test.ts` checks each pair. The top of the gold gradient (`--accent-light`) is dark enough that the Play icon also meets AA when simulated with deuteranopia (4.66:1), and with the other types `npm run a11y` checks.
 - **Type:**
   - The title is Fascinate Inline in metallic gradient type, between two double rules with a small diamond on each.
-  - Labels, the mixer legend, the checkbox label, the status line, the tagline, Play/Stop, the mute buttons and the modal headings use Poiret One (`--deco-font`), a 1920s geometric font, in capitals with letter-spacing. Poiret One has only one, thin weight, so it is set a little larger than body text (labels 0.95 rem, tagline 1.05 rem, Play/Stop 1.35 rem) and a hairline `-webkit-text-stroke` in the text color thickens its strokes.
+  - Labels, the mixer legend, the checkbox label, the status line, the tagline and the modal headings use Poiret One (`--deco-font`), a 1920s geometric font, in capitals with letter-spacing. Poiret One has only one, thin weight, so it is set a little larger than body text (labels 0.95 rem, tagline 1.05 rem) and a hairline `-webkit-text-stroke` in the text color thickens its strokes.
   - Form values use the system UI font, without the stroke. The rest of the page uses a serif stack (Iowan Old Style, Palatino, Georgia).
   - Both fonts are bundled from npm (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, imported in `main.tsx`), so the app makes no font requests to other sites and works offline. Each font is split by character set and the browser downloads only the parts a page uses (about 26 kB for the Latin parts of both). They're under the SIL Open Font License and appear in the third-party notices like any other bundled package.
 - **Art Deco details:** a faint sunburst of rays fans down from the top of the page (`body::before`, a repeating conic gradient that fades out). The panel has a double border in dark gold with a thin outer line. The panel, mixer, inputs, buttons, error box and modal have cut (beveled) corners, using CSS `corner-shape: bevel`; browsers without it show rounded corners. A short rule with a diamond (◆, a text character) sits above the footer link.
 - **Layout:** a centered column at most 34 rem wide. On screens narrower than 25 rem (400 px), the panel's side padding drops from 1.75 rem to 1 rem, to give the controls and chart more room. One panel (`.panel`) holds the controls, any error and, below them, the chord chart; the samples status line sits just below the panel. The controls are a vertical flex layout. Tune and Key, and Choruses and Loop, share rows. Each field starts at its natural width and shares out the rest; on a narrow phone, a field that doesn't fit wraps onto the line below (Key goes under Tune at 360 px), and a menu shrinks to the line rather than sticking out of the panel. The mixer is a two-column grid that both channels share (CSS subgrid), so the volume sliders are the same length and the mute buttons the same width.
-- **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop runs across the bottom. Narrower screens keep the single column.
+- **Wide screens** (at least 60 rem, 960 px at the default font size): the page widens to 56 rem and the controls become a horizontal box, a two-column grid. Tune and Key, Tempo, and Choruses and Loop are on the left; the mixer fills the right column; Play/Stop is centered below them. Narrower screens keep the single column.
 - **Chord chart:** inside the panel, below the controls, under a thin gold rule, on every screen size. VexFlow draws it in black on the panel color. It has four bars per line, or two when the panel is narrower than 480 px. Each bar is at least as wide as its slashes and chord symbols need; on a phone, if a line still doesn't fit, the chart is drawn smaller, down to 80%, and then scrolls sideways. The beat being played is filled light gold (`--beat-highlight`) behind its slash; the black slash and chord symbol stay readable on it.
 - **States:** gold focus outlines; disabled controls are dimmed with a not-allowed cursor. A mute button turns red when on. Play is filled with the gold gradient and darkens on hover; Stop has a red gradient; both shrink slightly when pressed. Errors appear in a red-bordered box below the panel.
 - **Server message:** a see-through veil in the panel color covers the panel, with an ivory box in a double gold border on it. The box sticks near the top of the screen while a tall panel scrolls.

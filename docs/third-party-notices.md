@@ -4,7 +4,7 @@ The app shows the license notices of the open-source packages it ships to the br
 
 ## Which packages are listed
 
-Only npm packages whose code ends up in the built JavaScript bundle are listed, including indirect dependencies such as `scheduler` (from `react-dom`) and `standardized-audio-context` (from `tone`), and the two font packages (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, SIL Open Font License), whose CSS and font files are bundled. Build tools and test libraries, such as Vite, Vitest and TypeScript, aren't shipped, so they aren't listed.
+Only npm packages whose code ends up in the built JavaScript bundle are listed, including indirect dependencies such as `scheduler` (from `react-dom`) and `standardized-audio-context` (from `tone`), and the two font packages (`@fontsource/fascinate-inline` and `@fontsource/poiret-one`, SIL Open Font License), whose CSS and font files are bundled, and the icon package (`@material-symbols/svg-400`, Apache License 2.0). Build tools and test libraries, such as Vite, Vitest and TypeScript, aren't shipped, so they aren't listed.
 
 The list is built automatically, so it stays correct when dependencies are added, removed or updated. Nothing needs to be edited by hand.
 
@@ -61,7 +61,7 @@ The types of the file are in `frontend/src/thirdPartyNotices.ts`, which both the
 - `fetchThirdPartyNotices()` in `frontend/src/api.ts` downloads the file the first time the modal opens. While it loads, the modal says so. If it fails, the modal shows an error and tries again the next time it opens. After it loads, it isn't downloaded again.
 - Each package shows its name, version and license, and its license text in a preformatted block. If a package has no license file, the modal says so.
 - After the packages, an **Instrument samples** section (its own `<section>`, labelled by its heading) lists each sample library: its name, "By" its authors, its license, and the license text. It's left out if the file lists no sample libraries.
-- It's styled with CSS in `frontend/src/App.css`, using the app's color variables. The × is a text character, not an image.
+- It's styled with CSS in `frontend/src/App.css`, using the app's color variables. The × is one of the app's [icons](frontend-ui.md#icons).
 
 ## Tests
 

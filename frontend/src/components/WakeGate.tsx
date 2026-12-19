@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { WakeStatus } from '../serverWake'
+import IconButton from './IconButton'
 
 export interface WakeGateProps {
   status: WakeStatus
@@ -72,9 +73,7 @@ export default function WakeGate({ status, onRetry, children }: WakeGateProps) {
             </p>
           )}
           {status === 'failed' && (
-            <button type="button" className="wake-retry" onClick={onRetry}>
-              Try again
-            </button>
+            <IconButton icon="retry" label="Try again" className="wake-retry" onClick={onRetry} />
           )}
         </div>
       </div>

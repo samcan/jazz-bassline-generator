@@ -192,11 +192,58 @@ button:disabled {
 }
 
 .mute {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--edge);
+}
+
+/* Material Symbols icons, in the button's text color. */
+.icon-button {
+  position: relative;
+}
+
+.icon svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+.transport .icon svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The button's name, below it. Touch screens have no hover, where it would stay after a tap. */
+.tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  z-index: 4;
+  padding: 0.25rem 0.5rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: normal;
+  text-transform: none;
+  -webkit-text-stroke: 0;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 4px;
+}
+
+.icon-button:focus-visible > .tooltip {
+  display: block;
+}
+
+@media (hover: hover) {
+  .icon-button:hover > .tooltip {
+    display: block;
+  }
 }
 
 .mute.on {
@@ -205,13 +252,11 @@ button:disabled {
   border-color: var(--stop);
 }
 
+/* Play and Stop are centered below the controls. */
 .transport {
-  padding: 0.85rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border: none;
+  align-self: center;
+  width: 9rem;
+  padding: 0.5rem;
   transition:
     transform 0.08s ease,
     background 0.15s ease;
@@ -311,10 +356,7 @@ button:disabled {
 }
 
 .notices-close {
-  width: 2.25rem;
-  height: 2.25rem;
-  font-size: 1.5rem;
-  line-height: 1;
+  padding: 0.3rem;
   color: var(--muted);
   background: transparent;
   border: 1px solid transparent;
@@ -512,7 +554,9 @@ button:disabled {
   margin-bottom: 0.75rem;
 }
 
+/* Its buttons' tooltips may stick out. */
 .name-dialog {
+  overflow: visible;
   width: min(26rem, calc(100vw - 2rem));
   padding: 1.5rem;
   color: var(--text);
@@ -587,11 +631,7 @@ button:disabled {
 }
 
 .chart-button {
-  padding: 0.4rem 0.75rem;
-  font-family: var(--deco-font);
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  padding: 0.25rem 0.75rem;
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--edge);
@@ -693,18 +733,7 @@ button:disabled {
  * text color thickens it slightly, and sizes and letter-spacing are set for
  * reading rather than display.
  */
-:is(
-  .tagline,
-  .field,
-  .mixer legend,
-  .check,
-  .sound-status,
-  .transport,
-  .mute,
-  .chart-button,
-  .notices-head h2,
-  .notices-group > h3
-) {
+:is(.tagline, .field, .mixer legend, .check, .sound-status, .notices-head h2, .notices-group > h3) {
   -webkit-text-stroke: 0.35px currentColor;
 }
 
@@ -826,13 +855,6 @@ button {
   border-radius: 8px;
 }
 
-.transport {
-  font-family: var(--deco-font);
-  font-weight: normal;
-  font-size: 1.35rem;
-  letter-spacing: 0.22em;
-}
-
 .play {
   background: var(--metal);
   border: 1px solid var(--accent-dark);
@@ -846,13 +868,6 @@ button {
   color: var(--on-stop);
   background: linear-gradient(180deg, var(--stop-light), var(--stop) 45%);
   border: 1px solid var(--stop);
-}
-
-.mute {
-  font-family: var(--deco-font);
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .error {
@@ -896,7 +911,7 @@ button {
 /*
  * Wide screens: the page widens and the controls panel lays out horizontally,
  * with the tune, key, tempo and choruses on the left, the mixer on the right,
- * and Play/Stop across the bottom. Narrower screens keep the single column.
+ * and Play/Stop centered below them. Narrower screens keep the single column.
  */
 @media (min-width: 60rem) {
   .app {
@@ -919,6 +934,7 @@ button {
 
   .controls > .transport {
     grid-column: 1 / -1;
+    justify-self: center;
   }
 
   .controls > .play-blocked {
@@ -987,12 +1003,7 @@ button {
 
 .wake-retry {
   margin-top: 1.1rem;
-  padding: 0.6rem 1.4rem;
-  font-family: var(--deco-font);
-  font-size: 1.1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  -webkit-text-stroke: 0.35px currentColor;
+  padding: 0.4rem 1.4rem;
   color: var(--on-accent);
   background: var(--metal);
   border: 1px solid var(--accent-dark);
@@ -1002,8 +1013,12 @@ button {
   background: var(--accent-dark);
 }
 
-/* The diamonds light up in turn, unless the visitor prefers less motion. */
+/* The diamonds light up in turn and the loading icon turns, unless the visitor prefers less motion. */
 @media (prefers-reduced-motion: no-preference) {
+  .icon-loading svg {
+    animation: turn 1s linear infinite;
+  }
+
   .wake-progress span {
     animation: wake-pulse 1.8s ease-in-out infinite;
   }
@@ -1014,6 +1029,12 @@ button {
 
   .wake-progress span:nth-child(3) {
     animation-delay: 0.6s;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
   }
 }
 

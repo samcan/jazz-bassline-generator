@@ -1,5 +1,6 @@
 import type { Preset } from '../api'
 import { KEYS } from '../audio/schedule'
+import IconButton from './IconButton'
 
 export interface ControlsState {
   presetId: string
@@ -148,14 +149,13 @@ export default function Controls({
               onChange={(e) => onChange({ bassVolume: Number(e.target.value) })}
             />
           </label>
-          <button
-            type="button"
+          <IconButton
+            icon={state.bassMuted ? 'muted' : 'unmuted'}
+            label="Mute bass"
             className={state.bassMuted ? 'mute on' : 'mute'}
             aria-pressed={state.bassMuted}
             onClick={() => onChange({ bassMuted: !state.bassMuted })}
-          >
-            Mute bass
-          </button>
+          />
         </div>
         <div className="channel">
           <label className="field">
@@ -169,31 +169,27 @@ export default function Controls({
               onChange={(e) => onChange({ drumVolume: Number(e.target.value) })}
             />
           </label>
-          <button
-            type="button"
+          <IconButton
+            icon={state.drumsMuted ? 'muted' : 'unmuted'}
+            label="Mute drums"
             className={state.drumsMuted ? 'mute on' : 'mute'}
             aria-pressed={state.drumsMuted}
             onClick={() => onChange({ drumsMuted: !state.drumsMuted })}
-          >
-            Mute drums
-          </button>
+          />
         </div>
       </fieldset>
 
       {playing ? (
-        <button type="button" className="transport stop" onClick={onStop}>
-          Stop
-        </button>
+        <IconButton icon="stop" label="Stop" className="transport stop" onClick={onStop} />
       ) : (
-        <button
-          type="button"
+        <IconButton
+          icon={loading ? 'loading' : 'play'}
+          label={loading ? 'Loading…' : 'Play'}
           className="transport play"
           onClick={onPlay}
           disabled={loading || !state.presetId || Boolean(blocked)}
           aria-describedby={blocked ? 'play-blocked' : undefined}
-        >
-          {loading ? 'Loading…' : 'Play'}
-        </button>
+        />
       )}
       {blocked && (
         <p id="play-blocked" className="play-blocked">

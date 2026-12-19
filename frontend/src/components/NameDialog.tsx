@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_NAME_LENGTH } from '../tune/storage'
+import IconButton from './IconButton'
 
 export interface NameDialogProps {
   title: string
@@ -53,12 +54,8 @@ export default function NameDialog({ title, initial, onSubmit, onClose }: NameDi
           {problem}
         </p>
         <div className="name-buttons">
-          <button type="button" className="chart-button" onClick={() => dialog.current?.close()}>
-            Cancel
-          </button>
-          <button type="submit" className="chart-button primary">
-            Save
-          </button>
+          <IconButton icon="close" label="Cancel" className="chart-button" onClick={() => dialog.current?.close()} />
+          <IconButton type="submit" icon="done" label="Save" className="chart-button primary" />
         </div>
       </form>
     </dialog>

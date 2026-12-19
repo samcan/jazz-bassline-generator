@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/fascinate-inline": "^5.3.1",
     "@fontsource/poiret-one": "^5.3.1",
+    "@material-symbols/svg-400": "^0.51.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tone": "^15.1.22",

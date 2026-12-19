@@ -275,6 +275,9 @@ describe('vite build', () => {
     expect(react?.license).toBe('MIT')
     expect(react?.licenseText).toMatch(/Permission is hereby granted/)
     expect(notices.samples.map((s) => s.folder)).toEqual(['drums', 'bass'])
+    const icons = notices.packages.find((p) => p.name === '@material-symbols/svg-400')
+    expect(icons?.license).toBe('Apache-2.0')
+    expect(icons?.licenseText).toMatch(/Apache License\s+Version 2\.0/)
     for (const font of ['@fontsource/fascinate-inline', '@fontsource/poiret-one']) {
       const notice = notices.packages.find((p) => p.name === font)
       expect(notice?.license, font).toBe('OFL-1.1')
