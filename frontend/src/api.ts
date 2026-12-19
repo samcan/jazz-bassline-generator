@@ -15,6 +15,15 @@ export interface NoteEvent {
   duration_beats: number
 }
 
+/** A type of chord the API knows, such as m7. */
+export interface ChordType {
+  quality: string
+  /** What can follow the root in a chord symbol; "" for a plain major triad. */
+  suffixes: string[]
+  /** Semitones above the root, 0-11. */
+  notes: number[]
+}
+
 export interface Bassline {
   preset_id: string
   key: string
@@ -26,7 +35,8 @@ export interface Bassline {
 }
 
 export interface ChartChord {
-  symbol: string
+  /** null for a blank: the chord before it carries on. */
+  symbol: string | null
   beats: number
 }
 
@@ -44,6 +54,8 @@ export interface Chart {
 
 export interface BasslineRequest {
   presetId: string
+  /** The chords of a custom tune, played instead of a preset. */
+  bars?: ChartChord[][]
   key: string
   choruses: number
   seed?: number
@@ -86,9 +98,13 @@ export async function fetchPresets(): Promise<Preset[]> {
   return handle<Preset[]>(await fetch('/api/presets'))
 }
 
+export async function fetchChordTypes(): Promise<ChordType[]> {
+  return handle<ChordType[]>(await fetch('/api/chord-types'))
+}
+
 export async function fetchBassline(req: BasslineRequest): Promise<Bassline> {
   const body: Record<string, unknown> = {
-    preset_id: req.presetId,
+    ...(req.bars ? { bars: req.bars } : { preset_id: req.presetId }),
     key: req.key,
     choruses: req.choruses,
   }

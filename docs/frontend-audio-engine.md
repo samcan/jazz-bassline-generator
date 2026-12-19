@@ -46,7 +46,7 @@ The defaults are bass 0.8 and drums 0.6. Settings made before the first play are
 ## Playback
 
 ```ts
-await engine.play({ presetId, key, tempo, choruses, loop, onEnd?, onError?, onPosition?, sendFirst? })
+await engine.play({ presetId, bars?, key, tempo, choruses, loop, onEnd?, onError?, onPosition?, sendFirst? })
 ```
 
 1. Stops anything already playing.

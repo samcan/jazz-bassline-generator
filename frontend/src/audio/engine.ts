@@ -1,6 +1,6 @@
 // Tone.js playback: sampled (or synthesized fallback) walking bass + swing drums.
 import * as Tone from 'tone'
-import { fetchBassline, type Bassline, type BasslineRequest } from '../api'
+import { fetchBassline, type Bassline, type BasslineRequest, type ChartChord } from '../api'
 import {
   COUNT_IN_BARS,
   countInPattern,
@@ -27,6 +27,8 @@ import type { SampleFormat } from './samples'
 
 export interface PlayOptions {
   presetId: string
+  /** The chords of a custom tune, played instead of the preset. */
+  bars?: ChartChord[][]
   key: string
   tempo: number
   choruses: number
@@ -168,7 +170,7 @@ export class AudioEngine {
           this.chorusParts.delete(chorusIndex - 1)
           this.parts = this.parts.filter((p) => p !== old)
         }
-        this.fetcher({ presetId: opts.presetId, key: opts.key, choruses: 1 })
+        this.fetcher({ presetId: opts.presetId, bars: opts.bars, key: opts.key, choruses: 1 })
           .then((next) => {
             if (token !== this.token) return
             this.scheduleChorus(next, chorusIndex + 1)
@@ -192,6 +194,7 @@ export class AudioEngine {
     const fetchFirst = () =>
       this.fetcher({
         presetId: opts.presetId,
+        bars: opts.bars,
         key: opts.key,
         choruses: opts.loop ? 1 : opts.choruses,
       })
