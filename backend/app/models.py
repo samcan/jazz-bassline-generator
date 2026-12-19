@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field, field_validator
 from .theory import note_to_pc
 
 
+class Health(BaseModel):
+    status: str = "ok"
+
+
 class PresetInfo(BaseModel):
     id: str
     name: str

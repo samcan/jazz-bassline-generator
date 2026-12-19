@@ -11,6 +11,13 @@ def post(**body):
     return client.post("/api/bassline", json=payload)
 
 
+def test_health():
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+    assert r.headers["cache-control"] == "no-store"
+
+
 def test_list_presets():
     r = client.get("/api/presets")
     assert r.status_code == 200
