@@ -51,13 +51,14 @@ JAZZ_BLUES = Preset(
     ),
 )
 
+# From "Jazz Theory" by Dr. Keith Kelly, Eric Rasmussen and Adam Roberts.
 _RHYTHM_A1 = (
-    "Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
-    "Fm7 Bb7", "Eb7 Edim7", "Bb6 G7", "Cm7 F7",
+    "Bb6 Gm7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+    "Bb6 Bb7", "Eb6 Ebm6", "Dm7 Gm7", "Cm7 F7",
 )
 _RHYTHM_A2 = (
-    "Bb6 G7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
-    "Fm7 Bb7", "Eb7 Edim7", "Cm7 F7", "Bb6",
+    "Bb6 Gm7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+    "Bb6 Bb7", "Eb6 Ebm6", "Dm7 Gm7", "Bb6",
 )
 _RHYTHM_B = (
     "D7", "D7", "G7", "G7",

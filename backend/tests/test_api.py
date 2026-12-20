@@ -214,7 +214,7 @@ def test_chart_rhythm_changes_in_d():
     assert [s["start_bar"] for s in data["sections"]] == [0, 8, 16, 24]
     assert data["bars"][0] == [
         {"symbol": "D6", "beats": 2},
-        {"symbol": "B7", "beats": 2},
+        {"symbol": "Bm7", "beats": 2},
     ]
     assert data["bars"][16] == [{"symbol": "F#7", "beats": 4}]
 

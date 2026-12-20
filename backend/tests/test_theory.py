@@ -207,7 +207,7 @@ def test_chord_validation():
     [
         ("D7", "Bb", "D", "F#7"),  # rhythm-changes bridge in D
         ("Bb7", "F", "Db", "Gb7"),  # blues IV7 in Db
-        ("Edim7", "Bb", "G", "C#dim7"),  # rhythm changes #IVdim7 in G
+        ("Edim7", "Bb", "G", "C#dim7"),  # #IVdim7 in G
         ("Bdim7", "F", "C", "F#dim7"),  # blues #IVdim7 in C
         ("Eb7", "Bb", "E", "A7"),
         ("Edim7", "Bb", "E", "A#dim7"),
