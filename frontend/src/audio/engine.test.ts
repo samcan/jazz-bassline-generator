@@ -4,6 +4,7 @@ import * as ToneMock from '../test/toneMock'
 import { AudioEngine } from './engine'
 import { chooseFormat } from './format'
 import { ROOM_REVERB } from './instruments'
+import { CHORUS_FILLS, ENDINGS, GROOVE, scheduleDrums, type DrumBar, type DrumHit } from './schedule'
 
 vi.mock('tone', () => import('../test/toneMock'))
 vi.mock('./format', () => ({ chooseFormat: vi.fn(async () => ({ format: 'mp3' })) }))
@@ -49,9 +50,9 @@ describe('AudioEngine.play (fixed choruses)', () => {
 
     const [countIn, drums, bass] = Part.instances
     expect(countIn.events).toHaveLength(4)
-    expect(drums.loop).toBe(true)
-    expect(drums.start).toHaveBeenCalledWith('1:0:0')
-    expect(drums.stop).toHaveBeenCalledWith('25:0:0')
+    expect(drums.start).toHaveBeenCalledWith(0)
+    expect((drums.events[0] as DrumHit).time).toBe('1:0:0')
+    expect((drums.events.at(-1) as DrumHit).time).toBe('24:3:0')
     expect(bass.events).toHaveLength(96)
     expect((bass.events[0] as { time: string }).time).toBe('1:0:0')
     expect((bass.events[95] as { time: string }).time).toBe('24:3:0')
@@ -92,6 +93,96 @@ describe('AudioEngine.play (fixed choruses)', () => {
   })
 })
 
+describe('AudioEngine drum flourishes', () => {
+  /** Which of `bars` a part plays in a chorus's last bar: its index, or -1. */
+  const lastBar = (part: ToneMock.Part, bars: readonly DrumBar[], chorus: number, formBars = 12) => {
+    const bar = 1 + (chorus + 1) * formBars - 1
+    const played = (part.events as DrumHit[]).filter((h) => h.time.startsWith(`${bar}:`))
+    return bars.findIndex((b) => JSON.stringify(scheduleDrums(b, 1, 0, bar)) === JSON.stringify(played))
+  }
+  const customBars = (n: number) => Array(n).fill([{ symbol: 'F7', beats: 4 }])
+  const shortFetcher = (n: number) => vi.fn(async (req: BasslineRequest) => bassline(n, req.choruses))
+
+  it('plays a fill at the end of every chorus but the last, which gets an ending', async () => {
+    await new AudioEngine(makeFetcher()).play({ ...baseOpts, choruses: 20 })
+    const drums = Part.instances[1]
+    const fills = Array.from({ length: 19 }, (_, c) => lastBar(drums, CHORUS_FILLS, c))
+    expect(fills).not.toContain(-1)
+    for (let i = 1; i < fills.length; i++) expect(fills[i]).not.toBe(fills[i - 1])
+    expect(lastBar(drums, CHORUS_FILLS, 19)).toBe(-1)
+    expect(lastBar(drums, ENDINGS, 19)).not.toBe(-1)
+    const crashes = (drums.events as DrumHit[]).filter((h) => h.drum === 'crash')
+    expect(crashes.map((h) => h.time)).toEqual(['240:3:0']) // beat 4 of the last bar
+  })
+
+  it('plays only the ending when there is one chorus', async () => {
+    await new AudioEngine(makeFetcher(), () => 0).play({ ...baseOpts, choruses: 1 })
+    const groove = scheduleDrums(ENDINGS[0], 12, 0)
+    expect(Part.instances[1].events).toEqual(groove)
+  })
+
+  it('changes the ending from one play to the next', async () => {
+    const engine = new AudioEngine(makeFetcher(), () => 0)
+    await engine.play({ ...baseOpts, choruses: 1 })
+    await engine.play({ ...baseOpts, choruses: 1 })
+    expect(lastBar(Part.instances[1], ENDINGS, 0)).toBe(0)
+    expect(lastBar(Part.instances[4], ENDINGS, 0)).toBe(1)
+  })
+
+  it('gives a tune shorter than 4 bars only the ending', async () => {
+    await new AudioEngine(shortFetcher(3)).play({ ...baseOpts, presetId: 'custom', bars: customBars(3), choruses: 3 })
+    const drums = Part.instances[1]
+    expect([0, 1].map((c) => lastBar(drums, [GROOVE], c, 3))).toEqual([0, 0])
+    expect(lastBar(drums, ENDINGS, 2, 3)).not.toBe(-1)
+  })
+
+  it('fills a 4-bar tune', async () => {
+    await new AudioEngine(shortFetcher(4)).play({ ...baseOpts, presetId: 'custom', bars: customBars(4) })
+    expect(lastBar(Part.instances[1], CHORUS_FILLS, 0, 4)).not.toBe(-1)
+  })
+
+  it('loops with a fill in every chorus and never an ending, without waiting for the notes', async () => {
+    const fetcher = makeFetcher()
+    await new AudioEngine(fetcher).play({ ...baseOpts, loop: true })
+    const [next, interval, start] = transport.scheduleRepeat.mock.calls[0]
+    expect([interval, start]).toEqual(['12m', '7:0:0'])
+    next(0)
+    next(0)
+    expect(fetcher).toHaveBeenCalledTimes(1) // no new notes were needed
+    const [, first, , second, third] = Part.instances
+    const fills = [first, second, third].map((part, c) => lastBar(part, CHORUS_FILLS, c))
+    expect(fills).not.toContain(-1)
+    expect(fills[1]).not.toBe(fills[0])
+    expect(fills[2]).not.toBe(fills[1])
+    expect((third.events[0] as DrumHit).time).toBe('25:0:0')
+    expect([first, second, third].flatMap((p) => p.events as DrumHit[]).some((h) => h.drum === 'crash')).toBe(false)
+    // The first chorus is freed once the second one is playing.
+    expect(first.dispose).toHaveBeenCalled()
+    expect(second.dispose).not.toHaveBeenCalled()
+  })
+
+  it('loops a very short tune several choruses at a time, with no fills', async () => {
+    await new AudioEngine(shortFetcher(3)).play({ ...baseOpts, presetId: 'custom', bars: customBars(3), loop: true })
+    const [next, interval, start] = transport.scheduleRepeat.mock.calls[0]
+    expect([interval, start]).toEqual(['9m', '5:0:0'])
+    next(0)
+    const [, first, , second] = Part.instances
+    expect([0, 1, 2].map((c) => lastBar(first, [GROOVE], c, 3))).toEqual([0, 0, 0])
+    expect((second.events[0] as DrumHit).time).toBe('10:0:0')
+  })
+
+  it('schedules no more drums after stop', async () => {
+    const engine = new AudioEngine(makeFetcher())
+    await engine.play({ ...baseOpts, loop: true })
+    const drums = Part.instances[1]
+    engine.stop() // also in the middle of a fill: its hits are all in the part
+    expect(drums.dispose).toHaveBeenCalled()
+    const parts = Part.instances.length
+    transport.scheduleRepeat.mock.calls[0][0](0)
+    expect(Part.instances).toHaveLength(parts)
+  })
+})
+
 describe('AudioEngine.play (ending)', () => {
   it('asks for an ending of a custom tune too', async () => {
     const fetcher = makeFetcher()
@@ -108,7 +199,6 @@ describe('AudioEngine.play (loop forever)', () => {
     await engine.play({ ...baseOpts, loop: true })
 
     expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 1, ending: false })
-    expect(Part.instances[1].stop).not.toHaveBeenCalled() // drums keep looping
 
     const [prefetch, time] = transport.scheduleOnce.mock.calls[0]
     expect(time).toBe('7:0:0')

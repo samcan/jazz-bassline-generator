@@ -27,7 +27,8 @@ A web app that plays a walking bassline with swing drums, for practicing jazz im
 - A fixed number of choruses (1–16), or loop forever with a new line every chorus
 - A mixer with bass and drum volume and mute
 - A one-bar hi-hat count-in
-- Sampled bass, ride, hi-hat and kick (CC0), falling back to synthesized sounds per instrument if the samples can't load
+- A drum fill at the end of each chorus, and a final flourish when the tune ends
+- Sampled bass and drums (CC0), falling back to synthesized sounds per instrument if the samples can't load
 - A lead-sheet chord chart drawn with VexFlow:
   - rhythm slashes, with chord symbols spelled for the chosen key (F#7 in D, Gb7 in Db)
   - treble clef and key signature on every line, four bars per line (two on narrow screens)

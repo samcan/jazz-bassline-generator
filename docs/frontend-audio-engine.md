@@ -5,10 +5,10 @@
 ## Construction
 
 ```ts
-new AudioEngine(fetcher = fetchBassline)
+new AudioEngine(fetcher = fetchBassline, random = Math.random)
 ```
 
-The fetcher can be replaced, which is how the tests supply basslines without a server.
+The fetcher can be replaced, which is how the tests supply basslines without a server. `random` picks the drum fills and endings.
 
 ## Sound
 
@@ -55,12 +55,18 @@ await engine.play({ presetId, bars?, key, tempo, choruses, loop, onEnd?, onError
 4. Sets up the transport: tempo and position 0. The drums' swing is [written into their times](frontend-schedule.md#drums).
 5. Schedules three kinds of `Tone.Part`, using the [scheduling helpers](frontend-schedule.md):
    - the count-in hi-hat clicks, in bar 0;
-   - the one-bar drum pattern, looping from bar 1;
+   - the drums, from bar 1: the groove, with a [flourish](#drum-flourishes) in each chorus's last bar;
    - the bass notes, from bar 1.
 6. Ends, depending on the mode:
-   - **Fixed choruses:** the drums stop at the end time, and a one-off transport event then calls `stop()` and `onEnd()`.
-   - **Loop forever:** the engine schedules a prefetch (below).
+   - **Fixed choruses:** a one-off transport event at the end time calls `stop()` and `onEnd()`.
+   - **Loop forever:** the engine schedules the next drums and a prefetch (below).
 7. Starts the transport 0.1 s from now, which gives the audio thread time to prepare, and sets `playing` to true.
+
+### Drum flourishes
+
+Each chorus's last bar is one of the [six fills](frontend-schedule.md#flourishes), picked at random but never the same one twice in a row. With fixed choruses, the final chorus ends with one of the three endings instead, whose crash and kick land on beat 4 with the bass's last root. Playback still ends at the end of that bar, but the crash rings on, because `stop()` doesn't cut off hits already played. Loop forever never plays an ending. Tunes shorter than 4 bars get no chorus fills.
+
+In loop mode, the drums of the next chorus (or batch of choruses, below) are scheduled halfway through the current one by a repeating transport event (`loopDrums`), and the previous chorus's are disposed. This is separate from fetching the notes, so the drums carry on if the server is slow.
 
 ### Loop mode
 
