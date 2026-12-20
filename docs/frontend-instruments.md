@@ -17,7 +17,7 @@ Pure data and helpers, with no Tone.js, describing the files in `frontend/public
 | `SampleFormat`, `SAMPLE_FORMATS` | `'mp3' \| 'ogg'`: every sample exists in both encodings |
 | `bassSampleUrls(format, take)` | `Tone.Sampler` url map for one take: sounding note → file, e.g. `Eb1` → `bass/rr1/Eb2.mp3` |
 | `DRUM_TAKES` | `[1, 2, 3, 4]`: the recordings of each hit |
-| `DRUM_SAMPLES`, `DRUM_NOTES` | Each drum's file within its take's folder, without the extension, and the sampler note it's mapped to (ride `C4`, ride skip `D4`, hi-hat `E4`, kick `F4`) |
+| `DRUM_SAMPLES`, `DRUM_NOTES` | Each drum's file within its take's folder, without the extension, and the sampler note it's mapped to (ride `C4`, ride skip `D4`, hi-hat `E4`, kick `F4`, accented kick `G4`, snare `A4`, high tom `B4`, low tom `C5`, crash `D5`) |
 | `drumSampleUrls(format, take)` | `Tone.Sampler` url map for one take of the kit, e.g. `C4` → `drums/rr1/ride.mp3` |
 | `FORMAT_PROBE`, `PROBE_ONSET_MS` | The file decoded to check MP3 timing (`drums/rr1/hihat`), and where its attack should be (2 ms) |
 
@@ -58,7 +58,7 @@ If any of the samplers fails, the others are disposed and the promise rejects, s
 - **Takes:** `takePicker()` picks one at random for each hit, never the same one twice in a row. Each drum, and the ride's skip note, has its own picker. The random source can be replaced, which is how the tests check it.
 
 - **Ride:** a real ride is one cymbal, so each new stroke first releases any ride sample still ringing, in every take's sampler. It fades over `RIDE_CHOKE_RELEASE` (1.0 s) instead of stacking up into a wash. Skip notes (`skip: true`) use the softer `ride-skip` sample.
-- **Hi-hat and kick** are one-shots at their velocity.
+- **All the other drums** are one-shots at their velocity. The crash rings on for up to 8 s, even after playback stops.
 
 ### Synth fallbacks
 
@@ -70,6 +70,10 @@ If any of the samplers fails, the others are disposed and the promise rejects, s
 | Ride | `MetalSynth` | 330 Hz, short decay, at −22 dB |
 | Hi-hat | `NoiseSynth` | White noise through a high-pass filter, very short decay, at −18 dB |
 | Kick | `MembraneSynth` | Pitched at C1 with a fast pitch drop, at −23 dB, to balance the kick's velocity, which is set for the soft samples |
+| Accented kick | `MembraneSynth` | Like the kick, with a longer decay, at −14 dB |
+| High and low tom | `MembraneSynth` | One synth at A2 and D2, with a smaller pitch drop, at −16 dB |
+| Snare | `NoiseSynth` | White noise through a band-pass filter, short decay, at −14 dB |
+| Crash | `NoiseSynth` | White noise through a high-pass filter, 2.5 s decay, at −20 dB |
 
 ### Room reverb
 

@@ -3,11 +3,12 @@ import * as Tone from 'tone'
 import { fetchBassline, type Bassline, type BasslineRequest, type ChartChord } from '../api'
 import {
   COUNT_IN_BARS,
+  GROOVE,
   countInPattern,
-  drumPattern,
   endTime,
   loopBatch,
   prefetchTime,
+  scheduleDrums,
   scheduleNotes,
   transportTime,
   type DrumHit,
@@ -62,8 +63,6 @@ export interface SoundStatus {
   formatReason?: string
   errors: string[]
 }
-
-const SWING = 0.6
 
 interface Nodes {
   bassVolume: Tone.Volume
@@ -212,8 +211,6 @@ export class AudioEngine {
 
     const transport = Tone.getTransport()
     transport.bpm.value = opts.tempo
-    transport.swing = SWING
-    transport.swingSubdivision = '8n'
     transport.position = 0
     const formBars = first.form_bars
 
@@ -221,7 +218,7 @@ export class AudioEngine {
     countIn.start(0)
     this.parts.push(countIn)
 
-    const drums = new Tone.Part<DrumHit>((time, hit) => this.triggerDrum(time, hit), drumPattern())
+    const drums = new Tone.Part<DrumHit>((time, hit) => this.triggerDrum(time, hit), scheduleDrums(GROOVE, 1, 0, 0))
     drums.loop = true
     drums.loopEnd = '1m'
     drums.start(transportTime(COUNT_IN_BARS, 0))

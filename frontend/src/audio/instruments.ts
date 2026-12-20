@@ -148,6 +148,11 @@ export async function loadSampledDrums(
     rideSkip: picker(),
     hat: picker(),
     kick: picker(),
+    kickAccent: picker(),
+    snare: picker(),
+    highTom: picker(),
+    lowTom: picker(),
+    crash: picker(),
   }
   const rideNotes = [DRUM_NOTES.ride, DRUM_NOTES.rideSkip]
   return {
@@ -206,18 +211,52 @@ export function createSynthDrums(output: Tone.InputNode): DrumKit {
   }).connect(output)
   kick.volume.value = -23 // low, because drumPattern's kick velocity is set for the soft samples
 
+  // The flourishes' drums, louder than the groove's.
+  const kickAccent = new Tone.MembraneSynth({
+    pitchDecay: 0.03,
+    octaves: 4,
+    envelope: { attack: 0.001, decay: 0.35, sustain: 0 },
+  }).connect(output)
+  kickAccent.volume.value = -14
+
+  const toms = new Tone.MembraneSynth({
+    pitchDecay: 0.04,
+    octaves: 1.5,
+    envelope: { attack: 0.001, decay: 0.3, sustain: 0 },
+  }).connect(output)
+  toms.volume.value = -16
+
+  const snareFilter = new Tone.Filter(1800, 'bandpass').connect(output)
+  const snare = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 0.14, sustain: 0 },
+  }).connect(snareFilter)
+  snare.volume.value = -14
+
+  const crashFilter = new Tone.Filter(4000, 'highpass').connect(output)
+  const crash = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 2.5, sustain: 0 },
+  }).connect(crashFilter)
+  crash.volume.value = -20
+
+  const play: Record<Drum, (time: number, velocity: number) => void> = {
+    ride: (time, velocity) => ride.triggerAttackRelease(330, '8n', time, velocity),
+    hat: (time, velocity) => hat.triggerAttackRelease('32n', time, velocity),
+    kick: (time, velocity) => kick.triggerAttackRelease('C1', '8n', time, velocity),
+    kickAccent: (time, velocity) => kickAccent.triggerAttackRelease('C1', '8n', time, velocity),
+    snare: (time, velocity) => snare.triggerAttackRelease('16n', time, velocity),
+    highTom: (time, velocity) => toms.triggerAttackRelease('A2', '8n', time, velocity),
+    lowTom: (time, velocity) => toms.triggerAttackRelease('D2', '8n', time, velocity),
+    crash: (time, velocity) => crash.triggerAttackRelease(2.5, time, velocity),
+  }
+  const nodes = [ride, hat, hatFilter, kick, kickAccent, toms, snare, snareFilter, crash, crashFilter]
+
   return {
     kind: 'synth',
-    hit: (drum, time, velocity) => {
-      if (drum === 'ride') ride.triggerAttackRelease(330, '8n', time, velocity)
-      else if (drum === 'hat') hat.triggerAttackRelease('32n', time, velocity)
-      else kick.triggerAttackRelease('C1', '8n', time, velocity)
-    },
+    hit: (drum, time, velocity) => play[drum](time, velocity),
     dispose: () => {
-      ride.dispose()
-      hat.dispose()
-      hatFilter.dispose()
-      kick.dispose()
+      for (const node of nodes) node.dispose()
     },
   }
 }

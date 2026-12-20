@@ -63,8 +63,8 @@ The app picks each drum's take at random, but never the same one twice in a row.
 |---|---|---|
 | Ride fade when the next ride stroke starts | 1.0 s | `RIDE_CHOKE_RELEASE`, `frontend/src/audio/instruments.ts` |
 | Room reverb on the drum channel | `Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.3 })` | `ROOM_REVERB`, same file |
-| Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.7 | `drumPattern`, `frontend/src/audio/schedule.ts` |
-| Swing | 0.6 on eighth notes | `SWING`, `frontend/src/audio/engine.ts` |
+| Hit velocities (sampler gain) | ride 0.65 on 1 and 3, 0.75 on 2 and 4; skip 0.5; hi-hat 0.7; kick 0.7; the flourishes have [their own](frontend-schedule.md#flourishes) | `GROOVE`, `CHORUS_FILLS` and `ENDINGS`, `frontend/src/audio/schedule.ts` |
+| Swing | the skip note falls 0.7 of the way through the beat (the same as Tone.js's swing setting at 0.6) | `SWING_OFFSET`, `frontend/src/audio/schedule.ts` |
 
 The signal chain is: four drum samplers, one for each take (or the synth fallback) → reverb → drum volume and mute → speakers.
 

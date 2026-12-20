@@ -43,7 +43,7 @@ describe('AudioEngine.play (fixed choruses)', () => {
     expect(ToneMock.start).toHaveBeenCalled()
     expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 2, ending: true })
     expect(transport.bpm.value).toBe(180)
-    expect(transport.swing).toBeCloseTo(0.6)
+    expect(transport.swing).toBe(0) // the drums' swing is written into their times
     expect(transport.start).toHaveBeenCalled()
     expect(engine.playing).toBe(true)
 
