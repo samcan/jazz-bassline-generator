@@ -10,6 +10,7 @@ export const transport = {
   stop: vi.fn(),
   cancel: vi.fn(),
   scheduleOnce: vi.fn<(cb: (time: number) => void, time: string) => number>(() => 0),
+  scheduleRepeat: vi.fn<(cb: (time: number) => void, interval: string, start: string) => number>(() => 0),
 }
 
 export const draw = {
@@ -144,8 +145,6 @@ export class Filter extends Node {
 
 export class Part<T = unknown> {
   static instances: Part[] = []
-  loop = false
-  loopEnd: string | number = 0
   start = vi.fn()
   stop = vi.fn()
   dispose = vi.fn()
@@ -175,6 +174,7 @@ export function resetToneMock() {
   transport.stop.mockClear()
   transport.cancel.mockClear()
   transport.scheduleOnce.mockClear()
+  transport.scheduleRepeat.mockClear()
   start.mockClear()
   draw.schedule.mockClear()
   draw.cancel.mockClear()

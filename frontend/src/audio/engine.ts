@@ -2,15 +2,16 @@
 import * as Tone from 'tone'
 import { fetchBassline, type Bassline, type BasslineRequest, type ChartChord } from '../api'
 import {
-  COUNT_IN_BARS,
+  CHORUS_FILLS,
+  ENDINGS,
   GROOVE,
+  MIN_FILL_BARS,
   countInPattern,
   endTime,
   loopBatch,
   prefetchTime,
   scheduleDrums,
   scheduleNotes,
-  transportTime,
   type DrumHit,
   type ScheduledNote,
 } from './schedule'
@@ -20,6 +21,7 @@ import {
   createSynthDrums,
   loadSampledBass,
   loadSampledDrums,
+  takePicker,
   type BassVoice,
   type DrumKit,
   type InstrumentKind,
@@ -85,12 +87,17 @@ export class AudioEngine {
   private volumes: Record<Part, number> = { bass: 0.8, drums: 0.6 }
   private muted: Record<Part, boolean> = { bass: false, drums: false }
   private readonly fetcher: Fetcher
+  /** Never the same fill, or ending, twice in a row. */
+  private readonly nextFill: () => number
+  private readonly nextEnding: () => number
   private onPosition: ((pos: Position | null) => void) | undefined
 
   playing = false
 
-  constructor(fetcher: Fetcher = fetchBassline) {
+  constructor(fetcher: Fetcher = fetchBassline, random: () => number = Math.random) {
     this.fetcher = fetcher
+    this.nextFill = takePicker(CHORUS_FILLS.length, random)
+    this.nextEnding = takePicker(ENDINGS.length, random)
   }
 
   /**
@@ -159,6 +166,52 @@ export class AudioEngine {
     this.chorusParts.set(chorusOffset, part)
   }
 
+  /** Schedule `count` choruses of drums, each ending with a fill, or with an ending if it's chorus `final`. */
+  private addDrums(first: number, count: number, formBars: number, final?: number): Tone.Part {
+    const hits = Array.from({ length: count }, (_, i) => {
+      const chorus = first + i
+      const lastBar =
+        chorus === final
+          ? ENDINGS[this.nextEnding()]
+          : formBars < MIN_FILL_BARS
+            ? GROOVE
+            : CHORUS_FILLS[this.nextFill()]
+      return scheduleDrums(lastBar, formBars, chorus)
+    }).flat()
+    const part = new Tone.Part<DrumHit>((time, hit) => this.triggerDrum(time, hit), hits)
+    part.start(0)
+    this.parts.push(part)
+    return part
+  }
+
+  private removePart(part: Tone.Part) {
+    part.dispose()
+    this.parts = this.parts.filter((p) => p !== part)
+  }
+
+  /**
+   * In loop mode, halfway through each batch of choruses, schedule the drums of
+   * the next one. This doesn't wait for the notes, so the drums carry on if
+   * the server is slow.
+   */
+  private loopDrums(formBars: number, token: number) {
+    const batch = loopBatch(formBars)
+    let next = batch
+    let before: Tone.Part | null = null
+    let playing = this.addDrums(0, batch, formBars)
+    Tone.getTransport().scheduleRepeat(
+      () => {
+        if (token !== this.token) return
+        if (before) this.removePart(before)
+        before = playing
+        playing = this.addDrums(next, batch, formBars)
+        next += batch
+      },
+      `${formBars * batch}m`,
+      prefetchTime(0, formBars * batch),
+    )
+  }
+
   /**
    * In loop mode, fetch the choruses after batch `index` while it plays. A
    * batch is one chorus, or several if the tune is very short.
@@ -171,9 +224,8 @@ export class AudioEngine {
         // Free the batch before the one now playing.
         const old = this.chorusParts.get((index - 1) * batch)
         if (old) {
-          old.dispose()
+          this.removePart(old)
           this.chorusParts.delete((index - 1) * batch)
-          this.parts = this.parts.filter((p) => p !== old)
         }
         this.fetcher({ presetId: opts.presetId, bars: opts.bars, key: opts.key, choruses: batch })
           .then((next) => {
@@ -218,24 +270,23 @@ export class AudioEngine {
     countIn.start(0)
     this.parts.push(countIn)
 
-    const drums = new Tone.Part<DrumHit>((time, hit) => this.triggerDrum(time, hit), scheduleDrums(GROOVE, 1, 0, 0))
-    drums.loop = true
-    drums.loopEnd = '1m'
-    drums.start(transportTime(COUNT_IN_BARS, 0))
-    this.parts.push(drums)
+    if (opts.loop) this.loopDrums(formBars, token)
+    else this.addDrums(0, opts.choruses, formBars, opts.choruses - 1)
 
     this.scheduleChorus(first, 0)
 
     if (opts.loop) {
       this.schedulePrefetch(0, opts, formBars, token)
     } else {
-      const end = endTime(opts.choruses, formBars)
-      drums.stop(end)
-      transport.scheduleOnce(() => {
-        if (token !== this.token) return
-        this.stop()
-        opts.onEnd?.()
-      }, end)
+      // The final crash rings on past the end, because stopping doesn't cut off hits already played.
+      transport.scheduleOnce(
+        () => {
+          if (token !== this.token) return
+          this.stop()
+          opts.onEnd?.()
+        },
+        endTime(opts.choruses, formBars),
+      )
     }
 
     transport.start('+0.1')
