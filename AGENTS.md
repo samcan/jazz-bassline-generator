@@ -137,6 +137,13 @@ Built as four features, each on its own branch and pull request: `chord-types`, 
 - Major keys only. Custom tunes never transpose: changing the key changes only the key signature. The built-in tunes still transpose.
 - Tunes are saved in the browser's storage: chords, key, tempo and choruses or loop, but not the mixer. Built-in tunes are never overwritten. The app asks before deleting a tune or losing unsaved changes.
 
+### Rhythm Changes chords (branch `rhythm-changes-chords`)
+
+- The form is the one in *Jazz Theory* by Dr. Keith Kelly, Eric Rasmussen and Adam Roberts, in B♭:
+  - A: `Bb6 Gm7 | Cm7 F7 | Bb6 G7 | Cm7 F7 | Bb6 Bb7 | Eb6 Ebm6 | Dm7 Gm7 | Cm7 F7`. The second and last A end with `Bb6` instead of `Cm7 F7`.
+  - B: two bars each of `D7`, `G7`, `C7` and `F7`.
+- Minor chords are written `Gm7`, not `G-7` as in the book.
+
 ### Visual style (branch `font-trial`)
 
 - Art Deco style. The title is in Fascinate Inline; labels are in Poiret One, made readable (larger, less letter-spacing, a hairline stroke).

@@ -29,9 +29,11 @@ Bars are written with the helper `_bars()`, which takes one string per bar, like
 
 **Rhythm Changes** (`rhythm-bb`, 32 bars AABA, written in B♭):
 
-- **A (first time):** B♭6 G7 · Cm7 F7 · B♭6 G7 · Cm7 F7 · Fm7 B♭7 · E♭7 Edim7 · B♭6 G7 · Cm7 F7
-- **A (second and last time):** the same, except the last two bars are Cm7 F7 · B♭6, to close the section
+- **A (first time):** B♭6 Gm7 · Cm7 F7 · B♭6 G7 · Cm7 F7 · B♭6 B♭7 · E♭6 E♭m6 · Dm7 Gm7 · Cm7 F7
+- **A (second and last time):** the same, except the last bar is B♭6, to close the section
 - **B (bridge):** D7 · D7 · G7 · G7 · C7 · C7 · F7 · F7
+
+The chords are from *Jazz Theory* by Dr. Keith Kelly, Eric Rasmussen and Adam Roberts. The book writes minor chords with a minus sign (G-7); this preset writes them as Gm7.
 
 The form is A1, A2, B, A2. Its sections are labeled A, A, B, A and start at bars 0, 8, 16 and 24. The blues has one unlabeled section.
 

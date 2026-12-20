@@ -50,6 +50,28 @@ def test_blues_chart():
     assert blues.bars == tuple(((symbol, 4),) for symbol in expected)
 
 
+def test_rhythm_changes_chart():
+    rhythm = get_preset("rhythm-bb")
+    assert rhythm.name == "Rhythm Changes"
+    assert rhythm.default_key == "Bb"
+    # fmt: off
+    expected = [
+        "Bb6 Gm7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+        "Bb6 Bb7", "Eb6 Ebm6", "Dm7 Gm7", "Cm7 F7",
+
+        "Bb6 Gm7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+        "Bb6 Bb7", "Eb6 Ebm6", "Dm7 Gm7", "Bb6",
+
+        "D7", "D7", "G7", "G7",
+        "C7", "C7", "F7", "F7",
+
+        "Bb6 Gm7", "Cm7 F7", "Bb6 G7", "Cm7 F7",
+        "Bb6 Bb7", "Eb6 Ebm6", "Dm7 Gm7", "Bb6",
+    ]
+    # fmt: on
+    assert [" ".join(symbol for symbol, _ in bar) for bar in rhythm.bars] == expected
+
+
 @pytest.mark.parametrize("key", ALL_KEYS)
 def test_blues_transposes_to_every_key(key):
     bars = chords_in_key(get_preset("blues-f"), key)
@@ -128,7 +150,16 @@ def test_chart_spelling_examples():
     assert blues_d[4] == [("G7", 4)]
     assert blues_d[8] == [("A7", 4)]
     rhythm_d = chart_in_key(get_preset("rhythm-bb"), "D")
-    assert rhythm_d[0] == [("D6", 2), ("B7", 2)]
+    assert rhythm_d[:8] == [
+        [("D6", 2), ("Bm7", 2)],
+        [("Em7", 2), ("A7", 2)],
+        [("D6", 2), ("B7", 2)],
+        [("Em7", 2), ("A7", 2)],
+        [("D6", 2), ("D7", 2)],
+        [("G6", 2), ("Gm6", 2)],
+        [("F#m7", 2), ("Bm7", 2)],
+        [("Em7", 2), ("A7", 2)],
+    ]
     assert rhythm_d[16] == [("F#7", 4)]
 
 
