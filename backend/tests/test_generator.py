@@ -22,7 +22,7 @@ from app.generator import (
     _walk_bar,
     generate,
 )
-from app.presets import get_preset, list_presets
+from app.presets import custom_preset, get_preset, list_presets
 from app.theory import FLAT_NAMES, QUALITIES, Chord, note_to_pc, parse_chord
 
 PRESET_IDS = [p.id for p in list_presets()]
@@ -386,15 +386,13 @@ def test_repeated_chords_sometimes_start_on_the_third_or_fifth():
 # --- Two chords in the bar ---
 
 
-def lead_ins(symbol, start, next_root, same_chord=False):
+def lead_ins(symbol, start, next_root):
     """How often each note comes second, out of 2000 tries."""
     rng = random.Random(0)
     targets = _octaves(note_to_pc(next_root))
     counts = Counter()
     for _ in range(2000):
-        chosen = _lead_in(
-            parse_chord(symbol), pitches(start)[0], targets, same_chord, rng
-        )
+        chosen = _lead_in(parse_chord(symbol), pitches(start)[0], targets, rng)
         assert chosen.notes[0] == pitches(start)[0]
         counts[FLAT_NAMES[chosen.notes[1] % 12]] += 1
     return counts
@@ -420,19 +418,52 @@ def test_owner_turnaround_is_possible(symbol, second, next_root):
     assert lead_ins(symbol, root, next_root)[second] > 0
 
 
-def test_second_note_on_an_unchanged_chord_is_the_third_or_fifth():
-    assert set(lead_ins("C7", "C2", "C", same_chord=True)) == {"E", "G"}
+@pytest.mark.parametrize(
+    "symbol,start,expected",
+    [
+        ("C7", "C2", {"E", "G"}),
+        ("Bb6", "Bb1", {"D", "F"}),
+        ("Eb6", "Eb2", {"G", "Bb"}),
+        ("Ebm6", "Eb2", {"Gb", "Bb"}),
+    ],
+)
+def test_second_note_is_the_third_or_fifth_when_the_root_stays(symbol, start, expected):
+    assert set(lead_ins(symbol, start, start[:-1])) == expected
+
+
+@pytest.mark.parametrize("key", FLAT_NAMES)
+def test_rhythm_changes_outlines_chords_that_keep_their_root(key):
+    """Bb6 Bb7 and Eb6 Ebm6, in bars 5 and 6 of each A."""
+    seen = set()
+    for seed in SEEDS:
+        for p in _compose(get_preset("rhythm-bb"), key, 1, seed):
+            if p.span.bar in (4, 5, 12, 13, 28, 29) and p.span.start_beat == 0:
+                chord = p.span.chord
+                assert p.notes[0] % 12 == chord.root
+                assert p.notes[1] % 12 in (chord.third, chord.fifth)
+                seen.add((chord, p.notes[1] % 12))
+    assert len(seen) == 4  # the 3rd and the 5th of both chords
+
+
+def test_root_that_stays_across_a_bar_line_and_back_to_the_top():
+    tune = custom_preset(
+        [[("F6", 2), ("C7", 2)], [("Cm7", 2), ("F7", 2)]],
+        "F",
+    )
+    for seed in SEEDS:
+        played = _compose(tune, "F", 1, seed)
+        for p in (played[1], played[3]):  # C7 to Cm7, and F7 back to F6
+            chord = p.span.chord
+            assert p.notes[1] % 12 in (chord.third, chord.fifth)
 
 
 @pytest.mark.parametrize("quality", QUALITIES)
 def test_lead_in_never_repeats_the_root(quality):
     rng = random.Random(0)
     for root, next_pc in itertools.product(range(12), range(12)):
-        if root == next_pc:
-            continue
         for start in _octaves(root):
             chord = Chord(root, quality)
-            chosen = _lead_in(chord, start, _octaves(next_pc), False, rng)
+            chosen = _lead_in(chord, start, _octaves(next_pc), rng)
             assert chosen.notes[1] % 12 != root
             assert chosen.target % 12 == next_pc
 

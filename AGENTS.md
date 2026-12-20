@@ -116,7 +116,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - Octave drop: after beat 1, a rising line can carry on an octave lower, when it would run too high and now and then for color.
 - On a repeated chord, mix all the stock patterns.
 - Beat 1 is the root, except in the boogie's second bar, and sometimes the 3rd or 5th when the chord repeats.
-- A two-beat chord plays its root, then leads into the next root: a half step below (the default), a scale step, a half step above, or the chord's 3rd. Best is a note that does two jobs. If the next chord is the same, use the 3rd or 5th.
+- A two-beat chord plays its root, then leads into the next root: a half step below (the default), a scale step, a half step above, or the chord's 3rd. Best is a note that does two jobs. If the next chord has the same root, even with another chord type (`Bb6 Bb7`), use the chord's 3rd or 5th.
 - Quarter notes only. Rhythmic embellishments (skip notes, ghost notes) could be a later feature.
 
 ### Server wake message (branch `server-wake-message`, issue #35)
