@@ -158,6 +158,20 @@ describe('sampled drums', () => {
     expect(takes[0].triggerAttack).toHaveBeenNthCalledWith(2, 'D4', 1.2, 0.5)
   })
 
+  it("plays the flourishes' drums as one-shots, without damping the ride", async () => {
+    const { k, takes } = await kit()
+    const drums = ['kickAccent', 'snare', 'highTom', 'lowTom', 'crash'] as const
+    drums.forEach((d, i) => k.hit(d, i, 0.9))
+    expect(takes[0].triggerAttack.mock.calls).toEqual([
+      ['G4', 0, 0.9],
+      ['A4', 1, 0.9],
+      ['B4', 2, 0.9],
+      ['C5', 3, 0.9],
+      ['D5', 4, 0.9],
+    ])
+    for (const s of takes) expect(s.triggerRelease).not.toHaveBeenCalled()
+  })
+
   it('changes take from one stroke to the next, for each drum on its own', async () => {
     const { k, takes } = await kit()
     k.hit('hat', 1, 0.7)
@@ -211,7 +225,23 @@ describe('synth fallbacks', () => {
     expect(ToneMock.NoiseSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('32n', 2, 0.7)
     expect(ToneMock.MembraneSynth.instances[0].triggerAttackRelease).toHaveBeenCalledWith('C1', '8n', 3, 0.2)
     expect(ToneMock.MembraneSynth.instances[0].volume.value).toBe(-23)
+    kit.hit('kickAccent', 4, 0.9)
+    kit.hit('highTom', 5, 0.8)
+    kit.hit('lowTom', 6, 0.8)
+    kit.hit('snare', 7, 0.9)
+    kit.hit('crash', 8, 0.9)
+    const [, accent, toms] = ToneMock.MembraneSynth.instances
+    expect(accent.triggerAttackRelease).toHaveBeenCalledWith('C1', '8n', 4, 0.9)
+    expect(toms.triggerAttackRelease.mock.calls).toEqual([
+      ['A2', '8n', 5, 0.8],
+      ['D2', '8n', 6, 0.8],
+    ])
+    const [, snare, crash] = ToneMock.NoiseSynth.instances
+    expect(snare.triggerAttackRelease).toHaveBeenCalledWith('16n', 7, 0.9)
+    expect(crash.triggerAttackRelease).toHaveBeenCalledWith(2.5, 8, 0.9)
     kit.dispose()
+    for (const s of [...ToneMock.MembraneSynth.instances, ...ToneMock.NoiseSynth.instances])
+      expect(s.dispose).toHaveBeenCalled()
     expect(ToneMock.MetalSynth.instances[0].dispose).toHaveBeenCalled()
   })
 })

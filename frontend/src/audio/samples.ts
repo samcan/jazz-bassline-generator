@@ -1,4 +1,5 @@
 // Which sample files the app loads, and how they map to notes (pure; no Tone.js).
+import type { Drum } from './schedule'
 
 export const SAMPLE_BASE_URL = '/samples/'
 
@@ -47,7 +48,7 @@ export function bassSampleUrls(format: SampleFormat, take: number): Record<strin
   )
 }
 
-export type DrumSample = 'ride' | 'rideSkip' | 'hat' | 'kick'
+export type DrumSample = Drum | 'rideSkip'
 
 /** Recordings of every hit. Each is a blend of the same five mics. */
 export const DRUM_TAKES: readonly number[] = [1, 2, 3, 4]
@@ -58,6 +59,11 @@ export const DRUM_SAMPLES: Record<DrumSample, string> = {
   rideSkip: 'ride-skip',
   hat: 'hihat',
   kick: 'kick',
+  kickAccent: 'kick-accent',
+  snare: 'snare',
+  highTom: 'high-tom',
+  lowTom: 'low-tom',
+  crash: 'crash',
 }
 
 /** Each take of the kit is one Tone.Sampler with each drum on its own note. */
@@ -66,6 +72,11 @@ export const DRUM_NOTES: Record<DrumSample, string> = {
   rideSkip: 'D4',
   hat: 'E4',
   kick: 'F4',
+  kickAccent: 'G4',
+  snare: 'A4',
+  highTom: 'B4',
+  lowTom: 'C5',
+  crash: 'D5',
 }
 
 /** Tone.Sampler url map for one take of the drum kit: note -> file, e.g. { C4: 'drums/rr1/ride.mp3', ... }. */

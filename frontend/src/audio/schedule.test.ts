@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { NoteEvent } from '../api'
 import {
+  CHORUS_FILLS,
   COUNT_IN_BARS,
+  ENDINGS,
+  GROOVE,
   KEYS,
   chorusStartBar,
   countInPattern,
-  drumPattern,
   endTime,
   loopBatch,
   midiToNoteName,
   prefetchTime,
+  scheduleDrums,
   scheduleNotes,
   transportTime,
+  type DrumBar,
 } from './schedule'
 
 const note = (chorus: number, bar: number, beat: number, midi = 41): NoteEvent => ({
@@ -91,33 +95,107 @@ describe('scheduleNotes', () => {
   })
 })
 
-describe('drumPattern', () => {
-  const hits = drumPattern()
-  const of = (drum: string) => hits.filter((h) => h.drum === drum).map((h) => h.time)
+describe('GROOVE', () => {
+  const hits = GROOVE.flatMap((beat, i) => beat.map((h) => ({ ...h, at: i + h.offset })))
+  const of = (drum: string) => hits.filter((h) => h.drum === drum).map((h) => h.at)
 
   it('rides on every beat plus swung skip notes on 2 and 4', () => {
-    expect(of('ride')).toEqual(['0:0:0', '0:1:0', '0:1:2', '0:2:0', '0:3:0', '0:3:2'])
+    expect(of('ride')).toEqual([0, 1, 1.7, 2, 3, 3.7])
+    expect(hits.filter((h) => h.drum === 'ride').map((h) => h.velocity)).toEqual([0.65, 0.75, 0.5, 0.65, 0.75, 0.5])
   })
 
   it('marks only the off-beat ride notes as skip notes', () => {
-    const skips = hits.filter((h) => h.skip).map((h) => `${h.drum}@${h.time}`)
-    expect(skips).toEqual(['ride@0:1:2', 'ride@0:3:2'])
+    expect(hits.filter((h) => h.skip).map((h) => [h.drum, h.at])).toEqual([
+      ['ride', 1.7],
+      ['ride', 3.7],
+    ])
   })
 
   it('has hi-hat on 2 and 4', () => {
-    expect(of('hat')).toEqual(['0:1:0', '0:3:0'])
+    expect(of('hat')).toEqual([1, 3])
   })
 
   it('plays the kick evenly on every beat', () => {
-    const kicks = hits.filter((h) => h.drum === 'kick')
-    expect(kicks.map((k) => k.time)).toEqual(['0:0:0', '0:1:0', '0:2:0', '0:3:0'])
+    expect(of('kick')).toEqual([0, 1, 2, 3])
     // The recording is already a soft hit, so this is still a feathered kick.
-    expect(kicks.map((k) => k.velocity)).toEqual([0.7, 0.7, 0.7, 0.7])
+    expect(hits.filter((h) => h.drum === 'kick').map((k) => k.velocity)).toEqual([0.7, 0.7, 0.7, 0.7])
+  })
+})
+
+describe('flourishes', () => {
+  const drumsOf = (beat: DrumBar[number]) => beat.map((h) => h.drum)
+
+  it('has the six fills and three endings the owner chose', () => {
+    expect(CHORUS_FILLS).toHaveLength(6)
+    expect(ENDINGS).toHaveLength(3)
+    const all = [...CHORUS_FILLS, ...ENDINGS].map((bar) => JSON.stringify(bar))
+    expect(new Set(all).size).toBe(9)
   })
 
-  it('stays inside one bar with valid velocities', () => {
-    expect(hits.every((h) => h.time.startsWith('0:'))).toBe(true)
-    expect(hits.every((h) => h.velocity > 0 && h.velocity <= 1)).toBe(true)
+  it.each([...CHORUS_FILLS, ...ENDINGS].map((bar, i) => [i, bar] as const))(
+    'bar %i has four beats, with every hit inside its beat and at a valid velocity',
+    (_, bar) => {
+      expect(bar).toHaveLength(4)
+      for (const h of bar.flat()) {
+        expect(h.offset).toBeGreaterThanOrEqual(0)
+        expect(h.offset).toBeLessThan(1)
+        expect(h.velocity).toBeGreaterThan(0)
+        expect(h.velocity).toBeLessThanOrEqual(1)
+      }
+      // No drum is struck twice at once.
+      for (const beat of bar) expect(new Set(beat.map((h) => `${h.drum}@${h.offset}`)).size).toBe(beat.length)
+    },
+  )
+
+  it('keeps the feet going through the fills, with no crash', () => {
+    for (const fill of CHORUS_FILLS) {
+      fill.forEach((beat, i) => {
+        expect(drumsOf(beat)).toContain('kick')
+        expect(drumsOf(beat).includes('hat')).toBe(i % 2 === 1)
+        expect(drumsOf(beat)).not.toContain('crash')
+      })
+    }
+  })
+
+  it('ends with the crash and accented kick alone, on beat 4', () => {
+    for (const ending of ENDINGS) {
+      expect(ending[3]).toEqual([
+        { offset: 0, drum: 'crash', velocity: 0.9 },
+        { offset: 0, drum: 'kickAccent', velocity: 0.9 },
+      ])
+      expect(ending.slice(0, 3).flatMap(drumsOf)).not.toContain('crash')
+    }
+  })
+})
+
+describe('scheduleDrums', () => {
+  const groove = (bar: number) => scheduleDrums(GROOVE, 1, 0, bar)
+
+  it('plays the groove, then the last bar, after the count-in', () => {
+    const hits = scheduleDrums(ENDINGS[0], 12, 0)
+    expect(hits.slice(0, groove(1).length)).toEqual(groove(1))
+    expect(hits.filter((h) => h.time.startsWith('11:'))).toEqual(groove(11))
+    const last = hits.filter((h) => h.time.startsWith('12:'))
+    expect(last).toHaveLength(ENDINGS[0].flat().length)
+    expect(last.slice(-2)).toEqual([
+      { time: '12:3:0', drum: 'crash', velocity: 0.9 },
+      { time: '12:3:0', drum: 'kickAccent', velocity: 0.9 },
+    ])
+  })
+
+  it('offsets later choruses by the form length', () => {
+    expect(scheduleDrums(GROOVE, 12, 2)[0].time).toBe('25:0:0')
+  })
+
+  it('places swung and triplet notes exactly', () => {
+    const at = (bar: DrumBar) =>
+      scheduleDrums(bar, 1, 0).map((h) => {
+        const [b, beat, sixteenth] = h.time.split(':').map(Number)
+        return (b - 1) * 4 + beat + sixteenth / 4
+      })
+    expect(at(GROOVE)).toContain(1.7)
+    const beat1 = at(CHORUS_FILLS[0]).slice(0, 3)
+    ;[0, 1 / 3, 2 / 3].forEach((t, i) => expect(beat1[i]).toBeCloseTo(t))
   })
 })
 

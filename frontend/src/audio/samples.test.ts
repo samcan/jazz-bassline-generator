@@ -68,7 +68,7 @@ describe('bass samples', () => {
 describe('drum samples', () => {
   it.each(SAMPLE_FORMATS)('has every %s file', (format) => {
     const files = DRUM_TAKES.flatMap((take) => Object.values(drumSampleUrls(format, take)))
-    expect(new Set(files).size).toBe(16)
+    expect(new Set(files).size).toBe(36)
     for (const file of files) {
       expect(file.endsWith(`.${format}`)).toBe(true)
       expect(present).toContain(file)
@@ -77,12 +77,17 @@ describe('drum samples', () => {
 
   it('puts each drum on its own note, with a folder for each take', () => {
     const notes = Object.values(DRUM_NOTES)
-    expect(new Set(notes).size).toBe(4)
+    expect(new Set(notes).size).toBe(9)
     expect(drumSampleUrls('mp3', 2)).toEqual({
       C4: 'drums/rr2/ride.mp3',
       D4: 'drums/rr2/ride-skip.mp3',
       E4: 'drums/rr2/hihat.mp3',
       F4: 'drums/rr2/kick.mp3',
+      G4: 'drums/rr2/kick-accent.mp3',
+      A4: 'drums/rr2/snare.mp3',
+      B4: 'drums/rr2/high-tom.mp3',
+      C5: 'drums/rr2/low-tom.mp3',
+      D5: 'drums/rr2/crash.mp3',
     })
   })
 })
