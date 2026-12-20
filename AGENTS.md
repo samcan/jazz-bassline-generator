@@ -79,6 +79,7 @@ Decisions the owner made while planning features. Some are on branches that have
 - The chart is inside the controls panel, below the controls, on every screen size; the samples status line is below the panel.
 - Highlight the beat being played and scroll to it automatically. The highlight is a filled rectangle around the current beat, spanning the top to the bottom of the staff.
 - The chart is always visible.
+- In a chord symbol, the root, its sharp or flat, and the `m` of a minor chord are full size on the baseline. The rest is a superscript, including the sharp or flat of an altered note and the ° and ø signs: E♭m⁶, C⁷♭⁹ with a small ♭ (branch `minor-chord-symbols`).
 
 ### Instrument samples (branch `samples`, PR #4)
 
