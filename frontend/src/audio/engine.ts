@@ -204,6 +204,8 @@ export class AudioEngine {
         key: opts.key,
         // The built-in tunes are long enough to fetch one chorus at a time.
         choruses: !opts.loop ? opts.choruses : opts.bars ? loopBatch(opts.bars.length) : 1,
+        // A loop has no end: every chorus leads back to the top.
+        ending: !opts.loop,
       })
     const [first] = await Promise.all([opts.sendFirst ? opts.sendFirst(fetchFirst) : fetchFirst(), this.preload()])
     if (token !== this.token) return // stopped while fetching or loading

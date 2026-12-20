@@ -98,7 +98,7 @@ def bassline(req: BasslineRequest) -> BasslineResponse:
     else:
         preset = _preset_or_404(req.preset_id)
     seed = req.seed if req.seed is not None else random.randrange(2**31)
-    notes = generate(preset, req.key, req.choruses, seed)
+    notes = generate(preset, req.key, req.choruses, seed, req.ending)
     return BasslineResponse(
         preset_id=preset.id,
         key=req.key,

@@ -51,7 +51,7 @@ await engine.play({ presetId, bars?, key, tempo, choruses, loop, onEnd?, onError
 
 1. Stops anything already playing.
 2. Starts browser audio (`Tone.start()`).
-3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode (several for a [very short tune](#loop-mode)). The request goes through `sendFirst`, if given, which `App` uses to [wait for a sleeping server](server-wake.md).
+3. Fetches the bassline, and waits for `preload()` at the same time. It fetches all `choruses` at once, or a single chorus in loop mode (several for a [very short tune](#loop-mode)). For fixed choruses it also asks for an `ending`, so the last bar [lands on the root](backend-generator.md#ending-on-the-root); in loop mode every chorus leads back to the top. Changing the loop setting takes effect at the next play. The request goes through `sendFirst`, if given, which `App` uses to [wait for a sleeping server](server-wake.md).
 4. Sets up the transport: tempo, swing 0.6 on eighth notes, position 0.
 5. Schedules three kinds of `Tone.Part`, using the [scheduling helpers](frontend-schedule.md):
    - the count-in hi-hat clicks, in bar 0;

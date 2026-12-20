@@ -41,7 +41,7 @@ describe('AudioEngine.play (fixed choruses)', () => {
     await engine.play(baseOpts)
 
     expect(ToneMock.start).toHaveBeenCalled()
-    expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 2 })
+    expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 2, ending: true })
     expect(transport.bpm.value).toBe(180)
     expect(transport.swing).toBeCloseTo(0.6)
     expect(transport.start).toHaveBeenCalled()
@@ -92,13 +92,22 @@ describe('AudioEngine.play (fixed choruses)', () => {
   })
 })
 
+describe('AudioEngine.play (ending)', () => {
+  it('asks for an ending of a custom tune too', async () => {
+    const fetcher = makeFetcher()
+    const bars = Array(12).fill([{ symbol: 'F7', beats: 4 }])
+    await new AudioEngine(fetcher).play({ ...baseOpts, presetId: 'custom', bars })
+    expect(fetcher.mock.calls).toEqual([[{ presetId: 'custom', bars, key: 'F', choruses: 2, ending: true }]])
+  })
+})
+
 describe('AudioEngine.play (loop forever)', () => {
   it('fetches one chorus at a time and schedules the next ahead of time', async () => {
     const fetcher = makeFetcher()
     const engine = new AudioEngine(fetcher)
     await engine.play({ ...baseOpts, loop: true })
 
-    expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 1 })
+    expect(fetcher).toHaveBeenCalledWith({ presetId: 'blues-f', key: 'F', choruses: 1, ending: false })
     expect(Part.instances[1].stop).not.toHaveBeenCalled() // drums keep looping
 
     const [prefetch, time] = transport.scheduleOnce.mock.calls[0]
@@ -126,7 +135,19 @@ describe('AudioEngine.play (loop forever)', () => {
     transport.scheduleOnce.mock.calls[0][0](0)
     await flush()
     const request = { presetId: 'custom', bars, key: 'F', choruses: 1 }
-    expect(fetcher.mock.calls).toEqual([[request], [request]])
+    expect(fetcher.mock.calls).toEqual([[{ ...request, ending: false }], [request]])
+  })
+
+  it('never asks for an ending, in any chorus', async () => {
+    const fetcher = makeFetcher()
+    const engine = new AudioEngine(fetcher)
+    await engine.play({ ...baseOpts, loop: true })
+    for (const i of [0, 1]) {
+      transport.scheduleOnce.mock.calls[i][0](0)
+      await flush()
+    }
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(fetcher.mock.calls.some(([req]) => req.ending)).toBe(false)
   })
 
   it('fetches several choruses at a time of a very short tune', async () => {

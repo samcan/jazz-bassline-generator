@@ -96,6 +96,17 @@ describe('fetchBassline', () => {
     expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ bars, key: 'F', choruses: 1 })
   })
 
+  it('asks for an ending only when told to', async () => {
+    const bodyFor = async (ending?: boolean) => {
+      const fn = mockFetch(200, response)
+      await fetchBassline({ presetId: 'blues-f', key: 'F', choruses: 1, ending })
+      return JSON.parse(fn.mock.calls[0][1].body)
+    }
+    expect(await bodyFor(true)).toHaveProperty('ending', true)
+    expect(await bodyFor(false)).not.toHaveProperty('ending')
+    expect(await bodyFor()).not.toHaveProperty('ending')
+  })
+
   it('omits the seed when not given', async () => {
     const fn = mockFetch(200, response)
     await fetchBassline({ presetId: 'blues-f', key: 'F', choruses: 1 })
