@@ -339,7 +339,7 @@ def _finish_boogie(chord: Chord, start: int, targets: list[int]) -> list[Candida
 
 
 def _lead_in(
-    chord: Chord, start: int, targets: list[int], same_chord: bool, rng: random.Random
+    chord: Chord, start: int, targets: list[int], rng: random.Random
 ) -> Candidate:
     """Choose a two-beat span: `start`, then a note that leads to one of `targets`."""
     weights: dict[int, float] = {}  # by pitch class
@@ -348,11 +348,11 @@ def _lead_in(
         if pc % 12 != start % 12:  # not the note just played, in any octave
             weights[pc % 12] = weights.get(pc % 12, 0) + weight
 
-    if same_chord:  # nothing new to lead into
+    target_pc = targets[0] % 12
+    if target_pc == chord.root:  # the root stays, so there's nothing new to lead into
         add(chord.third, 1.0)
         add(chord.fifth, 1.0)
     else:
-        target_pc = targets[0] % 12
         add(target_pc - 1, HALF_STEP_BELOW_WEIGHT)
         add(target_pc + 1, HALF_STEP_ABOVE_WEIGHT)
         add(chord.third, THIRD_WEIGHT)
@@ -422,8 +422,7 @@ def _compose(
             name, notes, next_note = chosen.name, chosen.notes, chosen.target
         elif span.beats == 2:
             name = None
-            same_chord = i + 1 < len(spans) and spans[i + 1].chord == span.chord
-            chosen = _lead_in(span.chord, current, targets, same_chord, rng)
+            chosen = _lead_in(span.chord, current, targets, rng)
             notes, next_note = chosen.notes, chosen.target
         else:
             name = None
