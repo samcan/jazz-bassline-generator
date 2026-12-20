@@ -29,7 +29,7 @@ Pure functions with no VexFlow import, so the layout can be unit tested.
 - The SVG is `TOP_MARGIN` plus `LINE_HEIGHT` (120 px) per line tall, times the scale. VexFlow also sets the container's width to the SVG's; `renderChart` clears it, so the container keeps the width CSS gives it and scrolls a wider chart instead of pushing past the page.
 - Each bar is a VexFlow `Stave`.
 - Each beat is a stemless rhythm slash (a slash-type `StaveNote`), with the chord symbol attached to the beat it starts on.
-- `makeChordSymbol(symbol)` builds the chord symbol: the root as text, the accidental as a ♭ or ♯ glyph, and the quality as a superscript, with the ° glyph for diminished chords.
+- `makeChordSymbol(symbol)` builds the chord symbol: the root as text, the accidental as a full-size ♭ or ♯ glyph, and the quality as a superscript. The `m`, `min` or `-` of a minor chord stays at full size on the baseline, and only the rest is raised: E♭m⁶, Cm⁷. The flat or sharp of an altered note, as in `m7b5` or `7b9`, is a small raised glyph. So are the ° of a diminished chord (`dim7` or `o7`) and the ø of a half-diminished one (`ø`), as is usual in notation.
 - Rehearsal letters and the double and end barlines come from the layout.
 - Behind each slash it draws the beat's highlight cell (see [Beat highlight](#beat-highlight)).
 

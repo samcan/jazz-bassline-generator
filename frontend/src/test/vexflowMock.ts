@@ -136,6 +136,10 @@ export class ChordSymbol {
     this.parts.push(`^${t}`)
     return this
   }
+  addGlyph(g: string) {
+    this.parts.push(`[${g}]`)
+    return this
+  }
   addGlyphSuperscript(g: string) {
     this.parts.push(`^[${g}]`)
     return this

@@ -206,9 +206,9 @@ describe('renderChart', () => {
     const notes = placed()
     const symbols = notes.map((n) => n.modifiers.map((m) => m.text).join(''))
     expect(symbols.slice(0, 4)).toEqual(['F^7', '', '', ''])
-    expect(symbols.slice(12, 16)).toEqual(['C^m7', '', 'F^7', ''])
+    expect(symbols.slice(12, 16)).toEqual(['Cm^7', '', 'F^7', ''])
     expect(symbols[20]).toBe('B^[diminished]^7')
-    expect(symbols[4]).toBe('B^[b]^7')
+    expect(symbols[4]).toBe('B[b]^7')
   })
 
   it('returns a tagged highlight cell for each beat', () => {
@@ -296,10 +296,27 @@ describe('renderChart', () => {
 describe('makeChordSymbol', () => {
   it.each([
     ['F7', 'F^7'],
-    ['Bbmaj7', 'B^[b]^maj7'],
-    ['F#7', 'F^[#]^7'],
-    ['Cm7', 'C^m7'],
-    ['G#dim7', 'G^[#]^[diminished]^7'],
+    ['Bbmaj7', 'B[b]^maj7'],
+    ['F#7', 'F[#]^7'],
+    ['Cm7', 'Cm^7'],
+    ['Ebm6', 'E[b]m^6'],
+    ['Cm', 'Cm'],
+    ['F#m7b5', 'F[#]m^7^[b]^5'],
+    ['Cm(maj7)', 'Cm^(maj7)'],
+    ['CmMaj7', 'Cm^Maj7'],
+    ['Cmmaj7', 'Cm^maj7'],
+    ['CmM7', 'Cm^M7'],
+    ['Cmin9', 'Cmin^9'],
+    ['Cminmaj7', 'Cmin^maj7'],
+    ['Eb-6', 'E[b]-^6'],
+    ['C7b9', 'C^7^[b]^9'],
+    ['Bb7b9', 'B[b]^7^[b]^9'],
+    ['Cmaj', 'C^maj'],
+    ['CM7', 'C^M7'],
+    ['Cdim7', 'C^[diminished]^7'],
+    ['G#dim7', 'G[#]^[diminished]^7'],
+    ['Co7', 'C^[diminished]^7'],
+    ['F#ø', 'F[#]^[halfDiminished]'],
     ['D6', 'D^6'],
     ['G', 'G'],
   ])('%s', (symbol, text) => {

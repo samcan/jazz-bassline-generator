@@ -23,17 +23,35 @@ const BARLINES: Record<Barline, BarlineType> = {
   end: BarlineType.END,
 }
 
-/** Build a VexFlow chord symbol: root, accidental glyph, quality as superscript. */
+/**
+ * A minor, diminished or half-diminished sign, then the rest of the quality.
+ * The "m" of "maj7" isn't one.
+ */
+const SIGN = /^(min|m(?!aj)|-|dim|o|ø)(.*)$/
+
+/** The signs drawn as a small raised glyph; the others are full-size text. */
+const SIGN_GLYPHS: Record<string, string> = { dim: 'diminished', o: 'diminished', ø: 'halfDiminished' }
+
+/** Superscript text, with the flat or sharp of an altered note (b5, #9) as a small glyph. */
+function addSuperscript(cs: ChordSymbol, text: string): void {
+  for (const part of text.split(/([b#])(?=\d)/)) {
+    if (part === 'b' || part === '#') cs.addGlyphSuperscript(part)
+    else if (part) cs.addTextSuperscript(part)
+  }
+}
+
+/**
+ * Build a VexFlow chord symbol: the root, its accidental and a minor sign at full
+ * size, then the rest of the quality as superscript, with ° and ø as glyphs.
+ */
 export function makeChordSymbol(symbol: string): ChordSymbol {
   const { root, accidental, quality } = splitChordSymbol(symbol)
   const cs = new ChordSymbol().addText(root)
-  if (accidental) cs.addGlyphSuperscript(accidental)
-  if (quality.startsWith('dim')) {
-    cs.addGlyphSuperscript('diminished')
-    if (quality.length > 3) cs.addTextSuperscript(quality.slice(3))
-  } else if (quality) {
-    cs.addTextSuperscript(quality)
-  }
+  if (accidental) cs.addGlyph(accidental)
+  const [, sign, rest] = SIGN.exec(quality) ?? ['', '', quality]
+  if (sign in SIGN_GLYPHS) cs.addGlyphSuperscript(SIGN_GLYPHS[sign])
+  else if (sign) cs.addText(sign)
+  addSuperscript(cs, rest)
   return cs
 }
 
