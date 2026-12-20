@@ -53,6 +53,7 @@ class BasslineRequest(BaseModel):
     key: str
     choruses: int = Field(default=1, ge=1, le=16)
     seed: int | None = None
+    ending: bool = False  # land on the last root instead of leading back to the top
 
     @field_validator("key")
     @classmethod

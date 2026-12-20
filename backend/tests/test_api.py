@@ -144,6 +144,25 @@ def test_custom_tune_can_repeat_a_preset():
     assert custom["notes"] == preset["notes"]
 
 
+def test_ending_lands_on_the_last_root():
+    tunes = [
+        (lambda **body: post(key="C", **body), 0),
+        (lambda **body: post_bars([[chord("Cm7")], [chord("F7")]], **body), 5),
+    ]
+    for send, root in tunes:
+        for seed in range(10):
+            usual = send(seed=seed, choruses=2).json()["notes"]
+            assert send(seed=seed, choruses=2, ending=False).json()["notes"] == usual
+            ending = send(seed=seed, choruses=2, ending=True).json()["notes"]
+            assert len(ending) == len(usual)
+            assert ending[-1]["midi"] % 12 == root
+            assert usual[-1]["midi"] % 12 != root
+
+
+def test_ending_must_be_a_boolean():
+    assert post(ending="later").status_code == 422
+
+
 @pytest.mark.parametrize("count", [1, 2, 64])
 def test_custom_tune_lengths(count):
     r = post_bars([[chord("F7")]] * count, choruses=3)

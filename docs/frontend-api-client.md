@@ -14,7 +14,7 @@ These mirror the backend's [response schemas](backend-api.md):
 
 The request type is camelCase on the frontend:
 
-- `BasslineRequest`: `presetId`, `key`, `choruses`, and an optional `seed`. For a custom tune, it also has `bars`, which are sent instead of the preset id
+- `BasslineRequest`: `presetId`, `key`, `choruses`, an optional `seed`, and an optional `ending` (end on the root of the last chord). For a custom tune, it also has `bars`, which are sent instead of the preset id
 
 The notices types, `NoticesFile` and `PackageNotice`, are defined in `frontend/src/thirdPartyNotices.ts` and shared with the Vite plugin that writes the file (see [Third-party notices](third-party-notices.md)).
 
@@ -23,7 +23,7 @@ The notices types, `NoticesFile` and `PackageNotice`, are defined in `frontend/s
 - `fetchHealth(signal?)` sends `GET /api/health`, bypassing the browser cache, and returns whether the reply is the API's own `{"status": "ok"}`. Only [waking the server](server-wake.md) uses it.
 - `fetchPresets()` sends `GET /api/presets` and returns `Preset[]`.
 - `fetchChordTypes()` sends `GET /api/chord-types` and returns `ChordType[]`.
-- `fetchBassline(req)` sends `POST /api/bassline` with a JSON body, converting the request to the backend's snake_case (`preset_id`). The `seed` is included only when it's given.
+- `fetchBassline(req)` sends `POST /api/bassline` with a JSON body, converting the request to the backend's snake_case (`preset_id`). The `seed` is included only when it's given, and `ending` only when it's true.
 - `fetchChart(presetId, key)` sends `GET /api/chart` with `preset_id` and `key` as URL-encoded query parameters, so `F#` arrives intact, and returns a `Chart`.
 
 - `fetchThirdPartyNotices()` sends `GET` for `third-party-notices.json` and returns a `NoticesFile`.

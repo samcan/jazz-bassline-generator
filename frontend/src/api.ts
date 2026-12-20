@@ -59,6 +59,8 @@ export interface BasslineRequest {
   key: string
   choruses: number
   seed?: number
+  /** End on the root of the last chord, instead of leading back to the top. */
+  ending?: boolean
 }
 
 export class ApiError extends Error {
@@ -109,6 +111,7 @@ export async function fetchBassline(req: BasslineRequest): Promise<Bassline> {
     choruses: req.choruses,
   }
   if (req.seed !== undefined) body.seed = req.seed
+  if (req.ending) body.ending = true
   const res = await fetch('/api/bassline', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

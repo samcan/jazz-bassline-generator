@@ -83,6 +83,7 @@ Generates a walking bassline over a preset, or over the bars of a custom tune.
 | `key` | string | yes | A note name such as `F`, `Bb` or `C#` |
 | `choruses` | integer | no, default 1 | 1–16 |
 | `seed` | integer | no | Random if omitted |
+| `ending` | boolean | no, default false | Whether the line [ends on the last chord's root](backend-generator.md#ending-on-the-root), instead of leading back to the top |
 
 **Custom tunes.** `bars` has the same form as in the chart: for each bar, its chords with the beats they last. Each chord lasts 2 or 4 beats, and a bar has 4 beats, so chords start on beat 1 or 3. A `symbol` of `null` is a blank, where the chord before it carries on; the first bar needs a chord on beat 1. The chords are played as given, never transposed to `key`.
 
@@ -114,13 +115,13 @@ Generates a walking bassline over a preset, or over the bars of a custom tune.
 ```
 
 - `notes` holds one event per beat (48 per chorus for the blues, 128 for Rhythm Changes). `midi` is the pitch as a MIDI note number, within 28–55 (E1–G3).
-- `seed` is always returned. Sending it back with the same preset, key and chorus count reproduces the same line.
+- `seed` is always returned. Sending it back with the same preset, key, chorus count and `ending` reproduces the same line.
 
 ## Errors
 
 | Status | When |
 |---|---|
 | 404 | Unknown `preset_id`. The body is `{"detail": "Unknown preset: <id>"}`. |
-| 422 | Validation failed: a missing field or query parameter, an invalid key (e.g. `H` or an empty string), `choruses` outside 1–16 or not a number, both or neither of `preset_id` and `bars`, or a custom tune with an unknown chord, a bar without 4 beats, no first chord or more than 64 bars. FastAPI's standard validation body lists the problems. |
+| 422 | Validation failed: a missing field or query parameter, an invalid key (e.g. `H` or an empty string), `choruses` outside 1–16 or not a number, an `ending` that isn't a boolean, both or neither of `preset_id` and `bars`, or a custom tune with an unknown chord, a bar without 4 beats, no first chord or more than 64 bars. FastAPI's standard validation body lists the problems. |
 
 The key is validated with the theory module's `note_to_pc`, so the API accepts exactly the note names the generator can use.
