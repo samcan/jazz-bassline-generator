@@ -11,8 +11,10 @@ from prepare_samples import (
     BASS_SOUNDING_MIDI,
     BASS_SOURCE_DIR,
     BASS_TAKES,
+    DRUM_FIRST_LAYER,
     DRUM_GAIN_DB,
     DRUM_HITS,
+    DRUM_LENGTHS,
     DRUM_MICS,
     DRUM_ONSET_THRESHOLD,
     DRUM_SOURCE_DIR,
@@ -25,6 +27,7 @@ from prepare_samples import (
     MixError,
     blend_drums,
     clear_audio,
+    drum_source,
     encode,
     fade_in,
     fade_to_length,
@@ -207,14 +210,16 @@ def test_level_takes_meet_at_their_average():
 
 def make_drum_mics(root: Path, height=0.2):
     """Every mic's file of every hit: each take louder, and the kick quieter."""
-    for name, pattern in DRUM_HITS.items():
+    for name in DRUM_HITS:
         for mic in DRUM_MICS:
             for take in DRUM_TAKES:
                 channels = 1 if mic in ("kickmic", "snaremic") else 2
-                data = hit(DRUM_RATE, 30, channels=channels) * height * (1 + take / 10)
+                seconds = 9 if name in DRUM_LENGTHS else 0.5
+                data = hit(DRUM_RATE, 30, seconds=seconds, channels=channels)
+                data = data * height * (1 + take / 10)
                 if name == "kick":
                     data = data / 10
-                path = root / DRUM_SOURCE_DIR / pattern.format(mic=mic, take=take)
+                path = root / DRUM_SOURCE_DIR / drum_source(name, mic, take)
                 write_source(path, data, DRUM_RATE)
 
 
@@ -231,6 +236,16 @@ def test_blend_drums_makes_every_take_on_time_and_even(tmp_path):
         assert max(takes) - min(takes) < 0.01
     # The balance between the drums is as recorded.
     assert levels["ride"][0] - levels["kick"][0] == pytest.approx(20, abs=0.1)
+
+
+def test_blend_drums_shortens_the_crash_with_a_fade(tmp_path):
+    make_drum_mics(tmp_path)
+    blend = blend_drums(tmp_path)
+    for take in DRUM_TAKES:
+        data, rate = blend[f"rr{take}/crash"]
+        assert len(data) == 8 * rate
+        assert data[-1].tolist() == [0, 0]
+    assert len(blend["rr1/ride"][0]) < rate  # the others ring as recorded
 
 
 def test_blend_drums_gain_is_the_same_for_every_drum(tmp_path):
@@ -359,7 +374,7 @@ def prepared(tmp_path_factory):
 
 def test_prepare_writes_mp3_and_ogg_for_every_sample(prepared):
     _, out, summary = prepared
-    assert len(summary) == 40 + 16 + 2
+    assert len(summary) == 40 + 36 + 2
     stems = [
         *(out / "bass" / n for n in BASS_FILES),
         *(out / "drums" / n for n in DRUM_NAMES),
@@ -436,7 +451,7 @@ def test_main_success(tmp_path, capsys):
     assets = tmp_path / "assets"
     make_assets(assets)
     assert main(["--assets", str(assets), "--out", str(tmp_path / "o")]) == 0
-    assert "Wrote 56 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
+    assert "Wrote 76 samples as mp3 and ogg, and 2 licenses" in capsys.readouterr().out
 
 
 # --- what the app uses -------------------------------------------------------
@@ -475,9 +490,23 @@ def test_drums_are_the_chosen_setup():
     }
     assert DRUM_GAIN_DB == 9.8
     assert DRUM_TAKES == (1, 2, 3, 4)
-    assert [p.format(mic="oh", take=2) for p in DRUM_HITS.values()] == [
+    assert [drum_source(h, "oh", 2).as_posix() for h in DRUM_HITS] == [
         "oh/ride/oh_ride_ride_vl2_rr2.flac",
         "oh/ride/oh_ride_ride_vl1_rr2.flac",
         "oh/hh/oh_hh_pedal_vl2_rr2.flac",
         "oh/kick/oh_kick_snoff_vl1_rr2.flac",
+        "oh/kick/oh_kick_snoff_vl3_rr2.flac",
+        "oh/snare/oh_snare_center_vl18.flac",
+        "oh/htom/oh_htom_center_vl6.flac",
+        "oh/ltom/oh_ltom_center_vl7.flac",
+        "oh/crash/oh_crash_crash_vl2_rr2.flac",
     ]
+    assert DRUM_LENGTHS == {"crash": (8.0, 3.0)}
+
+
+def test_snare_and_tom_takes_are_neighboring_layers():
+    for name, first in DRUM_FIRST_LAYER.items():
+        files = [drum_source(name, "mid", take).name for take in DRUM_TAKES]
+        assert [f.split("_vl")[1] for f in files] == [
+            f"{layer}.flac" for layer in range(first, first + 4)
+        ]

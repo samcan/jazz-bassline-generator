@@ -124,7 +124,14 @@ Decisions the owner made while planning features. Some are on branches that have
 - When Loop forever is off, the last bar of the last chorus lands on the last chord's root on beat 4, in built-in and custom tunes. Loop forever doesn't change, and there's no new control.
 - If one chord fills the last bar, play one of three patterns, starting on the root: up the chord (`F A C F`), down the chord (`F C A F`), or down to the 5th and back (`F Eb C F`).
 - If the last chord has only beats 3 and 4, beat 3 is its 5th. If that is also the root of the chord before, beat 3 is a half step below the last root, and beat 2 is the 5th of the chord before: `C7 F7` is `C G E F`.
-- The last note lasts one beat, and the drums don't change. A drum flourish is a separate feature (issue #48).
+- The last note lasts one beat, and the drums don't change. The drum flourish is a separate feature, below.
+
+### Drum flourishes (branch `chorus-drum-flourish`, issue #48)
+
+- The last bar of every chorus except the final one is a one-bar fill, picked at random from six fixed fills, never the same one twice in a row. Loop forever plays them too.
+- The last bar of the final chorus is one of three endings, picked at random: a fill on beats 1 to 3, then crash and kick on beat 4 with the bass's last root. The crash rings on after the bar. Loop forever never plays an ending.
+- No crash on beat 1 after a fill. Custom tunes shorter than 4 bars get no chorus fills, only the ending. There are no new controls.
+- New samples: snare, high tom, low tom, crash and a harder kick for the final hit, at the "medium" loudness. The owner chose the fills, endings and loudness by ear.
 
 ### Server wake message (branch `server-wake-message`, issue #35)
 

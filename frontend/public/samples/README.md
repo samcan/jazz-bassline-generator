@@ -18,6 +18,7 @@ The app plays these with Tone.js. Every sample is here twice, as MP3 and as Ogg 
 - `ride` plays the ride on each beat, and `ride-skip` (softer) plays the swung skip note.
 - `hihat` is the pedal (foot) hi-hat on 2 and 4, also used for the count-in. The app also decodes `rr1/hihat.mp3` at startup to check this browser's MP3 timing.
 - `kick` is the soft, feathered kick.
+- `snare`, `high-tom`, `low-tom`, `crash` and `kick-accent` (a harder kick) are for the drum flourishes. The crash is cut to 8 s with a 3 s fade-out.
 - Trimmed to start 2 ms before the attack, and evened out so that the four takes of a hit are equally loud.
 - Which files were chosen, and the mic levels, ride fade and reverb settings, are in [`docs/instrument-samples.md`](../../../docs/instrument-samples.md).
 

@@ -8,7 +8,7 @@ The app's third-party notices are built from this file: each library section bel
 
 - **Authors:** Versilian Studios LLC and Karoryfer Lecolds
 - **License:** CC0 1.0 Universal (`frontend/public/samples/drums/LICENSE`)
-- **Files used:** four recordings of each hit (round-robin takes 1 to 4), from five microphone positions: overhead (`oh`), mid (`mid`), room (`room`), kick (`kickmic`) and snare (`snaremic`). The five recordings of each hit were mixed into one file, which was trimmed to start 2 ms before the attack, adjusted in volume, and encoded as MP3 and as Ogg Vorbis.
+- **Files used:** four recordings of each hit (round-robin takes 1 to 4, or four neighboring velocity layers for the snare and toms), from five microphone positions: overhead (`oh`), mid (`mid`), room (`room`), kick (`kickmic`) and snare (`snaremic`). The five recordings of each hit were mixed into one file, which was trimmed to start 2 ms before the attack, adjusted in volume, and encoded as MP3 and as Ogg Vorbis. The crash was also cut to 8 s with a 3 s fade-out.
 
 In this table, `<take>` is 1 to 4 and `<mic>` is each of the five microphone positions.
 
@@ -18,6 +18,11 @@ In this table, `<take>` is 1 to 4 and `<mic>` is each of the five microphone pos
 | `frontend/public/samples/drums/rr<take>/ride-skip.mp3`, `.ogg` | `<mic>/ride/<mic>_ride_ride_vl1_rr<take>.flac` |
 | `frontend/public/samples/drums/rr<take>/hihat.mp3`, `.ogg` | `<mic>/hh/<mic>_hh_pedal_vl2_rr<take>.flac` |
 | `frontend/public/samples/drums/rr<take>/kick.mp3`, `.ogg` | `<mic>/kick/<mic>_kick_snoff_vl1_rr<take>.flac` |
+| `frontend/public/samples/drums/rr<take>/kick-accent.mp3`, `.ogg` | `<mic>/kick/<mic>_kick_snoff_vl3_rr<take>.flac` |
+| `frontend/public/samples/drums/rr<take>/snare.mp3`, `.ogg` | `<mic>/snare/<mic>_snare_center_vl17.flac` to `vl20` |
+| `frontend/public/samples/drums/rr<take>/high-tom.mp3`, `.ogg` | `<mic>/htom/<mic>_htom_center_vl5.flac` to `vl8` |
+| `frontend/public/samples/drums/rr<take>/low-tom.mp3`, `.ogg` | `<mic>/ltom/<mic>_ltom_center_vl6.flac` to `vl9` |
+| `frontend/public/samples/drums/rr<take>/crash.mp3`, `.ogg` | `<mic>/crash/<mic>_crash_crash_vl2_rr<take>.flac` |
 
 ## Meatbass
 

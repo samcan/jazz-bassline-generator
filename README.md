@@ -143,7 +143,7 @@ npm run format:check   # check formatting only
 The app plays recorded samples from two CC0 (public domain) libraries. The credits and file list are in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
 - **Bass:** Meatbass by Karoryfer Lecolds. A plucked upright bass, with four recordings of every third semitone that the app plays in turn, and the same room reverb as the drums.
-- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, each a blend of five mics with four recordings that the app varies at random, with a room reverb. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
+- **Drums:** Virtuosity Drums v0.925 by Versilian Studios LLC and Karoryfer Lecolds. Ride, softer ride for the skip note, pedal hi-hat and kick, plus snare, toms, crash and a harder kick for the flourishes, each a blend of five mics with four recordings that the app varies at random, with a room reverb. See [`docs/instrument-samples.md`](docs/instrument-samples.md).
 
 Every sample is stored as MP3, and as Ogg Vorbis for browsers that decode MP3 late; the app checks at startup and picks one. The files are in `frontend/public/samples/` (about 5 MB), and that folder's [README](frontend/public/samples/README.md) describes them. The status line below the controls shows whether the samples loaded. If an instrument's samples fail to load, that instrument uses the synthesizer instead and the status line says so.
 
