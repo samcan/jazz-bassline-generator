@@ -83,14 +83,25 @@ DRUM_MICS = {
     "kickmic": Mic(-12),
     "snaremic": Mic(-12),
 }
-# Output name -> the hit's files, the same velocity layer and take from every mic.
+# Output name -> the hit's files, the same velocity layer and take from every mic. The
+# hits after the kick are for the drum flourishes (chosen by ear, "medium").
 DRUM_HITS = {
     "ride": "{mic}/ride/{mic}_ride_ride_vl2_rr{take}.flac",
     "ride-skip": "{mic}/ride/{mic}_ride_ride_vl1_rr{take}.flac",
     "hihat": "{mic}/hh/{mic}_hh_pedal_vl2_rr{take}.flac",
     "kick": "{mic}/kick/{mic}_kick_snoff_vl1_rr{take}.flac",
+    "kick-accent": "{mic}/kick/{mic}_kick_snoff_vl3_rr{take}.flac",
+    "snare": "{mic}/snare/{mic}_snare_center_vl{layer}.flac",
+    "high-tom": "{mic}/htom/{mic}_htom_center_vl{layer}.flac",
+    "low-tom": "{mic}/ltom/{mic}_ltom_center_vl{layer}.flac",
+    "crash": "{mic}/crash/{mic}_crash_crash_vl2_rr{take}.flac",
 }
 DRUM_TAKES = (1, 2, 3, 4)  # round-robin recordings of each hit
+# The library has one recording of these at each of many velocity layers, so four
+# neighboring layers stand in for the takes: hit -> the layer used as take 1.
+DRUM_FIRST_LAYER = {"snare": 17, "high-tom": 5, "low-tom": 6}
+# Hits that are shortened: hit -> length and fade-out, in seconds.
+DRUM_LENGTHS = {"crash": (8.0, 3.0)}
 # Higher than for the bass: the pedal makes a faint noise up to 25 ms before the
 # hi-hat closes, which doesn't count as the attack.
 DRUM_ONSET_THRESHOLD = 0.2
@@ -244,14 +255,18 @@ def level_takes(takes: Sequence[np.ndarray], rate: int) -> list[np.ndarray]:
     return [set_level(t, rate, target)[0] for t in takes]
 
 
+def drum_source(hit: str, mic: str, take: int) -> Path:
+    """One mic's recording of one take of a hit, within the drum library."""
+    layer = DRUM_FIRST_LAYER.get(hit, 0) + take - 1
+    return Path(DRUM_HITS[hit].format(mic=mic, take=take, layer=layer))
+
+
 def drum_sources(
     assets: Path, hit: str, take: int, mics: Mapping[str, Mic] = DRUM_MICS
 ) -> dict[str, Path]:
     """Mic -> source file of one take of one hit."""
     return {
-        mic: _require(
-            assets / DRUM_SOURCE_DIR / DRUM_HITS[hit].format(mic=mic, take=take)
-        )
+        mic: _require(assets / DRUM_SOURCE_DIR / drum_source(hit, mic, take))
         for mic in mics
     }
 
@@ -273,7 +288,10 @@ def blend_drums(
         for files in takes:
             mix, rate = mix_mics({m: read_audio(p) for m, p in files.items()}, mics)
             mix, _ = trim_start(mix, rate, threshold=DRUM_ONSET_THRESHOLD)
-            trimmed.append(fade_in(mix, rate, PREROLL_MS))
+            mix = fade_in(mix, rate, PREROLL_MS)
+            if hit in DRUM_LENGTHS:
+                mix = fade_to_length(mix, rate, *DRUM_LENGTHS[hit])
+            trimmed.append(mix)
         for take, data in zip(DRUM_TAKES, level_takes(trimmed, rate), strict=True):
             name = f"rr{take}/{hit}"
             data = data * 10 ** (gain_db / 20)

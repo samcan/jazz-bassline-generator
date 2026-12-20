@@ -47,8 +47,15 @@ Virtuosity Drums v0.925. Each file is a blend of the library's five mics, so the
 | Ride skip note | `ride-skip.mp3`, `.ogg` | `ride/<mic>_ride_ride_vl1_rr<take>.flac` | the swung "da" after beats 2 and 4 |
 | Hi-hat | `hihat.mp3`, `.ogg` | `hh/<mic>_hh_pedal_vl2_rr<take>.flac` | foot "chick" on 2 and 4, and every beat of the count-in |
 | Kick | `kick.mp3`, `.ogg` | `kick/<mic>_kick_snoff_vl1_rr<take>.flac` | feathered on every beat (snare wires off) |
+| Accented kick | `kick-accent.mp3`, `.ogg` | `kick/<mic>_kick_snoff_vl3_rr<take>.flac` | with the final crash |
+| Snare | `snare.mp3`, `.ogg` | `snare/<mic>_snare_center_vl17.flac` to `vl20` | flourishes |
+| High tom | `high-tom.mp3`, `.ogg` | `htom/<mic>_htom_center_vl5.flac` to `vl8` | flourishes |
+| Low tom | `low-tom.mp3`, `.ogg` | `ltom/<mic>_ltom_center_vl6.flac` to `vl9` | flourishes |
+| Crash | `crash.mp3`, `.ogg` | `crash/<mic>_crash_crash_vl2_rr<take>.flac` | the last beat of the tune |
 
 Source files are in `assets/drums/Samples/<mic>/`. `vl` is the velocity layer (1 is the softest) and `rr` is the round-robin take.
+
+The library has one snare and tom recording at each of many velocity layers, with no round-robin takes, so four neighboring layers, made equally loud, are takes 1 to 4 (`DRUM_FIRST_LAYER`). The crash recordings ring for 11 to 13 s; they are cut to 8 s, fading out over the last 3 s, to limit the download (`DRUM_LENGTHS`).
 
 The app picks each drum's take at random, but never the same one twice in a row. Playing them in turn would repeat exactly every bar, since the ride plays four beats a bar.
 
@@ -101,10 +108,10 @@ Every sample is committed twice, as MP3 and as Ogg Vorbis. `scripts/prepare_samp
 
 | Format | soundfile settings | All samples | Used when |
 |---|---|---|---|
-| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 2.3 MB | normally |
-| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 2.7 MB | the browser decodes MP3 late, or can't decode it |
+| MP3 | `format="MP3"`, `subtype="MPEG_LAYER_III"`, `bitrate_mode="VARIABLE"`, `compression_level=0.2` | 3.7 MB | normally |
+| Ogg Vorbis | `format="OGG"`, `subtype="VORBIS"`, `compression_level=0.3` | 4.4 MB | the browser decodes MP3 late, or can't decode it |
 
-The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is 5.0 MB, almost three quarters of it drums. With one take of each drum it was 2.3 MB. The WAV and FLAC files used before took about 16 MB.
+The settings are `ENCODINGS` in `scripts/prepare_samples.py`. With the license files, the samples folder is about 8 MB, most of it drums. It was 5.0 MB before the sounds for the flourishes were added. With one take of each drum it was 2.3 MB. The WAV and FLAC files used before took about 16 MB.
 
 ### Why there's a fallback
 
@@ -168,7 +175,7 @@ The previews were 12 bars of blues in F at 120 BPM with the Meatbass bass, and t
 | 11 | 6 with the drums 6 dB louder |
 | **12** (chosen) | 6 with the drums 12 dB louder |
 
-The groove has no snare hits, so the snare mic adds only a little bleed.
+The groove has no snare hits, so the snare mic adds only a little bleed there. The [flourishes](#how-the-flourishes-were-chosen-december-2026) do have them.
 
 ## How the kick velocity was chosen (December 2026)
 
@@ -187,6 +194,20 @@ With the mics blended, the kick at its old velocity of 0.25 was about 19 dB quie
 | k8 | `vl2` | 0.5 | +17 dB |
 
 Velocity changes only the volume, so the kick keeps the tone of a soft hit. The synth fallback's kick is turned down by the same 9 dB, so it sounds as it did before.
+
+## How the flourishes were chosen (December 2026)
+
+The owner wanted a fill at the end of each chorus and a bigger ending at the end of the tune. The previews were blues in F at 120 BPM, made the same way as the ones above. The patterns are in [Audio scheduling](frontend-schedule.md).
+
+| Preview | What it played |
+|---|---|
+| chorus-fill-1 to 6 | six one-bar fills; the owner kept **all** of them |
+| ending-1 to 3 | three endings, each with a crash on beat 4; the owner kept **all** of them |
+| loudness-1-soft | snare `vl9`–`12`, high tom `vl2`–`5`, low tom `vl4`–`7`, crash `vl1`, accented kick `vl2` |
+| **loudness-2-medium** (chosen) | snare `vl17`–`20`, high tom `vl5`–`8`, low tom `vl6`–`9`, crash `vl2`, accented kick `vl3` |
+| loudness-3-strong | snare `vl23`–`26`, high and low toms `vl9`–`12`, crash `vl3`, accented kick `vl3` |
+
+The groove's kick is too soft to hear under the crash, so the final hit has its own, harder recording.
 
 ## How the drum hits were chosen (December 2026)
 

@@ -75,6 +75,15 @@ def test_drum_sample_format_and_trim(name, ext):
 
 
 @pytest.mark.parametrize("ext", EXTS)
+@pytest.mark.parametrize("take", DRUM_TAKES)
+def test_crash_rings_for_8_seconds_and_ends_silent(take, ext):
+    path = SAMPLES / "drums" / f"rr{take}" / f"crash{ext}"
+    assert soundfile.info(str(path)).duration == pytest.approx(8, abs=0.1)
+    data, _ = soundfile.read(str(path), always_2d=True)
+    assert abs(data[-1]).max() < 1e-3
+
+
+@pytest.mark.parametrize("ext", EXTS)
 @pytest.mark.parametrize("hit", DRUM_HITS)
 def test_drum_takes_are_equally_loud(hit, ext):
     levels = [
@@ -85,7 +94,7 @@ def test_drum_takes_are_equally_loud(hit, ext):
 
 
 @pytest.mark.parametrize("ext", EXTS)
-def test_drums_have_four_takes_of_four_hits_and_nothing_else(ext):
+def test_drums_have_four_takes_of_nine_hits_and_nothing_else(ext):
     drums = SAMPLES / "drums"
     found = [
         f.relative_to(drums).with_suffix("").as_posix() for f in drums.rglob(f"*{ext}")
