@@ -119,6 +119,13 @@ Decisions the owner made while planning features. Some are on branches that have
 - A two-beat chord plays its root, then leads into the next root: a half step below (the default), a scale step, a half step above, or the chord's 3rd. Best is a note that does two jobs. If the next chord has the same root, even with another chord type (`Bb6 Bb7`), use the chord's 3rd or 5th.
 - Quarter notes only. Rhythmic embellishments (skip notes, ghost notes) could be a later feature.
 
+### Ending on the root (branch `end-on-root`, issue #26)
+
+- When Loop forever is off, the last bar of the last chorus lands on the last chord's root on beat 4, in built-in and custom tunes. Loop forever doesn't change, and there's no new control.
+- If one chord fills the last bar, play one of three patterns, starting on the root: up the chord (`F A C F`), down the chord (`F C A F`), or down to the 5th and back (`F Eb C F`).
+- If the last chord has only beats 3 and 4, beat 3 is its 5th. If that is also the root of the chord before, beat 3 is a half step below the last root, and beat 2 is the 5th of the chord before: `C7 F7` is `C G E F`.
+- The last note lasts one beat, and the drums don't change. A drum flourish is a separate feature (issue #48).
+
 ### Server wake message (branch `server-wake-message`, issue #35)
 
 - The API will be hosted on Render's free plan, which sleeps when idle. While it wakes, an overlay covers the controls and chart: "Waking up the API server…".

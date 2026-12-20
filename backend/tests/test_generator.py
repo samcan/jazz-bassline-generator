@@ -7,6 +7,7 @@ from app.generator import (
     BOOGIE,
     BOOGIE_BACK,
     COMFORTABLE_HIGH,
+    ENDINGS,
     HIGH,
     LOW,
     MAX_LEAP,
@@ -14,6 +15,9 @@ from app.generator import (
     PATTERNS,
     _candidates,
     _compose,
+    _ending_bar,
+    _ending_first_half,
+    _ending_second_half,
     _finish_boogie,
     _lead_in,
     _octaves,
@@ -531,3 +535,144 @@ def test_line_turns_back_at_the_ends_of_the_range(preset_id):
             window = downbeats[i : i + 8]
             assert min(window) <= 46
             assert max(window) >= 34
+
+
+# Ending on the root (issue #26)
+
+
+def custom(*bars):
+    """A tune from bars like "Gm7 F7"; "_" is a blank."""
+    chords = [[None if s == "_" else s for s in bar.split()] for bar in bars]
+    return custom_preset([[(s, 4 // len(bar)) for s in bar] for bar in chords], "C")
+
+
+def last_bars(preset, key="C", choruses=1, seeds=range(60)):
+    """The notes of the last bar, for each seed."""
+    return [
+        [n.midi for n in generate(preset, key, choruses, seed, ending=True)[-4:]]
+        for seed in seeds
+    ]
+
+
+@pytest.mark.parametrize("preset_id,key,seed", CASES)
+def test_ending_lands_on_the_root(preset_id, key, seed):
+    preset = get_preset(preset_id)
+    notes = generate(preset, key, 2, seed, ending=True)
+    midis = [n.midi for n in notes]
+    root = _spans(preset, key, 1)[-1].chord.root
+    assert len(notes) == 2 * preset.bars_count * 4
+    assert (notes[-1].chorus, notes[-1].bar) == (1, preset.bars_count - 1)
+    assert (notes[-1].beat, notes[-1].duration_beats) == (3, 1)
+    assert midis[-1] % 12 == midis[-4] % 12 == root
+    assert all(LOW <= m <= HIGH for m in midis)
+    assert all(0 < abs(a - b) <= MAX_LEAP for a, b in itertools.pairwise(midis))
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_only_the_end_of_the_last_chorus_changes(preset_id):
+    preset = get_preset(preset_id)
+    for seed in SEEDS:
+        usual = _compose(preset, "F", 3, seed)
+        ending = _compose(preset, "F", 3, seed, ending=True)
+        # The span before the last one already leads to the ending.
+        assert ending[:-2] == usual[:-2]
+        assert ending[-1].pattern in {p.name for p in ENDINGS}
+
+
+def test_owner_endings_over_one_chord():
+    found = {tuple(bar) for bar in last_bars(get_preset("blues-f"), "F", seeds=SEEDS)}
+    found |= {tuple(bar) for bar in last_bars(custom("F7"))}
+    found |= {tuple(bar) for bar in last_bars(get_preset("blues-f"), "F")}
+    allowed = {
+        tuple(pitches(bar))
+        for bar in (
+            "F1 A1 C2 F2",
+            "F2 A2 C3 F3",
+            "F2 C2 A1 F1",
+            "F3 C3 A2 F2",
+            "F2 Eb2 C2 F2",
+            "F3 Eb3 C3 F3",
+        )
+    }
+    assert found <= allowed
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_every_ending_turns_up(preset_id):
+    preset = get_preset(preset_id)
+    used = Counter(
+        _compose(preset, key, 1, seed, ending=True)[-1].pattern
+        for key, seed in itertools.product(FLAT_NAMES, range(30))
+    )
+    assert set(used) == {p.name for p in ENDINGS}
+    assert min(used.values()) > 0.1 * used.total()
+
+
+def test_endings_rarely_go_high():
+    bars = [
+        bar
+        for preset_id, key in itertools.product(PRESET_IDS, FLAT_NAMES)
+        for bar in last_bars(get_preset(preset_id), key, seeds=range(30))
+    ]
+    assert rate(max(bar) > COMFORTABLE_HIGH for bar in bars) < 0.05
+
+
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_an_ending_fits_every_root(quality):
+    for root in range(12):
+        chord = Chord(root, quality)
+        for start in _octaves(root):
+            bar = _ending_bar(chord, start, random.Random(1)).notes
+            assert bar[0] == start
+            assert bar[-1] % 12 == root
+            assert all(LOW <= m <= HIGH for m in bar)
+
+
+def test_ending_on_a_chord_of_two_beats():
+    for bar in last_bars(custom("Dm7", "Gm7 F7")):
+        assert [m % 12 for m in (bar[0], *bar[2:])] == [7, 0, 5]  # G . C F
+        assert leads_into(parse_chord("Gm7"), bar[1], bar[2])
+        assert bar[1] % 12 not in (7, 0)
+
+
+def test_ending_from_the_chord_a_fourth_below():
+    for bar in last_bars(custom("Gm7", "C7 F7")):
+        assert [m % 12 for m in bar] == [0, 7, 4, 5]  # C G E F
+        assert bar[3] == bar[2] + 1
+
+
+def test_ending_on_the_same_chord_twice():
+    for bar in last_bars(custom("C7", "F7 F7")):
+        assert [m % 12 for m in bar] == [5, 9, 0, 5]  # F A C F
+
+
+def test_ending_outlines_a_chord_that_keeps_its_root():
+    for bar in last_bars(custom("F7", "Bb6 Bb7")):
+        assert [m % 12 for m in bar] == [10, 2, 5, 10]  # Bb D F Bb
+
+
+@pytest.mark.parametrize("before", QUALITIES)
+@pytest.mark.parametrize("last", QUALITIES)
+def test_two_chord_endings_work_over_every_chord(before, last):
+    for root in range(12):
+        chords = Chord(root, before), Chord(5, last)
+        for start in _octaves(root):
+            first = _ending_first_half(*chords, start, random.Random(1))
+            second = _ending_second_half(chords[1], first.target, random.Random(1))
+            bar = first.notes + second.notes
+            assert bar[0] == start
+            assert bar[-1] % 12 == 5
+            assert all(LOW <= m <= HIGH for m in bar)
+            assert all(a % 12 != b % 12 for a, b in itertools.pairwise(bar))
+
+
+def test_ending_on_a_blank_lands_on_the_chord_that_carries_on():
+    for tune in (custom("C7", "F7", "_"), custom("C7", "F7 _")):
+        for bar in last_bars(tune):
+            assert bar[0] % 12 == bar[-1] % 12 == 5
+
+
+@pytest.mark.parametrize("bar", ["F7", "Gm7 F7", "C7 F7"])
+@pytest.mark.parametrize("choruses", [1, 3])
+def test_one_bar_tunes_can_end(bar, choruses):
+    assert all(b[-1] % 12 == 5 for b in last_bars(custom(bar), choruses=choruses))
