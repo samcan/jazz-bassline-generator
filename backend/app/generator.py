@@ -6,6 +6,7 @@ starts the next one:
     the boogie) or one whose last two beats close in on the next note (enclosures and
     double chromatics),
   * a two-beat span plays its chord's root and a note that leads into the next root.
+The last bar leads back to the top or, if the line ends there, lands on its root.
 
 Patterns that fit are weighted by how common they should be and by whether they keep
 the line in a comfortable part of the range, then one is picked at random.
@@ -67,6 +68,13 @@ TRIAD_WEIGHT = 3.0
 BOOGIE = Pattern("boogie", "1 3 5 6", (), 1.0)
 BOOGIE_BACK = Pattern("boogie back", "b7 6 5 3", (), 1.0)
 BOOGIE_RATE = 0.25  # chance of starting it on a bar where it fits
+
+# The last bar of a line that ends, if one chord fills it: from the root to the root.
+ENDINGS = (
+    Pattern("ending up", "1 3 5 1+", (), 1.0),
+    Pattern("ending down", "1 5- 3- 1-", (), 1.0),
+    Pattern("ending on the same root", "1 b7- 5- 1", (), 1.0),
+)
 
 COMFORTABLE_HIGH = 50  # D3
 REGISTER_SPREAD = 8.0  # semitones from CENTER; smaller keeps closer to the middle
@@ -142,7 +150,7 @@ class Candidate:
 
 
 def _degree(chord: Chord, name: str) -> int:
-    """Semitones from the root to a degree; a trailing "-" is an octave lower.
+    """Semitones from the root to a degree; a trailing "-" is an octave lower, "+" higher.
 
     3, 5 and 7 are the chord's own 3rd, 5th and 7th (or 6th, for a 6 chord); 2, 6 and b7
     come from its scale, and b6 is a half step below that 6. M3 and the others are fixed.
@@ -164,7 +172,8 @@ def _degree(chord: Chord, name: str) -> int:
         "7": seventh,
         "M7": 11,
     }
-    return degrees[name.rstrip("-")] - 12 * name.count("-")
+    octaves = name.count("+") - name.count("-")
+    return degrees[name.rstrip("+-")] + 12 * octaves
 
 
 def _realize(chord: Chord, degrees: str, start: int) -> list[int] | None:
@@ -339,17 +348,29 @@ def _finish_boogie(chord: Chord, start: int, targets: list[int]) -> list[Candida
 
 
 def _lead_in(
-    chord: Chord, start: int, targets: list[int], rng: random.Random
+    chord: Chord,
+    start: int,
+    targets: list[int],
+    rng: random.Random,
+    next_root: int | None = None,
+    avoid: int | None = None,
 ) -> Candidate:
-    """Choose a two-beat span: `start`, then a note that leads to one of `targets`."""
+    """Choose a two-beat span: `start`, then a note that leads to one of `targets`.
+
+    `next_root` is the next chord's root, if that isn't what it starts on. `avoid` is a
+    pitch class that the second note can't be.
+    """
     weights: dict[int, float] = {}  # by pitch class
 
     def add(pc: int, weight: float) -> None:
-        if pc % 12 != start % 12:  # not the note just played, in any octave
+        # Not the note just played, in any octave
+        if pc % 12 not in (start % 12, avoid):
             weights[pc % 12] = weights.get(pc % 12, 0) + weight
 
     target_pc = targets[0] % 12
-    if target_pc == chord.root:  # the root stays, so there's nothing new to lead into
+    if next_root is None:
+        next_root = target_pc
+    if next_root == chord.root:  # the root stays, so there's nothing new to lead into
         add(chord.third, 1.0)
         add(chord.fifth, 1.0)
     else:
@@ -367,6 +388,56 @@ def _lead_in(
                 leaps = [note - start, target - note]
                 quality = _quality([start, note], target, leaps)
                 found.append(Candidate(str(pc), [start, note], target, weight, quality))
+    return _choose(found, rng)
+
+
+def _ending_bar(chord: Chord, start: int, rng: random.Random) -> Candidate:
+    """The last bar of a line that ends, over one chord: from its root to its root."""
+    found = []
+    for pattern in ENDINGS:
+        notes = _realize(chord, pattern.degrees, start)
+        if notes and _playable(notes):
+            quality = AWKWARD if max(notes) > COMFORTABLE_HIGH else 1.0
+            found.append(
+                Candidate(pattern.name, notes, notes[-1], pattern.weight, quality)
+            )
+    return _choose(found, rng)
+
+
+def _ending_approach(before: Chord, last: Chord) -> int:
+    """Beat 3 of a last bar with two chords: a pitch class that leads to the last root.
+
+    It's the last chord's 5th or, if the chord before has just played that as its root,
+    a half step below the last root.
+    """
+    return last.fifth if last.fifth != before.root else (last.root - 1) % 12
+
+
+def _ending_first_half(
+    before: Chord, last: Chord, start: int, rng: random.Random
+) -> Candidate:
+    """Beats 1 and 2 of a last bar with two chords, leading to beat 3."""
+    approach = _ending_approach(before, last)
+    targets = _octaves(approach)
+    if approach == last.fifth:
+        return _lead_in(before, start, targets, rng, last.root, avoid=approach)
+    found = []
+    for note, target in itertools.product(_octaves(before.fifth), targets):
+        if _playable([start, note, target]):
+            quality = _quality([start, note], target, [note - start, target - note])
+            found.append(Candidate("5", [start, note], target, 1.0, quality))
+    return _choose(found, rng)
+
+
+def _ending_second_half(chord: Chord, start: int, rng: random.Random) -> Candidate:
+    """Beats 3 and 4 of a last bar with two chords: `start`, then the root."""
+    found = [
+        Candidate(
+            "1", [start, root], root, 1.0, _quality([start], root, [root - start])
+        )
+        for root in _octaves(chord.root)
+        if _playable([start, root])
+    ]
     return _choose(found, rng)
 
 
@@ -389,9 +460,12 @@ class PlayedSpan:
 
 
 def _compose(
-    preset: Preset, key: str, choruses: int, seed: int | None
+    preset: Preset, key: str, choruses: int, seed: int | None, ending: bool = False
 ) -> list[PlayedSpan]:
-    """The line, span by span, with the pattern each bar uses."""
+    """The line, span by span, with the pattern each bar uses.
+
+    With `ending`, it lands on the last chord's root instead of leading back to the top.
+    """
     rng = random.Random(seed)
     spans = _spans(preset, key, choruses)
     first_chord = spans[0].chord
@@ -401,7 +475,10 @@ def _compose(
     name: str | None = None
 
     for i, span in enumerate(spans):
-        if i + 1 < len(spans):
+        to_end = len(spans) - 1 - i if ending else None  # spans left after this one
+        if to_end == 1:
+            targets = _octaves(spans[i + 1].chord.root)
+        elif i + 1 < len(spans):
             nxt = spans[i + 1]
             targets = _next_targets(span, nxt, name == BOOGIE.name, rng)
         else:
@@ -409,7 +486,18 @@ def _compose(
             # loop mode every chorus is a new line, and they all start there.
             targets = [opening]
 
-        if span.beats == 4:
+        if to_end == 0 and span.beats == 4:
+            chosen = _ending_bar(span.chord, current, rng)
+            name, notes, next_note = chosen.name, chosen.notes, chosen.target
+        elif to_end == 0 and span.beats == 2:
+            name = None
+            chosen = _ending_second_half(span.chord, current, rng)
+            notes, next_note = chosen.notes, chosen.target
+        elif to_end == 1 and span.beats == spans[i + 1].beats == 2:
+            name = None
+            chosen = _ending_first_half(span.chord, spans[i + 1].chord, current, rng)
+            notes, next_note = chosen.notes, chosen.target
+        elif span.beats == 4:
             boogie: list[Candidate] = []
             if name == BOOGIE.name:
                 boogie = _finish_boogie(span.chord, current, targets)
@@ -436,13 +524,20 @@ def _compose(
 
 
 def generate(
-    preset: Preset, key: str, choruses: int = 1, seed: int | None = None
+    preset: Preset,
+    key: str,
+    choruses: int = 1,
+    seed: int | None = None,
+    ending: bool = False,
 ) -> list[NoteEvent]:
-    """Generate a walking bassline of quarter notes for `choruses` passes through `preset`."""
+    """Generate a walking bassline of quarter notes for `choruses` passes through `preset`.
+
+    It leads back to its opening note or, with `ending`, ends on the last chord's root.
+    """
     if choruses < 1:
         raise ValueError("choruses must be at least 1")
     return [
         NoteEvent(p.span.chorus, p.span.bar, p.span.start_beat + offset, midi)
-        for p in _compose(preset, key, choruses, seed)
+        for p in _compose(preset, key, choruses, seed, ending)
         for offset, midi in enumerate(p.notes)
     ]

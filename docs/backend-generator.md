@@ -5,11 +5,12 @@ Composes a walking bassline: one quarter note per beat, for any number of chorus
 ## Entry point
 
 ```python
-generate(preset, key, choruses=1, seed=None) -> list[NoteEvent]
+generate(preset, key, choruses=1, seed=None, ending=False) -> list[NoteEvent]
 ```
 
 - Returns one `NoteEvent` per beat, in order: `chorus`, `bar` (0-based within the form), `beat` (0–3), `midi` pitch, and `duration_beats` (always 1).
 - `seed` makes the output reproducible: the same preset, key, chorus count and seed always give the same line. Each chorus is different from the others.
+- With `ending`, the line lands on the last chord's root instead of leading back to the top (see [Ending on the root](#ending-on-the-root)).
 - `choruses < 1` raises `ValueError`.
 
 ## Range
@@ -90,6 +91,22 @@ The very first target, the **opening note**, is the first chord's root in the oc
 
 The last bar leads back to that exact note. In loop mode the app fetches one chorus at a time, each a new line, so this makes every chorus join smoothly to the next. If the opening note is too far away to reach in the last bar, the line leads to the same note in another octave.
 
+## Ending on the root
+
+With `ending=True`, the last bar of the last chorus finishes the tune. The choruses before it still lead back to the top.
+
+**One chord in the last bar** (`_ending_bar`): the bar starts on the root, even if the chord repeats, and plays one of the patterns in the `ENDINGS` table:
+
+| Pattern | Degrees | Over F7 |
+|---|---|---|
+| ending up | 1 3 5 1 | `F A C F`, ending an octave higher |
+| ending down | 1 5 3 1 | `F C A F`, ending an octave lower |
+| ending on the same root | 1 b7 5 1 | `F Eb C F` |
+
+The three are equally likely, except that one that goes above `COMFORTABLE_HIGH` is rare, and one that leaves the range isn't used. At least one fits every root. The b7 comes from the chord's scale, so over Bb6 it's an A. There's no octave drop here.
+
+**Two chords in the last bar:** beat 3 is the last chord's 5th and beat 4 its root, so `Gm7 F7` ends `C F`. Beat 2 leads into beat 3 as usual, but is never the same note. If both chords have the same root, beat 2 is the first chord's 3rd: `Bb6 Bb7` is `Bb D F Bb`. If the 5th is also the root of the chord before, which beat 1 has just played, beat 3 is a half step below the last root instead, and beat 2 is the 5th of the chord before: `C7 F7` is `C G E F` (`_ending_approach`, `_ending_first_half`, `_ending_second_half`).
+
 ## Rules the output follows
 
 The generator tests check these on every preset, in several keys and seeds:
@@ -102,6 +119,6 @@ The generator tests check these on every preset, in several keys and seeds:
 - The same pattern is rarely used twice in a row.
 - Every new chord starts on its root. A repeated chord starts on its 3rd or 5th 12–28% of the time.
 - Beat 2 of a bar with two chords is a chord tone or a step from the next note. If both chords have the same root, it is the first chord's 3rd or 5th.
-- The last note of the line leads to the opening note.
+- The last note of the line leads to the opening note or, with `ending`, is the last chord's root, on beat 4.
 - At least 95% of choruses span an octave or more, and at most 2% of notes are above D3. The first notes of eight bars in a row are never all high or all low.
 - No note is repeated across a bar line. This follows from the structure: candidates that repeat a note back to back are dropped.
